@@ -46,6 +46,13 @@ assert.ok(/09:00\s+12:00/.test(log), 'horas seguidas juntas (09:00 a 12:00)');
   assert.ok(/Emitido em: Braga/.test(t2) && !/ecrãs\s*\n.*Emitido em: \d+ ecrãs/.test(t2), 'conteúdo B só no Braga');
   assert.ok(!/Emitido em: \d+ ecrãs/.test(t2), 'já não diz só o número de ecrãs');
 }
+// imagem do vídeo: segundo 5, ou a última imagem se o vídeo for mais curto
+{
+  const jpg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
+  const go = last => { const b = R.buildReport(camp, rows, screens, { FA: { name: 'Video_A.mp4', type: 'Vídeo', jpg, last }, FB: { name: 'Cartaz_B.jpg', type: 'Imagem', jpg: null } }, Date.parse('2026-10-05T10:00:00Z')); const f3 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rep-')), 'r.pdf'); fs.writeFileSync(f3, b); return execFileSync('pdftotext', ['-layout', f3, '-'], { encoding: 'utf8' }); };
+  assert.ok(go(false).includes('imagem ao segundo 5'), 'vídeo: imagem ao segundo 5');
+  assert.ok(go(true).includes('última imagem do vídeo'), 'vídeo curto: última imagem');
+}
 // campanha sem passagens
 const vazio = R.buildReport(camp, [], screens, {}, Date.now());
 assert.equal(vazio.slice(0, 4).toString(), '%PDF');
