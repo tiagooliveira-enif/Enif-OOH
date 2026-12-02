@@ -6573,6 +6573,16 @@ function hourlyOf(d) {
 function repLabel(d) {
   return (!d.sel.screens || d.chosen.length === d.scope.length) ? 'Todos os ecrãs (' + d.scope.length + ')' : (d.chosen.length === 1 ? d.chosen[0].venue + ' · ' + d.chosen[0].spot : d.chosen.length + ' de ' + d.scope.length + ' ecrãs');
 }
+/* os ecrãs onde um conteúdo passou (só os desse conteúdo e dessa campanha) */
+function shotScreens(d, sh) {
+  const seen = new Map();
+  d.recs.forEach(function(r) {
+    if (sh.cid && r.c.id !== sh.cid) return;
+    Object.keys(r.per).forEach(function(t) {if (r.per[t].some(function(x) {return x.f === sh.fid && x.plays > 0;})) seen.set(r.s.id, r.s.venue + ' · ' + r.s.spot);});
+  });
+  const l = Array.from(seen.values()).sort();
+  return l.length ? l.join(', ') : repLabel(d);
+}
 /* uma linha por campanha, vídeo, ecrã e dia: quando entrou, quando saiu, quantas passagens */
 function airLog(recs) {
   const rows = [];
@@ -6763,7 +6773,7 @@ const SHOT_COL = ['#f4b800', '#e8590c', '#2b8a3e', '#7048e8', '#c2255c', '#1971c
 async function captureShot(f, sec, campId) {
   const out = {name:f.name, type:f.type, res:f.res, dur:f.dur, sec:sec};
   const cs = campsOfFile(f), camp = (campId ? campById(campId) : cs[0]);
-  out.camp = camp ? camp.name : '';
+  out.camp = camp ? camp.name : ''; out.fid = f.id; out.cid = camp ? camp.id : '';
   const cv = document.createElement('canvas'), g = cv.getContext('2d');
   let src = null, vw = 0, vh = 0;
   try {
@@ -6935,7 +6945,7 @@ function buildPdf(d, o) {
     const ln2 = [sh.type + (sh.res && sh.res !== '3 formatos' ? ' · ' + sh.res : '') + (sh.dur ? ' · ' + sh.dur : '')];
     if (sh.type === 'Vídeo')ln2.push(sh.last ? 'Última imagem do vídeo (dura ' + sh.last + ' s; pediu o segundo ' + sh.sec + ')' : 'Imagem ao segundo ' + sh.sec);
     if (sh.camp)ln2.push('Campanha: ' + sh.camp);
-    ln2.push('Emitido em: ' + repLabel(d));
+    ln2.push('Emitido em: ' + shotScreens(d, sh));
     if (sh.sample)ln2.push('Não foi possível obter a imagem deste conteúdo; esta é uma imagem ilustrativa.');
     ln2.forEach(function(t) {doc.splitTextToSize(pdfTxt(t), cw).forEach(function(l) {if (draw)doc.text(l, x, ty); ty += 12;});});
     return ty - y0;

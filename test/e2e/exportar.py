@@ -69,6 +69,10 @@ try:
             lg = [t for t in r['tables'] if t['head'][0][0] == 'Data']
             ok('registo de emissão com as 2 linhas (uma por conteúdo, horas seguidas juntas)', len(lg) == 1 and len(lg[0]['body']) == 2)
         run('só Camp Um', lambda: tick('input[name=ec][value=C1]'), 24, um)
+        def img(r):
+            em = [t for t in r['texts'] if t.startswith('Emitido em:')]
+            ok('«Emitido em» lista os ecrãs do conteúdo (%s)' % em, len(em) >= 1 and all('Fórum' in t and not t.startswith('Emitido em: Todos') for t in em))
+        run('só conteúdo A com imagem', lambda: (tick('input[name=ef][value="C1|%s"]' % fa['id']), pg.locator('input[name=inc-img]').evaluate('e=>{if(!e.checked)e.click()}')), 9, img)
         run('só conteúdo A', lambda: tick('input[name=ef][value="C1|%s"]' % fa['id']), 9, lambda r: ok('cabeçalho com o vídeo A', any(t.startswith('Vídeo: A_video') for t in r['texts'])))
         run('só conteúdo B', lambda: tick('input[name=ef][value="C1|%s"]' % fb['id']), 15)
         run('A e C (de campanhas diferentes)', lambda: (tick('input[name=ef][value="C1|%s"]' % fa['id']), tick('input[name=ef][value="C2|%s"]' % fc['id'])), 9 + 6,
