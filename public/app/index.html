@@ -4161,13 +4161,81 @@ button.avatar {
 .mw2 .mmore {
   margin: 0 5px;
 }
-.cspan {
-  flex: none;
+.mdots {
+  display: none;
+}
+.mdet {
+  display: none;
 }
 @media (max-width: 760px) {
-  .cspan {
+  .mw2 {
+    min-height: 54px;
+  }
+  .mw2 .mev,
+  .mw2 .mmore {
     display: none;
   }
+  .mhead span {
+    padding: 8px 0 6px;
+    font-size: 11px;
+  }
+  .dc {
+    align-items: center;
+    cursor: pointer;
+    padding-bottom: 6px;
+  }
+  .mn {
+    justify-content: center;
+    padding: 6px 0 2px;
+  }
+  .mn b {
+    display: grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    font-weight: 500;
+  }
+  .dc.sel .mn:not(.today) b {
+    box-shadow: inset 0 0 0 2px var(--accent-edge, var(--fg));
+  }
+  .mdots {
+    display: flex;
+    gap: 3px;
+    justify-content: center;
+  }
+  .mdots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bc);
+  }
+  .mdots i.fim {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--bc);
+  }
+  .mdet {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 12px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .mdet h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+  }
+  .mdet .mev {
+    margin: 0;
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  .mdet .hint {
+    margin: 0;
+  }
+}
+.cspan {
+  flex: none;
 }
 </style>
 </head>
@@ -5704,7 +5772,7 @@ function campMatch(c, q) {
   const hay = normQ([c.name, c.client, c.sector, c.venues.join(' '), statusOf(c), c.priority, c.id].join(' '));
   return q.split(' ').every(w=>hay.indexOf(w) > -1);
 }
-const campSpan = ()=>window.matchMedia('(max-width: 760px)').matches ? 'sem' : state.cspan;   // no telemóvel só a semana
+const campSpan = ()=>state.cspan;
 const mFmt = new Intl.DateTimeFormat('pt-PT', {month:'long', year:'numeric'});
 function campDays() {
   if (campSpan() === 'mes') {
@@ -5719,34 +5787,42 @@ function campList(q) {
   const idx = new Map(campaigns.map((c, i)=>[c, i])), dir = state.ccal === 'old' ? 1 : -1;
   return campaigns.filter(c=>campMatch(c, q)).sort((a, b)=>(statusOf(a) === 'Terminada') - (statusOf(b) === 'Terminada') || dir * (idx.get(a) - idx.get(b)));
 }
-/* vista por mês: só os inícios e fins de campanha em cada dia */
+/* vista por mês: inícios e fins em cada dia; no telemóvel pontos no dia e a lista do dia escolhido por baixo */
+const mDayFmt = new Intl.DateTimeFormat('pt-PT', {weekday:'long', day:'numeric', month:'long'});
+function mEvent(e) {
+  return '<button class="mev ' + e.k + '" data-a="edit-camp" data-id="' + e.c.id + '" style="--bc:var(--c' + e.c.color + ')" title="' + esc((e.k === 'ini' ? 'Começa: ' : 'Acaba: ') + e.c.name + ' · ' + e.c.client) + '"><i></i><em>' + (e.k === 'ini' ? 'Começa' : 'Acaba') + '</em><span class="ell">' + esc(e.c.name) + '</span></button>';
+}
 function monthGrid() {
   const f = new Date(today.getFullYear(), today.getMonth() + state.cmonth, 1), l = new Date(f.getFullYear(), f.getMonth() + 1, 0);
   const start = addDays(f, -((f.getDay() + 6) % 7)), nW = Math.ceil((dayDiff(l, start) + 1) / 7), list = campList(normQ(state.cq));
   if (!list.length) return '<div class="empty">Nenhuma campanha corresponde à pesquisa ou ao ecrã escolhido.</div>';
+  const evOf = function(d) {
+    const ev = [];
+    list.forEach(function(c) {
+      if (dayDiff(c.start, d) === 0) ev.push({c:c, k:'ini'});
+      if (dayDiff(c.end, d) === 0) ev.push({c:c, k:'fim'});
+    });
+    return ev;
+  };
+  const inMonth = state.mday && dayDiff(new Date(state.mday + 'T00:00'), f) >= 0 && dayDiff(new Date(state.mday + 'T00:00'), l) <= 0;
+  const sel = inMonth ? state.mday : (state.cmonth === 0 ? iso(today) : iso(f));
   let out = '';
   for (let w = 0; w < nW; w++) {
     const ws = addDays(start, w * 7), open = state.mexp === w;
     let h = '', maxN = 0;
     for (let i = 0; i < 7; i++) {
-      const d = addDays(ws, i), o = d.getMonth() !== f.getMonth(), t = dayDiff(d, today) === 0;
-      const ev = [];
-      list.forEach(function(c) {
-        if (dayDiff(c.start, d) === 0) ev.push({c:c, k:'ini'});
-        if (dayDiff(c.end, d) === 0) ev.push({c:c, k:'fim'});
-      });
-      const shown = open ? ev : ev.slice(0, 3);
-      h += '<div class="md dc' + (o ? ' out' : '') + (i > 4 ? ' we' : '') + '"><span class="mn' + (t ? ' today' : '') + (o ? ' out' : '') + '"><b>' + d.getDate() + '</b></span>';
-      shown.forEach(function(e) {
-        h += '<button class="mev ' + e.k + '" data-a="edit-camp" data-id="' + e.c.id + '" style="--bc:var(--c' + e.c.color + ')" title="' + esc((e.k === 'ini' ? 'Começa: ' : 'Acaba: ') + e.c.name + ' · ' + e.c.client) + '"><i></i><em>' + (e.k === 'ini' ? 'Começa' : 'Acaba') + '</em><span class="ell">' + esc(e.c.name) + '</span></button>';
-      });
+      const d = addDays(ws, i), o = d.getMonth() !== f.getMonth(), t = dayDiff(d, today) === 0, ev = evOf(d);
+      h += '<div class="md dc' + (o ? ' out' : '') + (i > 4 ? ' we' : '') + (iso(d) === sel ? ' sel' : '') + '" data-a="mday" data-d="' + iso(d) + '"><span class="mn' + (t ? ' today' : '') + (o ? ' out' : '') + '"><b>' + d.getDate() + '</b></span>';
+      (open ? ev : ev.slice(0, 3)).forEach(function(e) {h += mEvent(e);});
       if (!open && ev.length > 3) h += '<button class="mmore" data-a="mweek" data-w="' + w + '">+' + (ev.length - 3) + ' mais</button>';
+      if (ev.length) h += '<span class="mdots">' + ev.slice(0, 4).map(e=>'<i class="' + e.k + '" style="--bc:var(--c' + e.c.color + ')"></i>').join('') + '</span>';
       h += '</div>';
       maxN = Math.max(maxN, ev.length);
     }
     out += '<div class="mw mw2">' + h + (open && maxN > 3 ? '<button class="mmore less" data-a="mweek" data-w="-1" style="grid-column:1/-1">Mostrar menos</button>' : '') + '</div>';
   }
-  return out;
+  const sd = new Date(sel + 'T00:00'), se = evOf(sd);
+  return out + '<div class="mdet"><h3>' + cap(mDayFmt.format(sd)) + '</h3>' + (se.length ? se.map(mEvent).join('') : '<p class="hint">Nenhuma campanha começa nem acaba neste dia.</p>') + '</div>';
 }
 function campRows() {
   const days = campDays(), G = allIssues(), q = normQ(state.cq);
@@ -7876,6 +7952,7 @@ const actions = {
   'edit-camp':function(t) {campModal(t.dataset.id);},
   'camp-tab':function(t) {state.ctab = t.dataset.t; render();},
   'av-day':function(t) {const d = +t.dataset.d, b = dOf(state.av.d) || today; state.av.d = iso(d === 0 ? today : addDays(b, d)); render();},
+  mday:function(t) {if (!window.matchMedia('(max-width: 760px)').matches) return; state.mday = t.dataset.d; render();},
   mweek:function(t) {const w = +t.dataset.w; state.mexp = w < 0 ? null : w; render();},
   cspan:function(t) {state.cspan = t.dataset.s === 'mes' ? 'mes' : 'sem'; render();},
   month:function(t) {state.mexp = null; const d = +t.dataset.d; state.cmonth = d === 0 ? 0 : state.cmonth + d; render();},
