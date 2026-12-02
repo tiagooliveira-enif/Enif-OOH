@@ -863,6 +863,19 @@ select.inline {
     font-size: 14px;
   }
 }
+@media (max-width: 439px) {
+  .page-head .head-actions {
+    gap: 6px;
+    max-width: 100%;
+  }
+  .page-head .head-actions .bellbtn {
+    padding-inline: 10px;
+  }
+  .page-head .head-actions .btn.primary {
+    padding: 9px 13px;
+    font-size: 14px;
+  }
+}
 @media (max-width: 760px) {
   .head-actions {
     flex-wrap: nowrap;
@@ -3876,6 +3889,85 @@ button.avatar {
     height: auto;
   }
 }
+
+/* pesquisa global e histórico da campanha */
+.gres {
+  margin-top: 12px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+.gres h3 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gres h3:first-child {
+  margin-top: 0;
+}
+.gr {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.gr:hover,
+.gr:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+.gr .grow {
+  min-width: 0;
+}
+.gr .t {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gr .s {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gr svg.i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--muted);
+}
+.gres .empty {
+  padding: 18px 4px;
+}
+
+.camp-hist {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.camp-hist summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ch-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
 </style>
 </head>
 <body>
@@ -4746,6 +4838,7 @@ function checkNotifs() {
   updateBell(); queueSave();
 }
 const unread = ()=>state.user ? np(state.user).inbox.filter(i=>!i.read).length : 0;
+const searchHtml = ()=>'<button class="btn bellbtn" data-a="gsearch" aria-label="Pesquisar" title="Pesquisar (Cmd+K)">' + ic('search') + '</button>';
 const helpHtml = ()=>'<button class="btn bellbtn" data-a="help" aria-label="Ajuda">' + ic('help') + '</button>';
 function bellHtml() {
   if (!state.user) return '';
@@ -4867,7 +4960,7 @@ function renderNav() {
   $('#nav').innerHTML = allowedNav().map(n=>'<button data-a="nav" data-v="' + n[0] + '"' + (state.view === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + n[1] + '</span></button>').join('');
 }
 function head(title, sub, actions) {
-  $('#head').innerHTML = '<div><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div class="head-actions">' + bellHtml() + helpHtml() + (actions || '') + '</div>';
+  $('#head').innerHTML = '<div><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div class="head-actions">' + bellHtml() + searchHtml() + helpHtml() + (actions || '') + '</div>';
 }
 const newCampBtn = '<button class="btn primary" data-a="new-camp">' + ic('plus') + 'Nova campanha</button>';
 
@@ -5702,6 +5795,14 @@ function applyShare(c, sw) {
   } else if (!sw) {c.share = null; c.gmin = null;}
   campaigns.forEach(function(k) {if (k.share && campaigns.filter(z=>z.share === k.share).length < 2) {k.share = null; k.gmin = null;}});
 }
+/* histórico de alterações de uma campanha (do registo de auditoria), no fundo da própria janela */
+const hFmt = new Intl.DateTimeFormat('pt-PT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+function campHist(c) {
+  if (!c || !(state.user && state.user.admin)) return '';
+  const L = auditLog.filter(a=>(a.detail && a.detail.indexOf(c.name) > -1) || a.what.indexOf(c.name) > -1);
+  return '<details class="camp-hist"><summary>Histórico de alterações <small class="muted">(' + L.length + ')</small></summary>'
+    + (L.length ? L.slice(0, 20).map(a=>'<div class="ch-row"><span class="muted">' + hFmt.format(new Date(a.t)) + '</span><span><b>' + esc(a.who) + '</b> · ' + esc(a.what) + (a.detail ? ' <span class="muted">' + esc(a.detail) + '</span>' : '') + '</span></div>').join('') : '<p class="hint" style="margin:8px 0 0">Ainda sem alterações registadas.</p>') + '</details>';
+}
 function campModal(id) {
   const ex = id ? campById(id) : null;
   const ro = !can('campanhas.gerir');
@@ -5717,7 +5818,7 @@ function campModal(id) {
     + '<div class="grid2"><div class="field"><label for="c-dur">Duração do vídeo (segundos)</label><input id="c-dur" type="number" name="dur" min="3" max="60" step="1" value="' + c.dur + '"></div><div class="field"><label for="c-mod">Modalidade de passagem (mínimo)</label><select id="c-mod" name="mod" data-a-change="mod-change">' + modOpts(c.ppm) + '</select><input id="c-ppm" type="number" name="ppm" min="0.2" max="12" step="any" value="' + c.ppm + '" aria-label="Passagens por minuto (mínimo)" style="margin-top:6px;' + (modIdx(c.ppm) < 0 ? '' : 'display:none') + '"></div></div><p class="hint" id="ppm-hint" style="margin:-6px 0 14px">' + ppmHint(c.ppm, c.dur) + '</p><div class="grid2"><div class="field"><label for="c-pri">Prioridade</label><select id="c-pri" name="priority">' + ['Alta', 'Normal'].map(p=>'<option' + (p === c.priority ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div></div><p class="hint" style="margin:-6px 0 14px"><b>Alta:</b> a plataforma garante as passagens por minuto que definiu acima, repetindo a campanha no loop as vezes que forem precisas (as outras passam menos vezes). <b>Normal:</b> passa 1 vez por volta; se o loop for longo, pode ficar abaixo do mínimo e aparece um aviso.</p>'
     + shareField(c) + itemsField(c) + '<div id="asp-hint"></div>'
     + (ro ? '' : '<div class="ai-box"><button type="button" class="btn sm" data-a="ai-window">' + ic('spark') + 'Sugerir horário com IA</button><span class="hint" id="ai-msg">A IA escolhe a janela com mais passagem de pessoas, mantendo a mesma duração.</span></div>')
-    + '<p class="err" id="form-err" role="alert"></p></div></fieldset>'
+    + '<p class="err" id="form-err" role="alert"></p>' + campHist(ex) + '</div></fieldset>'
     + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && can('campanhas.gerir') ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '">Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
   const i = $('#c-name'); if (i && !ro)i.focus();
   aspectHint();
@@ -7347,7 +7448,40 @@ function idleOut() {
 }
 /* ---------- actions ---------- */
 function guard(p) {if (can(p)) return true; toast('Não tem permissão para esta ação.'); return false;}
+/* ---------- pesquisa global (Cmd+K) ---------- */
+function gSearchRes(q) {
+  const n = normQ(q), has = (...v)=>v.some(x=>normQ(x).indexOf(n) > -1);
+  const out = [];
+  if (!n) return '<div class="empty">Escreva o nome de um ecrã, campanha ou conteúdo.</div>';
+  const sc = can('ecras.ver') ? screens.filter(x=>has(x.id, x.venue, x.spot, x.city)).slice(0, 6) : [];
+  const cp = can('campanhas.ver') ? campaigns.filter(c=>has(c.name, c.client, c.id)).slice(0, 6) : [];
+  const ct = can('conteudos.ver') ? contents.filter(f=>has(f.name)).slice(0, 6) : [];
+  if (sc.length) out.push('<h3>Ecrãs</h3>' + sc.map(x=>'<button class="gr" data-a="open-screen" data-id="' + x.id + '">' + ic('monitor') + '<span class="grow"><div class="t">' + esc(x.venue + ' · ' + x.spot) + '</div><div class="s">' + esc(x.id + ' · ' + x.city) + '</div></span>' + statusPill(x.status) + '</button>').join(''));
+  if (cp.length) out.push('<h3>Campanhas</h3>' + cp.map(c=>'<button class="gr" data-a="edit-camp" data-id="' + c.id + '">' + ic('calendar') + '<span class="grow"><div class="t">' + esc(c.name) + '</div><div class="s">' + esc(c.client + ' · ' + statusOf(c)) + '</div></span></button>').join(''));
+  if (ct.length) out.push('<h3>Conteúdos</h3>' + ct.map(f=>'<button class="gr" data-a="content-view" data-id="' + f.id + '">' + ic('film') + '<span class="grow"><div class="t">' + esc(f.name) + '</div><div class="s">' + esc(f.type + ' · ' + f.res) + '</div></span></button>').join(''));
+  return out.join('') || '<div class="empty">Nada encontrado para «' + esc(q) + '».</div>';
+}
+function gSearch() {
+  if (!state.user) return;
+  modal('<div class="modal-h"><h2>Pesquisar</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><div class="search" style="max-width:none;flex:none"><span>' + ic('search') + '</span><input id="gq" type="search" placeholder="Ecrã, campanha ou conteúdo" autocomplete="off" aria-label="Pesquisar"></div><div class="gres" id="gres">' + gSearchRes('') + '</div></div>');
+  const i = $('#gq'); if (!i) return; i.focus();
+  i.addEventListener('input', function() {$('#gres').innerHTML = gSearchRes(i.value);});
+  i.addEventListener('keydown', function(e) {
+    const b = Array.prototype.slice.call($('#gres').querySelectorAll('.gr'));
+    if (e.key === 'Enter' && b[0]) {e.preventDefault(); b[0].click();}
+    if (e.key === 'ArrowDown' && b[0]) {e.preventDefault(); b[0].focus();}
+  });
+  $('#gres').addEventListener('keydown', function(e) {
+    const b = Array.prototype.slice.call($('#gres').querySelectorAll('.gr')), k = b.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' && k < b.length - 1) {e.preventDefault(); b[k + 1].focus();}
+    if (e.key === 'ArrowUp') {e.preventDefault(); if (k > 0)b[k - 1].focus(); else i.focus();}
+  });
+}
+document.addEventListener('keydown', function(e) {
+  if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k') {e.preventDefault(); gSearch();}
+});
 const actions = {
+  gsearch:function() {gSearch();},
   nav:function(t) {state.view = t.dataset.v; state.logLimit = 10; closeModal(); render(); window.scrollTo(0, 0);},
   close:function() {closeModal();},
   'content-view':function(t) {
