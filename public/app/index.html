@@ -6817,7 +6817,7 @@ function expSync(g) {
   if (h) {h.checked = k === fs.length; h.indeterminate = k > 0 && k < fs.length;}
   if (cnt) cnt.textContent = expCnt(k, fs.length);
 }
-function selFiles(sel) {
+function selFiles(sel, d) {
   const out = [], seen = new Set();
   (sel.camps ? Array.from(sel.camps.keys()) : campaigns.map(c=>c.id)).forEach(function(cid) {
     const c = campById(cid); if (!c) return;
@@ -6826,6 +6826,14 @@ function selFiles(sel) {
       const f = fileById(i.f);
       if (!f || seen.has(f.id) || (fs && !fs.has(f.id)) || (f.type !== 'Vídeo' && f.type !== 'Imagem')) return;
       seen.add(f.id); out.push({f:f, c:cid});
+    });
+  });
+  if (d) d.recs.forEach(function(r) {                                          // conteúdos que passaram mas já saíram da campanha (ou foram eliminados)
+    const fs = sel.camps ? sel.camps.get(r.c.id) : null;
+    Object.keys(r.byFile).forEach(function(k) {
+      const f = fileById(k);
+      if (!f || seen.has(f.id) || (fs && !fs.has(f.id)) || (f.type !== 'Vídeo' && f.type !== 'Imagem')) return;
+      seen.add(f.id); out.push({f:f, c:r.c.id});
     });
   });
   return out;
@@ -7017,7 +7025,7 @@ async function doExport(o, sel, R) {
   let buf;
   if (o.img) {
     o.shots = [];
-    for (const it of selFiles(sel).slice(0, 12)) {try {const sd = await captureShot(it.f, o.img.sec, it.c); if (sd)o.shots.push(sd);} catch (e) {/* sem ação */}}
+    for (const it of selFiles(sel, d).slice(0, 12)) {try {const sd = await captureShot(it.f, o.img.sec, it.c); if (sd)o.shots.push(sd);} catch (e) {/* sem ação */}}
   }
   try {buf = buildPdf(d, o).output('arraybuffer');}
   catch (e) {toast(e && e.message === 'sem-jspdf' ? 'O gerador de PDF não carregou. Atualize a página e tente de novo.' : 'Não foi possível gerar o PDF.'); return;}
@@ -8118,7 +8126,6 @@ document.addEventListener('submit', function(e) {
     const full = camps.size === campaigns.length && Array.from(camps.values()).every(v=>!v);
     const sel = {camps:full ? null : camps, screens:sc.length === screens.length ? null : new Set(sc)};
     if (!isNil(fd.get('inc-img'))) {
-      if (!selFiles(sel).length) {err.textContent = 'Os conteúdos escolhidos não têm vídeos nem imagens para o print.'; return;}
       o.img = {sec:Math.max(0, Math.round(+fd.get('img-sec') || 0))};
     }
     if (!o.sum && !o.chart && !o.log && !o.img) {err.textContent = 'Escolha pelo menos uma parte do relatório.'; return;}

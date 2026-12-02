@@ -33,7 +33,7 @@ try:
     fa = upload('A_video.png', IMG + 'i1.png'); fb = upload('B_cartaz.png', IMG + 'p1.png'); fc = upload('C_spot.png', IMG + 'p2.png'); fd = upload('D_extra.png', IMG + 'i1.png')
     def camp(i, name, files):
         return {'id': i, 'name': name, 'client': 'Cli', 'venues': ['Fórum'], 'start': '2020-01-01', 'end': '2099-01-01', 'h0': 0, 'h1': 24, 'ppm': 1, 'dur': 3, 'priority': 'Normal', 'manual': False, 'color': 1, 'items': [{'f': f['id'], 'h0': None, 'h1': None, 'd0': None, 'd1': None, 'ppm': 1} for f in files], 'sector': '', 'sales': '', 'pauses': []}
-    call('POST', '/api/sync', {'ops': [{'op': 'put', 'coll': 'campaigns', 'id': 'C1', 'doc': camp('C1', 'Camp Um', [fa, fb])}, {'op': 'put', 'coll': 'campaigns', 'id': 'C2', 'doc': camp('C2', 'Camp Dois', [fc, fd])}]}, tok)
+    call('POST', '/api/sync', {'ops': [{'op': 'put', 'coll': 'campaigns', 'id': 'C1', 'doc': camp('C1', 'Camp Um', [fa, fb])}, {'op': 'put', 'coll': 'campaigns', 'id': 'C2', 'doc': camp('C2', 'Camp Dois', [fc, fd])}, {'op': 'put', 'coll': 'campaigns', 'id': 'C3', 'doc': camp('C3', 'Camp Tres', [])}]}, tok)
     srv.terminate(); srv.wait()
     day = datetime.datetime.now(ZoneInfo('Europe/Lisbon')).strftime('%Y-%m-%d'); db = sqlite3.connect(data + '/enif-data.db'); n = 0
     def plays(c, f, hours, per):
@@ -41,7 +41,7 @@ try:
         for h in hours:
             for _ in range(per):
                 n += 1; db.execute('INSERT INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok) VALUES(?,?,?,?,?,?,?,?,1)', ('p%d' % n, 'ECR-001', c, f['id'], 1700000000000 + n, day, h, 3))
-    plays('C1', fa, (9, 10, 11), 3); plays('C1', fb, (9, 10, 11), 5); plays('C2', fc, (10, 11, 12), 2)
+    plays('C1', fa, (9, 10, 11), 3); plays('C1', fb, (9, 10, 11), 5); plays('C2', fc, (10, 11, 12), 2); plays('C3', fa, (9,), 2)
     db.commit(); db.close(); srv = start()
     with sync_playwright() as p:
         br = p.chromium.launch(); errs = []
@@ -60,7 +60,7 @@ try:
             if extra: extra(r)
             return r
         tick = lambda sel: pg.locator(sel).evaluate('e=>e.click()')
-        run('tudo', lambda: pg.click('[data-a=exp-all]'), 9 + 15 + 6)
+        run('tudo', lambda: pg.click('[data-a=exp-all]'), 9 + 15 + 6 + 2)
         def um(r):
             ok('cabeçalho com a campanha', 'Campanha: Camp Um' in r['texts'])
             tc = [t for t in r['tables'] if t['head'][0][0] == 'Conteúdo']
@@ -73,6 +73,10 @@ try:
             em = [t for t in r['texts'] if t.startswith('Emitido em:')]
             ok('«Emitido em» lista os ecrãs do conteúdo (%s)' % em, len(em) >= 1 and all('Fórum' in t and not t.startswith('Emitido em: Todos') for t in em))
         run('só conteúdo A com imagem', lambda: (tick('input[name=ef][value="C1|%s"]' % fa['id']), pg.locator('input[name=inc-img]').evaluate('e=>{if(!e.checked)e.click()}')), 9, img)
+        def semitens(r):
+            em = [t for t in r['texts'] if t.startswith('Emitido em:')]
+            ok('campanha sem conteúdos associados: a imagem sai a partir das passagens (%s)' % em, len(em) == 1)
+        run('só Camp Tres (sem conteúdos) com imagem', lambda: (tick('input[name=ec][value=C3]'), pg.locator('input[name=inc-img]').evaluate('e=>{if(!e.checked)e.click()}')), 2, semitens)
         run('só conteúdo A', lambda: tick('input[name=ef][value="C1|%s"]' % fa['id']), 9, lambda r: ok('cabeçalho com o vídeo A', any(t.startswith('Vídeo: A_video') for t in r['texts'])))
         run('só conteúdo B', lambda: tick('input[name=ef][value="C1|%s"]' % fb['id']), 15)
         run('A e C (de campanhas diferentes)', lambda: (tick('input[name=ef][value="C1|%s"]' % fa['id']), tick('input[name=ef][value="C2|%s"]' % fc['id'])), 9 + 6,
