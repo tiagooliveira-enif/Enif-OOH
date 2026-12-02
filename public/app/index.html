@@ -5229,8 +5229,8 @@ function screenModal(id) {
   const canG = can('ecras.gerir'), canA = can('alertas.resolver');
   const ai = al.filter(a=>a.sev === 'ia').map(a=>'<div class="ai-box">' + ic('spark') + '<span class="hint">' + esc(a.detail) + '</span></div>').join('');
   modal('<div class="modal-h"><div><h2>' + esc(s.venue) + ' · ' + esc(s.spot) + (canG ? ' <button class="btn ghost sm name-edit" data-a="edit-name" data-id="' + s.id + '" aria-label="Alterar o nome do ecrã" title="Alterar o nome">' + ic('pencil') + '</button>' : '') + '</h2><p class="muted mono">' + s.id + ' · ' + esc(s.city) + '</p></div><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div>'
-    + '<div class="modal-b">' + ai + '<dl class="facts"><div><dt>Estado</dt><dd>' + statusPill(s.status) + (s.miss > 0 ? ' <span class="pill warn" title="Ficheiros que ainda não chegaram ao PC deste ecrã">A descarregar ' + s.miss + (s.miss === 1 ? ' ficheiro' : ' ficheiros') + '</span>' : '') + '</dd></div>'
-    + '<div><dt>Disco do PC</dt><dd>' + equipPill(s) + (s.disk ? gbTxt(s.disk.total - s.disk.free) + ' de ' + gbTxt(s.disk.total) + ' GB usados ' + (diskLow(s) ? '<span class="pill bad">Quase cheio</span>' : '<span class="pill ok">Livre ' + gbTxt(s.disk.free) + ' GB</span>') : '—') + '</dd></div>'
+    + '<div class="modal-b">' + ai + '<dl class="facts"><div><dt>Estado</dt><dd>' + statusPill(s.status) + ' ' + equipPill(s) + (s.miss > 0 ? ' <span class="pill warn" title="Ficheiros que ainda não chegaram ao PC deste ecrã">A descarregar ' + s.miss + (s.miss === 1 ? ' ficheiro' : ' ficheiros') + '</span>' : '') + '</dd></div>'
+    + '<div><dt>Disco do PC</dt><dd>' + (s.disk ? gbTxt(s.disk.total - s.disk.free) + ' de ' + gbTxt(s.disk.total) + ' GB ' + (diskLow(s) ? '<span class="pill bad">Quase cheio</span>' : '<span class="pill ok">Livre ' + gbTxt(s.disk.free) + ' GB</span>') : '—') + '</dd></div>'
     + '<div><dt>Última ligação</dt><dd>' + (s.ping || '—') + '</dd></div>'
     + '<div><dt>Disponibilidade (7 dias)</dt><dd>' + (s.uptime || '—') + '</dd></div>'
     + '<div><dt>Brilho</dt><dd>' + briTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-bri" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
@@ -6290,7 +6290,7 @@ function setOpt(t) {
 }
 let advOpen = null; /* id do ecrã com «Ajustar imagem» aberto */
 function advCell(s, canG) {return '<div><dt>Imagem</dt><dd><button type="button" class="btn sm' + (advOpen === s.id ? ' primary' : '') + '" data-a="adv-toggle" data-id="' + s.id + '" aria-expanded="' + (advOpen === s.id ? 'true' : 'false') + '">' + ic('sliders') + 'Ajustar imagem</button></dd></div>';}
-function equipPill(s) {return s.equip === 'windows' ? '<span class="pill">PC Windows</span> ' : s.equip === 'android' ? '<span class="pill">Caixa Android</span> ' : '<span class="pill warn">Equipamento por definir</span> ';}
+function equipPill(s) {return s.equip === 'windows' ? '<span class="pill accent">PC Windows</span>' : s.equip === 'android' ? '<span class="pill accent">Caixa Android</span>' : '<span class="pill warn">Equipamento por definir</span>';}
 function testeCell(s, canG) {return canG && s.status !== 'novo' && s.status !== 'offline' ? '<div class="fw"><dt>Teste no ecrã</dt><dd style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><button type="button" class="btn sm" data-a="screen-test" data-id="' + s.id + '">' + ic('monitor') + 'Fazer teste no ecrã</button><span class="hint">Mostra 30 segundos de imagem de teste no ecrã, para confirmar a posição e a resolução.</span></dd></div>' : '';}
 function advPanel(s, canG) {return advOpen === s.id ? '<div class="adv-img" style="grid-column:1/-1"><div class="adv-body"><dl class="facts">' + ajusteCell(s, canG) + areaCell(s, canG) + margemCell(s, canG) + testeCell(s, canG) + '</dl>' + previewSketch(s) + '</div></div>' : '';}
 function cropParts(s) {
