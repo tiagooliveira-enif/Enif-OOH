@@ -47,7 +47,7 @@ if ($s) { '{0},{1}' -f $s.Bounds.X, $s.Bounds.Y } else { '0,0' }
   $calc = 'set "POS=0,0"' + "`r`n" + 'for /f %%p in (''powershell -NoProfile -ExecutionPolicy Bypass -File "' + $dir + '\posicao-ecra.ps1"'') do set "POS=%%p"'
   $pos = '--window-position=%POS% '
 }
-# garante que nada fica à frente do player: esconde a barra de tarefas do Windows e põe a janela do player por cima de tudo
+# garante que nada fica à frente do player (esconde a barra de tarefas e põe o player por cima) e trata do «Reiniciar PC» pedido na plataforma
 $inteiroPs1 = @'
 Add-Type @"
 using System;
@@ -83,10 +83,15 @@ public class EnifTopo {
 "@
 while ($true) {
   try { [EnifTopo]::Barras(__PRINCIPAL__); [EnifTopo]::PlayerPorCima() } catch { }
+  # pedido de «Reiniciar PC» feito na plataforma: consulta o servidor a cada 3 s e reinicia logo
+  try {
+    $r = Invoke-RestMethod -Uri '__SERV__/api/player/pc-poll' -Method Post -ContentType 'application/json' -Body '{"code":"__COD__","key":"__CHV__"}' -TimeoutSec 4
+    if ($r.restart) { shutdown /r /t 3 /c "Reinício pedido na plataforma Enif DOOH" }
+  } catch { }
   Start-Sleep -Seconds 3
 }
 '@
-$inteiroPs1 = $inteiroPs1.Replace('__PRINCIPAL__', $(if ($SegundoEcra) { '$false' } else { '$true' }))
+$inteiroPs1 = $inteiroPs1.Replace('__PRINCIPAL__', $(if ($SegundoEcra) { '$false' } else { '$true' })).Replace('__SERV__', $Servidor).Replace('__COD__', $Codigo).Replace('__CHV__', $Chave)
 Set-Content -Path "$dir\ecra-inteiro.ps1" -Value $inteiroPs1 -Encoding UTF8
 $bat = @'
 @echo off

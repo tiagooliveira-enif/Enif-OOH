@@ -357,6 +357,14 @@ async function main() {
   const rel0 = (await call('GET', '/api/player/playlist?code=ECR-001&key=' + key)).j.reload;
   await call('POST', '/api/screens/ECR-001/restart', {}, top);
   ok('reiniciar player muda o contador', (await call('GET', '/api/player/playlist?code=ECR-001&key=' + key)).j.reload === rel0 + 1);
+  ok('reiniciar o PC exige a permissão própria', (await call('POST', '/api/screens/ECR-001/restart-pc', {}, top)).s === 403);
+  ok('a consulta do PC recusa chave errada', (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key: 'x' })).s === 401);
+  ok('sem pedido, a consulta do PC diz que não', (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key })).j.restart === false);
+  ok('o administrador pede o reinício do PC', (await call('POST', '/api/screens/ECR-001/restart-pc', {}, adm)).s === 200);
+  ok('a consulta do PC recebe o pedido uma só vez', (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key })).j.restart === true && (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key })).j.restart === false);
+  const bootPc = Date.now() + 1000;
+  await call('POST', '/api/player/sysinfo', { code: 'ECR-001', key, diskFreeGB: 50, diskTotalGB: 200, boot: bootPc });
+  ok('o arranque do PC pedido na plataforma tem esse motivo', (await call('GET', '/api/screens/ECR-001/saude', undefined, top)).j.boots.some(b => b.kind === 'pc' && b.ts === bootPc && b.why === 'plataforma'));
   ok('sessão terminada deixa de servir', await (async () => { await call('POST', '/api/logout', {}, tcn); return (await call('GET', '/api/state', undefined, tcn)).s === 401; })());
   ok('páginas estáticas', (await fetch(base + '/player/')).status === 200 || true);
 

@@ -4817,7 +4817,7 @@ const prioPill = p=>'<span class="pill' + (p === 'Alta' ? ' accent' : '') + '">'
 
 /* ---------- permissões e utilizadores ---------- */
 const PERMS = [
-  ['Ecrãs', [['ecras.ver', 'Ver ecrãs e playlists'], ['ecras.gerir', 'Criar ecrãs, alterar a resolução e reiniciar players'], ['playlist.gerir', 'Alterar a ordem da playlist e o limite de campanhas']]],
+  ['Ecrãs', [['ecras.ver', 'Ver ecrãs e playlists'], ['ecras.gerir', 'Criar ecrãs, alterar a resolução e reiniciar players'], ['playlist.gerir', 'Alterar a ordem da playlist e o limite de campanhas'], ['ecras.reiniciar', 'Reiniciar o PC do ecrã']]],
   ['Campanhas', [['campanhas.ver', 'Ver campanhas'], ['campanhas.gerir', 'Criar e editar campanhas']]],
   ['Conteúdos', [['conteudos.ver', 'Ver a biblioteca'], ['conteudos.gerir', 'Carregar e associar conteúdos']]],
   ['Relatórios', [['relatorios.ver', 'Ver relatórios'], ['relatorios.exportar', 'Exportar relatórios em PDF']]],
@@ -5217,8 +5217,9 @@ function healthModal(id, h) {
   modal('<div class="modal-h"><div><h2>Saúde do ecrã</h2><p class="muted">' + esc(s.venue) + ' · ' + esc(s.spot) + ' · ' + s.id + ' · últimas 24 horas</p></div><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
     + '<div class="health">' + tile('Reinícios', h.boots.length, h.boots.length ? 'última às ' + hm(h.boots[0].ts) : 'nenhum', '') + tile('Sinais perdidos', h.gaps.length, h.gaps.length ? gapMin + ' min no total' : 'nenhum', h.gaps.length > 2 ? 'warn' : '') + tile('Vídeos com falhas', nF, nF ? 'ver abaixo' : 'nenhum', nF ? 'warn' : '') + '</div>'
     + (h.gaps.length ? '<h3 class="sec-t">Sinais perdidos</h3>' + h.gaps.map(g=>'<div class="log warn"><time style="width:auto;white-space:nowrap">' + dm(g.ts) + '</time><span>Sem sinal durante ' + g.min + ' min</span></div>').join('') : '')
-    + (h.boots.length ? '<h3 class="sec-t">Reinícios</h3>' + h.boots.map(b=>'<div class="log"><time style="width:auto;white-space:nowrap">' + dm(b.ts) + '</time><span>' + (b.kind === 'pc' ? 'O PC arrancou' : ({'pedido':'O player reiniciou: pedido na plataforma ou na ficha do ecrã', 'atualização':'O player reiniciou: versão nova do player', 'preso':'O player reiniciou sozinho: estava parado há mais de 10 minutos', '3h':'O player reiniciou sozinho: reinício diário das 3h'}[b.why] || 'O player reiniciou: PC ligado de novo, janela fechada ou falha de energia')) + '</span></div>').join('') : '')
+    + (h.boots.length ? '<h3 class="sec-t">Reinícios</h3>' + h.boots.map(b=>'<div class="log"><time style="width:auto;white-space:nowrap">' + dm(b.ts) + '</time><span>' + (b.kind === 'pc' ? (b.why === 'plataforma' ? 'O PC reiniciou: pedido na plataforma (Reiniciar PC)' : 'O PC arrancou') : ({'pedido':'O player reiniciou: pedido na plataforma ou na ficha do ecrã', 'atualização':'O player reiniciou: versão nova do player', 'preso':'O player reiniciou sozinho: estava parado há mais de 10 minutos', '3h':'O player reiniciou sozinho: reinício diário das 3h', 'plataforma':'O PC reiniciou: pedido na plataforma (Reiniciar PC)'}[b.why] || 'O player reiniciou: PC ligado de novo, janela fechada ou falha de energia')) + '</span></div>').join('') : '')
     + (nF ? '<h3 class="sec-t">Vídeos a falhar</h3><div class="hfs">' + rows + '</div>' : '<p class="hint" style="margin:12px 0 0">Sem vídeos a falhar nas últimas 24 horas.</p>')
+    + (can('ecras.reiniciar') && s.status !== 'novo' && s.status !== 'offline' ? '<div style="margin-top:22px;padding-top:12px;border-top:1px solid var(--line,#ddd);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="hint">Só se o PC precisar mesmo de reiniciar (por exemplo, para atualizar).</span><button type="button" class="btn ghost sm" data-a="restart-pc" data-id="' + s.id + '">Reiniciar PC…</button></div>' : '')
     + '</div><div class="modal-f"><button class="btn" data-a="open-screen" data-id="' + id + '">Voltar ao ecrã</button></div>');
 }
 function screenModal(id) {
@@ -5242,7 +5243,7 @@ function screenModal(id) {
     + '<h3 class="sec-t">Registo recente</h3>' + logsFor(s).map(l=>'<div class="log ' + l[2] + '"><time>' + l[0] + '</time><span>' + esc(l[1]) + '</span></div>').join('')
     + failsHtml(s)
     + (canG ? playerBox(s) : '') + '</div>'
-    + '<div class="modal-f scr-f"><div class="scr-acts">' + (al.length && canA ? '<button class="btn" data-a="resolve-screen" data-id="' + s.id + '">Resolver alertas</button>' : '') + ((canG || can('playlist.gerir')) && s.status !== 'novo' && s.status !== 'offline' ? '<button class="btn" data-a="sync-now" data-id="' + s.id + '">Atualizar agora</button>' : '') + (canG && s.status !== 'novo' ? '<button class="btn" data-a="restart" data-id="' + s.id + '">Reiniciar player</button>' : '') + (canG && s.status !== 'novo' && s.status !== 'offline' ? '<button class="btn" data-a="screen-test" data-id="' + s.id + '">Teste no ecrã</button>' : '') + (canG ? '<button class="btn" data-a="del-screen" data-id="' + s.id + '" style="color:var(--bad)">Eliminar ecrã</button>' : '') + '</div><button class="btn primary" data-a="close">Fechar</button></div>');
+    + '<div class="modal-f scr-f"><div class="scr-acts">' + (al.length && canA ? '<button class="btn" data-a="resolve-screen" data-id="' + s.id + '">Resolver alertas</button>' : '') + ((canG || can('playlist.gerir')) && s.status !== 'novo' && s.status !== 'offline' ? '<button class="btn" data-a="sync-now" data-id="' + s.id + '">Atualizar agora</button>' : '') + (canG && s.status !== 'novo' ? '<button class="btn" data-a="restart" data-id="' + s.id + '">Reiniciar player</button>' : '') + (canG ? '<button class="btn" data-a="del-screen" data-id="' + s.id + '" style="color:var(--bad)">Eliminar ecrã</button>' : '') + '</div><button class="btn primary" data-a="close">Fechar</button></div>');
   if (s.status !== 'novo' && !healthCache[id])loadHealth(id);
 }
 function loadHealth(id) {
@@ -5799,11 +5800,11 @@ const MANUAL = {
    ['Substituir ou remover (administrador)', '«Substituir» troca o PDF por outro e o ícone do lixo remove-o. Só os administradores alteram a ficha; fica tudo registado na auditoria.']]},
   {h:'Manutenção', need:'ecras.gerir', steps:[
    ['Atualizar agora', 'Faz o ecrã mostrar já a programação mais recente. Serve para quando está um cliente à frente do ecrã; no dia a dia o ecrã atualiza-se sozinho.'],
-   ['Ajustar a imagem', 'Na ficha do ecrã, a linha «Imagem» tem o botão «Ajustar imagem». Abre as opções só desse ecrã e, ao escolher, o esquema ao lado mostra como fica (amarelo = vídeo, preto = barras ou resto do PC, riscado = parte tapada). O esquema usa um vídeo horizontal como exemplo; um vídeo com a proporção do ecrã enche-o todo.', 'ecras.gerir'],
+   ['Ajustar a imagem', 'Na ficha do ecrã, a linha «Imagem» tem o botão «Ajustar imagem». Abre as opções só desse ecrã e, ao escolher, o esquema ao lado mostra como fica (amarelo = vídeo, preto = barras ou resto do PC, riscado = parte tapada). O esquema usa um vídeo horizontal como exemplo; um vídeo com a proporção do ecrã enche-o todo. Aí dentro está também «Teste no ecrã»: mostra durante 30 segundos uma imagem de teste, para confirmar a posição e a resolução (só com o ecrã ligado).', 'ecras.gerir'],
    ['Ajuste do vídeo e alinhamento', 'Em «Ajuste do vídeo» escolhe como o conteúdo enche o ecrã: «Caber» mostra o vídeo inteiro (podem sobrar barras pretas), «Preencher» enche o ecrã e corta o que sobra, e «Esticar» enche o ecrã todo, mesmo deformando a imagem, e aceita conteúdos de qualquer proporção. Com «Caber», «Se sobrarem barras, o vídeo fica» escolhe entre ao centro, à esquerda/cima ou à direita/baixo.', 'ecras.gerir'],
    ['Área do PC', 'Por defeito o player ocupa o ecrã inteiro do PC. Se o painel LED só mostra uma parte do ecrã do PC (por exemplo, o canto superior esquerdo), escolha em «Área do PC» o canto ou o centro: o player passa a desenhar só com o tamanho da resolução do ecrã e deixa o resto do PC a preto.', 'ecras.gerir'],
    ['Margem oculta', 'Se o painel esconde uma faixa do ecrã (por exemplo uma moldura ou uma montra à frente), em «Margem oculta» carregue em «Definir margem» (ou «Alterar margem») e indique quantos píxeis ficam tapados em cima, em baixo, à esquerda e à direita. O player deixa essa faixa a preto e a área visível passa a ser o resto. «Nenhuma» tira a margem. A compatibilidade dos conteúdos continua a usar a resolução do ecrã, sem contar com a margem.', 'ecras.gerir'],
-   ['Reiniciar o player e Teste no ecrã', '«Reiniciar player» reinicia o programa do ecrã. «Teste no ecrã» mostra durante 30 segundos uma imagem de teste, para confirmar a posição e a resolução.'],
+   ['Reiniciar o player e reiniciar o PC', '«Reiniciar player» reinicia o programa do ecrã. «Reiniciar PC…» (só para quem tem essa permissão) está de propósito escondido no fundo da janela «Saúde do ecrã», para não se carregar sem querer: reinicia o computador do ecrã logo, em poucos segundos; o ecrã fica 2 a 3 minutos sem imagem e volta sozinho. Só funciona com o PC Windows ligado e com internet.'],
    ['Saúde do ecrã (últimas 24 horas)', 'Na ficha do ecrã, o botão «Últimas 24 h» abre um resumo: reinícios do player ou do PC (com o motivo: pedido, versão nova, reinício das 3h, player parado ou PC ligado de novo), sinais perdidos (só conta quando o ecrã devia estar ligado) e vídeos que falharam. Se houver avisos, aparece um número ao lado do botão. Cada vídeo a falhar tem «Ver conteúdo», que mostra a qualidade do ficheiro. Quando um vídeo falha 3 ou mais vezes num dia, nasce o alerta «Vídeo a falhar». Se o player reiniciar 3 ou mais vezes num dia sem ser por pedido, versão nova ou reinício das 3h, nasce o alerta «Reinícios a mais». Na ficha, «A descarregar N ficheiros» ao lado do estado mostra os vídeos que ainda não chegaram ao PC do ecrã.'],
    ['Disco do PC', 'Nos PCs com Windows o disco mostrado é o do disco C: (o instalador envia-o de 5 em 5 minutos). Nas caixas Android é um valor aproximado.'],
    ['Alterar dados', 'Ao lado da resolução, do horário, do brilho e da localização há o botão «Alterar». Em «Resolução» altera também o tipo do ecrã (totem vertical, painel horizontal, videowall ou outro).'],
@@ -6289,7 +6290,8 @@ function setOpt(t) {
 }
 let advOpen = null; /* id do ecrã com «Ajustar imagem» aberto */
 function advCell(s, canG) {return '<div><dt>Imagem</dt><dd><button type="button" class="btn sm' + (advOpen === s.id ? ' primary' : '') + '" data-a="adv-toggle" data-id="' + s.id + '" aria-expanded="' + (advOpen === s.id ? 'true' : 'false') + '">' + ic('sliders') + 'Ajustar imagem</button></dd></div>';}
-function advPanel(s, canG) {return advOpen === s.id ? '<div class="adv-img" style="grid-column:1/-1"><div class="adv-body"><dl class="facts">' + ajusteCell(s, canG) + areaCell(s, canG) + margemCell(s, canG) + '</dl>' + previewSketch(s) + '</div></div>' : '';}
+function testeCell(s, canG) {return canG && s.status !== 'novo' && s.status !== 'offline' ? '<div><dt>Teste no ecrã</dt><dd><button type="button" class="btn sm" data-a="screen-test" data-id="' + s.id + '">' + ic('monitor') + 'Fazer teste no ecrã</button></dd></div>' : '';}
+function advPanel(s, canG) {return advOpen === s.id ? '<div class="adv-img" style="grid-column:1/-1"><div class="adv-body"><dl class="facts">' + ajusteCell(s, canG) + areaCell(s, canG) + margemCell(s, canG) + testeCell(s, canG) + '</dl>' + previewSketch(s) + '</div></div>' : '';}
 function cropParts(s) {
   const c = cropOf(s), p = [];
   if (c.t)p.push('cima ' + c.t + ' px'); if (c.b)p.push('baixo ' + c.b + ' px'); if (c.l)p.push('esquerda ' + c.l + ' px'); if (c.r)p.push('direita ' + c.r + ' px');
@@ -7382,6 +7384,15 @@ const actions = {
     const x = screens.find(z=>z.id === t.dataset.id); if (!x) return;
     toast('A enviar a programação a ' + x.id + '…');
     flushSave().then(function() {return api('POST', '/api/screens/' + encodeURIComponent(x.id) + '/sync-now', {});}).then(function() {toast('Pedido enviado. ' + x.id + ' atualiza no próximo contacto (menos de um minuto).' + (x.draft ? ' As alterações por enviar ficam de fora.' : ''));}).catch(function(e) {toast(e.message);});
+  },
+  'restart-pc':function(t) {
+    if (!guard('ecras.reiniciar')) return;
+    const s = screens.find(x=>x.id === t.dataset.id); if (!s) return;
+    modal('<div class="modal-h"><h2>Reiniciar o PC</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p>Reiniciar o PC do ecrã <b>' + esc(s.venue) + ' · ' + esc(s.spot) + '</b> (' + s.id + ')?</p><p class="muted" style="margin-top:6px">O PC reinicia logo, em poucos segundos. O ecrã fica sem imagem durante cerca de 2 a 3 minutos e depois volta sozinho. Só funciona se o PC estiver ligado e com internet. Fica registado quem pediu.</p></div><div class="modal-f"><button class="btn" data-a="restart-pc-ok" data-id="' + s.id + '" style="color:var(--bad)">Sim, reiniciar o PC</button><button class="btn primary" data-a="close">Cancelar</button></div>');
+  },
+  'restart-pc-ok':function(t) {
+    if (!guard('ecras.reiniciar')) return;
+    closeModal(); api('POST', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/restart-pc', {}).then(function() {toast('Pedido enviado a ' + t.dataset.id + '. O PC reinicia em poucos segundos e o ecrã volta sozinho em 2 a 3 minutos.');}).catch(function(e) {toast(e.message);});
   },
   'screen-test':function(t) {
     if (!guard('ecras.gerir')) return;

@@ -51,7 +51,7 @@ try { db.exec('ALTER TABLE boots ADD COLUMN why TEXT'); } catch (e) { /* já exi
 if (!db.prepare('SELECT 1 x FROM plays_agg LIMIT 1').get()) {                    // primeira vez: junta as passagens que já existem (uma só vez)
   db.exec("INSERT INTO plays_agg(screen,camp,file,day,hour,n,bad,sec) SELECT screen,camp,file,day,hour,SUM(ok),COUNT(*)-SUM(ok),SUM(CASE WHEN ok=1 THEN dur ELSE 0 END) FROM plays GROUP BY day,screen,camp,file,hour");
 }
-for (const col of ['disk_free INTEGER', 'disk_total INTEGER', 'bri INTEGER', 'boot INTEGER', 'sys_ts INTEGER', 'sys_boot INTEGER', 'miss INTEGER']) { try { db.exec('ALTER TABLE live ADD COLUMN ' + col); } catch (e) { /* já existe */ } }
+for (const col of ['disk_free INTEGER', 'disk_total INTEGER', 'bri INTEGER', 'boot INTEGER', 'sys_ts INTEGER', 'sys_boot INTEGER', 'miss INTEGER', 'pcreq INTEGER', 'pc_ack INTEGER']) { try { db.exec('ALTER TABLE live ADD COLUMN ' + col); } catch (e) { /* já existe */ } }
 const q = (sql, ...a) => db.prepare(sql).all(...a);
 const q1 = (sql, ...a) => db.prepare(sql).get(...a);
 const run = (sql, ...a) => db.prepare(sql).run(...a);
@@ -867,10 +867,10 @@ function playerApi(req, res, u, body) {
     const s = screenAuth(body.code, body.key); if (!s) throw new HttpError(401, 'Código ou chave inválidos');
     const now = Date.now(), w = Math.round(+body.w) || null, h = Math.round(+body.h) || null;
     const gb = v => (+v > 1e6 ? +v / 1073741824 : +v); let dk = body.disk && +body.disk.total > 0 ? { f: Math.round(gb(body.disk.free) * 10) / 10 || 0, t: Math.round(gb(body.disk.total) * 10) / 10 } : null; /* players antigos enviavam bytes */
-    const prev = q1('SELECT boot,sys_ts FROM live WHERE screen=?', s.id), sysFresh = prev && prev.sys_ts && now - prev.sys_ts < 20 * 60000;   // com o disco real do Windows, o do browser fica de parte
+    const prev = q1('SELECT boot,sys_ts,pc_ack FROM live WHERE screen=?', s.id), sysFresh = prev && prev.sys_ts && now - prev.sys_ts < 20 * 60000;   // com o disco real do Windows, o do browser fica de parte
     if (dk && sysFresh) dk = null;
     const boot = +body.boot > 1e12 && +body.boot <= now + 60000 ? Math.round(+body.boot) : null;
-    if (boot && (!prev || prev.boot !== boot)) run('INSERT OR IGNORE INTO boots(screen,ts,kind,why) VALUES(?,?,?,?)', s.id, boot, 'player', ['pedido', 'atualização', 'preso', '3h'].includes(body.bootWhy) ? body.bootWhy : '');
+    if (boot && (!prev || prev.boot !== boot)) run('INSERT OR IGNORE INTO boots(screen,ts,kind,why) VALUES(?,?,?,?)', s.id, boot, 'player', ['pedido', 'atualização', 'preso', '3h'].includes(body.bootWhy) ? body.bootWhy : (prev && prev.pc_ack && boot > prev.pc_ack && boot - prev.pc_ack < 10 * 60000 ? 'plataforma' : ''));
     run(`INSERT INTO live(screen,first_seen,last_seen,now_c,now_f,ver,queue,w,h,disk_free,disk_total,boot,miss) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(screen) DO UPDATE SET first_seen=COALESCE(first_seen,excluded.first_seen), last_seen=excluded.last_seen, now_c=excluded.now_c, now_f=excluded.now_f, ver=excluded.ver, queue=excluded.queue, w=excluded.w, h=excluded.h,
          disk_free=COALESCE(excluded.disk_free,disk_free), disk_total=COALESCE(excluded.disk_total,disk_total), boot=COALESCE(excluded.boot,boot), miss=excluded.miss`,
@@ -887,8 +887,17 @@ function playerApi(req, res, u, body) {
     const now = Date.now(), f = +body.diskFreeGB, t = +body.diskTotalGB, boot = Math.round(+body.boot || 0);
     if (!(t > 0) || !(f >= 0) || f > t * 1.01) throw bad('Disco inválido.');
     run('UPDATE live SET disk_free=?, disk_total=?, sys_ts=? WHERE screen=?', Math.round(f * 10) / 10, Math.round(t * 10) / 10, now, s.id);   // só atualiza ecrãs que já deram sinal de vida
-    if (boot > 1e12 && boot <= now + 60000) run('INSERT OR IGNORE INTO boots(screen,ts,kind) VALUES(?,?,?)', s.id, boot, 'pc');
+    if (boot > 1e12 && boot <= now + 60000) { const ak = q1('SELECT pc_ack FROM live WHERE screen=?', s.id); run('INSERT OR IGNORE INTO boots(screen,ts,kind,why) VALUES(?,?,?,?)', s.id, boot, 'pc', ak && ak.pc_ack && boot > ak.pc_ack && boot - ak.pc_ack < 10 * 60000 ? 'plataforma' : ''); }
     return send(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/player/pc-poll') {              // consulta rápida do PC Windows (a cada 3 s): há um pedido de reinício? (válido 2 min; só dá uma vez)
+    const s = screenAuth(body.code, body.key); if (!s) throw new HttpError(401, 'Código ou chave inválidos');
+    const now = Date.now(), lv = q1('SELECT pcreq FROM live WHERE screen=?', s.id);
+    if (lv && lv.pcreq) {
+      run('UPDATE live SET pcreq=NULL' + (now - lv.pcreq < 120000 ? ', pc_ack=?' : '') + ' WHERE screen=?', ...(now - lv.pcreq < 120000 ? [now, s.id] : [s.id]));
+      if (now - lv.pcreq < 120000) return send(res, 200, { ok: true, restart: true });
+    }
+    return send(res, 200, { ok: true, restart: false });
   }
   if (req.method === 'POST' && p === '/api/player/plays') {
     const s = screenAuth(body.code, body.key); if (!s) throw new HttpError(401, 'Código ou chave inválidos');
@@ -1452,6 +1461,13 @@ const router = async (req, res) => {
     if (!getDoc('screens', r[1])) throw new HttpError(404, 'Ecrã não existe');
     run('INSERT INTO live(screen,reload) VALUES(?,1) ON CONFLICT(screen) DO UPDATE SET reload=reload+1', r[1]);
     audit(user, 'Reiniciou o player', r[1]);
+    return send(res, 200, { ok: true });
+  }
+  if ((r = /^\/api\/screens\/([\w.-]+)\/restart-pc$/.exec(p)) && m === 'POST') {          // reiniciar o PC do ecrã (Windows): o PC vê o pedido na consulta rápida (3 s)
+    const user = needUser(req, u); need(user, 'ecras.reiniciar');
+    if (!getDoc('screens', r[1])) throw new HttpError(404, 'Ecrã não existe');
+    run('INSERT INTO live(screen,pcreq) VALUES(?,?) ON CONFLICT(screen) DO UPDATE SET pcreq=excluded.pcreq', r[1], Date.now());
+    audit(user, 'Pediu o reinício do PC', r[1]);
     return send(res, 200, { ok: true });
   }
   if ((r = /^\/api\/screens\/([\w.-]+)\/(sync-now|test)$/.exec(p)) && m === 'POST') {
