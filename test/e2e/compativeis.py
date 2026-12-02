@@ -43,7 +43,7 @@ try:
         pg.click('fieldset[data-up="0"] .pick-more'); time.sleep(.2)
         ok('ao fechar volta a esconder', pg.evaluate("document.querySelector('fieldset[data-up=\"0\"] .srow.nofit input').offsetParent===null"))
         pg.click('fieldset[data-up="0"] [data-a=up-all]'); time.sleep(.2)
-        ok('«Marcar os compatíveis» marca só os visíveis', pg.evaluate("[...document.querySelectorAll('fieldset[data-up=\"0\"] input[name=us0]:checked')].length") == 2)
+        ok('«Marcar todos» marca só os visíveis', pg.evaluate("[...document.querySelectorAll('fieldset[data-up=\"0\"] input[name=us0]:checked')].length") == 2)
         ok('sem erros na página', not errs)
         if errs: print(errs)
 finally:
