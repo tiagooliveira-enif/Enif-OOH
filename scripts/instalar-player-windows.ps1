@@ -63,26 +63,30 @@ public class EnifTopo {
   [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
-  public static void Barras(bool principal) {
-    if (principal) { IntPtr t = FindWindow("Shell_TrayWnd", null); if (t != IntPtr.Zero) ShowWindow(t, 0); }
+  public static void Barras(bool principal, int n) {
+    if (principal) { IntPtr t = FindWindow("Shell_TrayWnd", null); if (t != IntPtr.Zero) ShowWindow(t, n); }
     IntPtr s = IntPtr.Zero;
-    while ((s = FindWindowEx(IntPtr.Zero, s, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) ShowWindow(s, 0);
+    while ((s = FindWindowEx(IntPtr.Zero, s, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) ShowWindow(s, n);
   }
-  public static void PlayerPorCima() {
+  public static void PlayerPorCima(bool topo) {
     EnumWindows(delegate(IntPtr h, IntPtr l) {
       if (!IsWindowVisible(h)) return true;
       StringBuilder c = new StringBuilder(64); GetClassName(h, c, 64);
       if (c.ToString() != "Chrome_WidgetWin_1") return true;
       StringBuilder t = new StringBuilder(256); GetWindowText(h, t, 256);
       if (t.ToString().Contains("Estado do player Enif")) return true;
-      SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0043);
+      SetWindowPos(h, new IntPtr(topo ? -1 : -2), 0, 0, 0, 0, 0x0043);
       return true;
     }, IntPtr.Zero);
   }
 }
 "@
 while ($true) {
-  try { [EnifTopo]::Barras(__PRINCIPAL__); [EnifTopo]::PlayerPorCima() } catch { }
+  # com o ficheiro C:\EnifPlayer\manutencao.txt a barra de tarefas volta e o player deixa de ficar por cima (para o técnico trabalhar no PC)
+  try {
+    if (Test-Path 'C:\EnifPlayer\manutencao.txt') { [EnifTopo]::Barras(__PRINCIPAL__, 5); [EnifTopo]::PlayerPorCima($false) }
+    else { [EnifTopo]::Barras(__PRINCIPAL__, 0); [EnifTopo]::PlayerPorCima($true) }
+  } catch { }
   # pedido de «Reiniciar PC» feito na plataforma: consulta o servidor a cada 3 s e reinicia logo
   try {
     $r = Invoke-RestMethod -Uri '__SERV__/api/player/pc-poll' -Method Post -ContentType 'application/json' -Body '{"code":"__COD__","key":"__CHV__"}' -TimeoutSec 4
