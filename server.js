@@ -204,7 +204,7 @@ function cleanScreen(o, id, old) {
   const loc = o.loc && typeof o.loc === 'object' ? o.loc : {};
   const out = {
     id, venue: str(o.venue, 120, 'Local'), city: optStr(o.city, 80), spot: str(o.spot, 120, 'Posição'), type: optStr(o.type, 60) || 'Outro',
-    res: optStr(o.res, 20) || 'auto', limit: Math.round(num(o.limit, 1, 99, 'Limite')), order: ids(o.order || [], 'Ordem'),
+    res: optStr(o.res, 20) || 'auto', equip: o.equip === 'windows' || o.equip === 'android' ? o.equip : '', limit: Math.round(num(o.limit, 1, 99, 'Limite')), order: ids(o.order || [], 'Ordem'),
     draft: null, loc: { addr: optStr(loc.addr, 200), lat: isNil(loc.lat) ? null : num(loc.lat, -90, 90, 'Latitude'), lng: isNil(loc.lng) ? null : num(loc.lng, -180, 180, 'Longitude'), env: optStr(loc.env, 40), pop: isNil(loc.pop) ? null : Math.round(num(loc.pop, 0, 2e6, 'Pessoas por dia')), poi: null },
     on: num(isNil(o.on) ? 0 : o.on, 0, 24, 'Hora de ligar'), off: num(isNil(o.off) ? 24 : o.off, 0, 24, 'Hora de desligar'),
     onT: optStr(o.onT, 5) || '00:00', offT: optStr(o.offT, 5) || '23:59',
@@ -1465,7 +1465,8 @@ const router = async (req, res) => {
   }
   if ((r = /^\/api\/screens\/([\w.-]+)\/restart-pc$/.exec(p)) && m === 'POST') {          // reiniciar o PC do ecrã (Windows): o PC vê o pedido na consulta rápida (3 s)
     const user = needUser(req, u); need(user, 'ecras.reiniciar');
-    if (!getDoc('screens', r[1])) throw new HttpError(404, 'Ecrã não existe');
+    const scr = getDoc('screens', r[1]); if (!scr) throw new HttpError(404, 'Ecrã não existe');
+    if (scr.equip !== 'windows') throw bad('Este ecrã não está marcado como «PC Windows» (Equipamento, em «Alterar» da Resolução).');
     run('INSERT INTO live(screen,pcreq) VALUES(?,?) ON CONFLICT(screen) DO UPDATE SET pcreq=excluded.pcreq', r[1], Date.now());
     audit(user, 'Pediu o reinício do PC', r[1]);
     return send(res, 200, { ok: true });

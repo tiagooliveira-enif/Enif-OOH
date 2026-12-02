@@ -360,6 +360,11 @@ async function main() {
   ok('reiniciar o PC exige a permissão própria', (await call('POST', '/api/screens/ECR-001/restart-pc', {}, top)).s === 403);
   ok('a consulta do PC recusa chave errada', (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key: 'x' })).s === 401);
   ok('sem pedido, a consulta do PC diz que não', (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key })).j.restart === false);
+  ok('sem «PC Windows» no equipamento, o reinício do PC é recusado', (await call('POST', '/api/screens/ECR-001/restart-pc', {}, adm)).s === 400);
+  await sync(adm, [op('screens', 'ECR-001', { equip: 'android' }, ['equip'])]);
+  ok('com «Caixa Android» o reinício do PC também é recusado', (await call('POST', '/api/screens/ECR-001/restart-pc', {}, adm)).s === 400);
+  await sync(adm, [op('screens', 'ECR-001', { equip: 'windows' }, ['equip'])]);
+  ok('o equipamento fica guardado no ecrã', (await call('GET', '/api/state', undefined, adm)).j.screens.find(x => x.id === 'ECR-001').equip === 'windows');
   ok('o administrador pede o reinício do PC', (await call('POST', '/api/screens/ECR-001/restart-pc', {}, adm)).s === 200);
   ok('a consulta do PC recebe o pedido uma só vez', (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key })).j.restart === true && (await call('POST', '/api/player/pc-poll', { code: 'ECR-001', key })).j.restart === false);
   const bootPc = Date.now() + 1000;
