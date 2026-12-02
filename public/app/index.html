@@ -4045,6 +4045,130 @@ button.avatar {
 .pick-more {
   margin-top: 10px;
 }
+/* calendário por mês (grelha clássica) */
+.mhead {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mhead span {
+  padding: 10px 8px 8px;
+  text-align: center;
+}
+.mgrid {
+  border-top: 1px solid var(--line);
+}
+.mw {
+  position: relative;
+  min-height: 104px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+.mw:last-child {
+  border-bottom: 0;
+}
+.md {
+  border-left: 1px solid var(--line);
+}
+.md:first-child {
+  border-left: 0;
+}
+.md.we {
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
+}
+.md.out {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.mn {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 8px 2px;
+  font-size: 13px;
+  pointer-events: none;
+}
+.mn.out {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.mn.today b {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 3px 8px rgba(10, 14, 28, 0.25);
+}
+.mw2 {
+  min-height: 112px;
+}
+.dc {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-bottom: 6px;
+}
+.mev {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0 5px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bc) 14%, var(--surface, #fff));
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.mev:hover {
+  background: color-mix(in srgb, var(--bc) 28%, var(--surface, #fff));
+}
+.mev i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bc);
+}
+.mev.fim i {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--bc);
+}
+.mev em {
+  flex: none;
+  font-style: normal;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.mev .ell {
+  min-width: 0;
+  font-weight: 600;
+}
+.mw2 .mmore {
+  margin: 0 5px;
+}
+.cspan {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .cspan {
+    display: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -4188,7 +4312,7 @@ const mailStatus = e=>e.events[e.events.length - 1].st;
 const mailSlug = n=>String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function mailPill(st) {return '<span class="pill' + (st === 'Enviado' ? ' ok dot' : (st === 'Falhou' ? ' bad' : '')) + '">' + st + '</span>';}
 
-const state = {ctab:'cal', av:{d:iso(today), v:'all', f:iso(today), t:iso(addDays(today, 14)), h0:10, h1:14}, cq:'', cscr:'all', mailF:{camp:'all', st:'all', from:'', to:''}, csort:'recent', ccal:'new', cmode:'cards', view:'painel', week:0, filter:'todos', q:'', limit:10, cfilter:'todos', period:7, folder:'all', repFile:'all', custom:null, repCamp:'all', repScreens:null, logLimit:10, user:null, loginDrawn:false, dismissed:{}, finalSeen:{}, finalDone:{}, fitSeen:{}, fewMin:3, calOpen:{}, cal:null, setup:false, loginMsg:'', rows:{}, up:null, clean:{used:180, never:60, bin:30}, cview:'lib', idleMin:0};
+const state = {ctab:'cal', cspan:'mes', cmonth:0, mexp:null, av:{d:iso(today), v:'all', f:iso(today), t:iso(addDays(today, 14)), h0:10, h1:14}, cq:'', cscr:'all', mailF:{camp:'all', st:'all', from:'', to:''}, csort:'recent', ccal:'new', cmode:'cards', view:'painel', week:0, filter:'todos', q:'', limit:10, cfilter:'todos', period:7, folder:'all', repFile:'all', custom:null, repCamp:'all', repScreens:null, logLimit:10, user:null, loginDrawn:false, dismissed:{}, finalSeen:{}, finalDone:{}, fitSeen:{}, fewMin:3, calOpen:{}, cal:null, setup:false, loginMsg:'', rows:{}, up:null, clean:{used:180, never:60, bin:30}, cview:'lib', idleMin:0};
 
 /* ---------- derived data ---------- */
 /* pausas: intervalos de dias em que a campanha não passa (a pausa vale a partir do dia em que se pausa) */
@@ -5580,9 +5704,49 @@ function campMatch(c, q) {
   const hay = normQ([c.name, c.client, c.sector, c.venues.join(' '), statusOf(c), c.priority, c.id].join(' '));
   return q.split(' ').every(w=>hay.indexOf(w) > -1);
 }
+const campSpan = ()=>window.matchMedia('(max-width: 760px)').matches ? 'sem' : state.cspan;   // no telemóvel só a semana
+const mFmt = new Intl.DateTimeFormat('pt-PT', {month:'long', year:'numeric'});
 function campDays() {
+  if (campSpan() === 'mes') {
+    const f = new Date(today.getFullYear(), today.getMonth() + state.cmonth, 1), n = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+    return Array.from({length:n}, (_, i)=>addDays(f, i));
+  }
   const mon = addDays(today, -((today.getDay() + 6) % 7) + state.week * 7);
   return [0, 1, 2, 3, 4, 5, 6].map(i=>addDays(mon, i));
+}
+function campList(q) {
+  const order = {Ativa:0, Pausada:1, Agendada:2, Terminada:3};
+  const idx = new Map(campaigns.map((c, i)=>[c, i])), dir = state.ccal === 'old' ? 1 : -1;
+  return campaigns.filter(c=>campMatch(c, q)).sort((a, b)=>(statusOf(a) === 'Terminada') - (statusOf(b) === 'Terminada') || dir * (idx.get(a) - idx.get(b)));
+}
+/* vista por mês: só os inícios e fins de campanha em cada dia */
+function monthGrid() {
+  const f = new Date(today.getFullYear(), today.getMonth() + state.cmonth, 1), l = new Date(f.getFullYear(), f.getMonth() + 1, 0);
+  const start = addDays(f, -((f.getDay() + 6) % 7)), nW = Math.ceil((dayDiff(l, start) + 1) / 7), list = campList(normQ(state.cq));
+  if (!list.length) return '<div class="empty">Nenhuma campanha corresponde à pesquisa ou ao ecrã escolhido.</div>';
+  let out = '';
+  for (let w = 0; w < nW; w++) {
+    const ws = addDays(start, w * 7), open = state.mexp === w;
+    let h = '', maxN = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(ws, i), o = d.getMonth() !== f.getMonth(), t = dayDiff(d, today) === 0;
+      const ev = [];
+      list.forEach(function(c) {
+        if (dayDiff(c.start, d) === 0) ev.push({c:c, k:'ini'});
+        if (dayDiff(c.end, d) === 0) ev.push({c:c, k:'fim'});
+      });
+      const shown = open ? ev : ev.slice(0, 3);
+      h += '<div class="md dc' + (o ? ' out' : '') + (i > 4 ? ' we' : '') + '"><span class="mn' + (t ? ' today' : '') + (o ? ' out' : '') + '"><b>' + d.getDate() + '</b></span>';
+      shown.forEach(function(e) {
+        h += '<button class="mev ' + e.k + '" data-a="edit-camp" data-id="' + e.c.id + '" style="--bc:var(--c' + e.c.color + ')" title="' + esc((e.k === 'ini' ? 'Começa: ' : 'Acaba: ') + e.c.name + ' · ' + e.c.client) + '"><i></i><em>' + (e.k === 'ini' ? 'Começa' : 'Acaba') + '</em><span class="ell">' + esc(e.c.name) + '</span></button>';
+      });
+      if (!open && ev.length > 3) h += '<button class="mmore" data-a="mweek" data-w="' + w + '">+' + (ev.length - 3) + ' mais</button>';
+      h += '</div>';
+      maxN = Math.max(maxN, ev.length);
+    }
+    out += '<div class="mw mw2">' + h + (open && maxN > 3 ? '<button class="mmore less" data-a="mweek" data-w="-1" style="grid-column:1/-1">Mostrar menos</button>' : '') + '</div>';
+  }
+  return out;
 }
 function campRows() {
   const days = campDays(), G = allIssues(), q = normQ(state.cq);
@@ -5717,13 +5881,14 @@ function viewCamp() {
   const tabs = '<div class="chips" style="margin:0 0 12px">' + [['cal', 'Calendário'], ['disp', 'Disponibilidade']].map(t=>'<button class="chip" data-a="camp-tab" data-t="' + t[0] + '" aria-pressed="' + (state.ctab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
   if (state.ctab === 'disp') {head('Campanhas', 'Vagas livres por ecrã e por hora', can('campanhas.gerir') ? newCampBtn : ''); return tabs + viewAvail();}
   const days = campDays();
-  head('Campanhas', 'Calendário semanal de todas as campanhas', can('campanhas.gerir') ? newCampBtn : '');
+  const mes = campSpan() === 'mes';
+  head('Campanhas', mes ? 'Calendário mensal de todas as campanhas' : 'Calendário semanal de todas as campanhas', can('campanhas.gerir') ? newCampBtn : '');
   const G = allIssues();
   const banner = G.map(g=>'<div class="banner">' + ic('alert') + '<p><b>Conflito:</b> ' + issueText(g.i) + ' (' + esc(g.venue) + (g.screens.length > 1 ? ', ' + g.screens.length + ' ecrãs' : ', ' + esc(g.screens[0].spot)) + ')</p>' + (can('ecras.ver') ? '<button class="btn sm" data-a="open-screen" data-id="' + g.screens[0].id + '">Ver ecrã</button>' : '') + '</div>').join('');
   const ovB = '';
   const dh = days.map(d=>'<span class="dh' + (dayDiff(d, today) === 0 ? ' today' : '') + '"><span>' + wdShort.format(d).replace('.', '') + '</span><b>' + d.getDate() + '</b></span>').join('');
-  return tabs + banner + ovB + '<div class="card"><div class="card-h camp-h" style="flex-wrap:wrap"><div class="week-nav"><button class="btn sm" data-a="week" data-d="-1" aria-label="Semana anterior">' + ic('left') + '</button><span class="lbl">' + dShort.format(days[0]) + ' – ' + dShort.format(days[6]) + '</span><button class="btn sm" data-a="week" data-d="1" aria-label="Semana seguinte">' + ic('right') + '</button>' + (state.week ? '<button class="btn sm ghost" data-a="week" data-d="0">Hoje</button>' : '') + '</div><button class="btn sm" data-a="ccal" aria-label="Ordem das campanhas" title="Mudar a ordem das campanhas">' + (state.ccal === 'old' ? 'Mais antigas primeiro' : 'Mais recentes primeiro') + '</button>' + scrSel() + '<div class="search camp-s" style="flex:0 1 320px;margin-left:auto">' + ic('search') + '<input id="cq" type="search" placeholder="Procurar campanha" value="' + esc(state.cq) + '" aria-label="Procurar campanhas"></div></div>'
-    + '<div class="cal-wrap"><div class="cal" style="margin-top:10px"><div class="crow chead"><span class="hint" id="cq-n" style="align-self:center;font-size:12px;line-height:1.3;padding-left:20px">' + campHint() + '</span>' + dh + '</div><div id="camp-rows" style="display:contents">' + campRows() + '</div></div></div></div>';
+  return tabs + banner + ovB + '<div class="card"><div class="card-h camp-h" style="flex-wrap:wrap"><div class="week-nav"><button class="btn sm" data-a="' + (mes ? 'month' : 'week') + '" data-d="-1" aria-label="' + (mes ? 'Mês anterior' : 'Semana anterior') + '">' + ic('left') + '</button><span class="lbl">' + (mes ? cap(mFmt.format(days[0])) : dShort.format(days[0]) + ' – ' + dShort.format(days[6])) + '</span><button class="btn sm" data-a="' + (mes ? 'month' : 'week') + '" data-d="1" aria-label="' + (mes ? 'Mês seguinte' : 'Semana seguinte') + '">' + ic('right') + '</button>' + ((mes ? state.cmonth : state.week) ? '<button class="btn sm ghost" data-a="' + (mes ? 'month' : 'week') + '" data-d="0">' + (mes ? 'Este mês' : 'Hoje') + '</button>' : '') + '</div><div class="seg sm cspan" role="group" aria-label="Vista do calendário"><button data-a="cspan" data-s="mes" aria-pressed="' + mes + '">Mês</button><button data-a="cspan" data-s="sem" aria-pressed="' + !mes + '">Semana</button></div><button class="btn sm" data-a="ccal" aria-label="Ordem das campanhas" title="Mudar a ordem das campanhas">' + (state.ccal === 'old' ? 'Mais antigas primeiro' : 'Mais recentes primeiro') + '</button>' + scrSel() + '<div class="search camp-s" style="flex:0 1 320px;margin-left:auto">' + ic('search') + '<input id="cq" type="search" placeholder="Procurar campanha" value="' + esc(state.cq) + '" aria-label="Procurar campanhas"></div></div>'
+    + (mes ? '<p class="hint" id="cq-n" style="margin:10px 4px 6px">' + campHint() + '</p><div class="mhead">' + ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(n=>'<span>' + n + '</span>').join('') + '</div><div class="mgrid" id="mgrid">' + monthGrid() + '</div></div>' : '<div class="cal-wrap"><div class="cal" style="margin-top:10px"><div class="crow chead"><span class="hint" id="cq-n" style="align-self:center;font-size:12px;line-height:1.3;padding-left:20px">' + campHint() + '</span>' + dh + '</div><div id="camp-rows" style="display:contents">' + campRows() + '</div></div></div></div>');
 }
 
 function winOpts(sel, from, to, blank) {
@@ -7711,6 +7876,9 @@ const actions = {
   'edit-camp':function(t) {campModal(t.dataset.id);},
   'camp-tab':function(t) {state.ctab = t.dataset.t; render();},
   'av-day':function(t) {const d = +t.dataset.d, b = dOf(state.av.d) || today; state.av.d = iso(d === 0 ? today : addDays(b, d)); render();},
+  mweek:function(t) {const w = +t.dataset.w; state.mexp = w < 0 ? null : w; render();},
+  cspan:function(t) {state.cspan = t.dataset.s === 'mes' ? 'mes' : 'sem'; render();},
+  month:function(t) {state.mexp = null; const d = +t.dataset.d; state.cmonth = d === 0 ? 0 : state.cmonth + d; render();},
   week:function(t) {const d = +t.dataset.d; state.week = d === 0 ? 0 : state.week + d; render();},
   'poi-calc':function(t) {
     const c = parseCoords(String(($('#pf-maps') || {}).value || '')), res = $('#poi-res'), hid = $('#pf-poi');
@@ -8015,7 +8183,7 @@ document.addEventListener('input', function(e) {
   const id = e.target.id;
   if (e.target.name && e.target.name.indexOf('cis_') === 0) {const mx = +e.target.max; if (mx && +e.target.value > mx) {e.target.value = mx; toast('O máximo é ' + mx + ' s, a duração da campanha.');} return;}
   if (id === 'q') {state.q = e.target.value; state.limit = 10; drawScreenList();}
-  else if (id === 'cq') {state.cq = e.target.value; const r = $('#camp-rows'), n = $('#cq-n'); if (r)r.innerHTML = campRows(); if (n)n.textContent = campHint();}
+  else if (id === 'cq') {state.cq = e.target.value; const r = $('#camp-rows'), n = $('#cq-n'); if (r)r.innerHTML = campRows(); const mg = $('#mgrid'); if (mg)mg.innerHTML = monthGrid(); if (n)n.textContent = campHint();}
   else if (id === 'c-ppm' || id === 'c-dur') {const h = $('#ppm-hint'), p = $('#c-ppm'), d = $('#c-dur'); if (h && p && d)h.textContent = ppmHint(parseFloat(p.value), parseFloat(d.value)); if (id === 'c-dur') {const dv = parseInt(d.value, 10); document.querySelectorAll('input[name^="cis_"]').forEach(function(x) {if (dv > 0) {x.max = dv; x.placeholder = dv;}});}}
   else if (id === 'rs-q') {
     const q = e.target.value.trim().toLowerCase();
