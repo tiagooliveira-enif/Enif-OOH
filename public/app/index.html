@@ -4032,6 +4032,19 @@ button.avatar {
     margin-left: 0 !important;
   }
 }
+
+.picker .nofit {
+  display: none;
+}
+.picker.all .nofit {
+  display: flex;
+}
+.picker.all .vgroup.nofit {
+  display: block;
+}
+.pick-more {
+  margin-top: 10px;
+}
 </style>
 </head>
 <body>
@@ -6200,14 +6213,17 @@ function contScrTxt(x) {
 /* lista de ecrãs, por local; os que não servem (proporção) ficam desativados */
 function screenPick(name, f, chosen) {
   const by = {}; screens.forEach(function(x) {(by[x.venue] = by[x.venue] || []).push(x);});
-  return '<div class="picker" data-pick="' + name + '">' + Object.keys(by).map(function(v) {
+  let hid = 0;
+  const html = '<div class="picker" data-pick="' + name + '">' + Object.keys(by).map(function(v) {
     const list = by[v], okL = list.filter(x=>fitOf(f, x).ok);
-    return '<div class="vgroup"><label class="vhead"><input type="checkbox" data-a-change="utoggle"' + (okL.length && okL.every(x=>chosen.indexOf(x.id) > -1) ? ' checked' : '') + (okL.length ? '' : ' disabled') + '><b>' + esc(v) + '</b><span class="muted">' + list.length + (list.length === 1 ? ' ecrã' : ' ecrãs') + '</span></label>'
+    hid += list.length - okL.length;
+    return '<div class="vgroup' + (okL.length ? '' : ' nofit') + '"><label class="vhead"><input type="checkbox" data-a-change="utoggle"' + (okL.length && okL.every(x=>chosen.indexOf(x.id) > -1) ? ' checked' : '') + (okL.length ? '' : ' disabled') + '><b>' + esc(v) + '</b><span class="muted">' + list.length + (list.length === 1 ? ' ecrã' : ' ecrãs') + '</span></label>'
       + list.map(function(x) {
         const t = fitOf(f, x), tag = t.k === 'igual' ? 'Mesma resolução' : (t.k === 'escala' ? 'Redimensiona' : (t.k === 'ajuste' ? 'Ajusta ' + t.px + ' px' : (t.k === 'incomp' ? 'Proporção diferente' : (t.k === 'estica' ? 'Estica (deforma)' : ''))));
-        return '<label class="srow"><input type="checkbox" name="' + name + '" value="' + x.id + '"' + (chosen.indexOf(x.id) > -1 && t.ok ? ' checked' : '') + (t.ok ? '' : ' disabled') + '><span>' + esc(x.spot) + ' <small class="muted">' + esc(resTxt(x)) + '</small></span>' + (tag ? '<span class="pill' + (t.ok ? '' : ' warn') + '">' + tag + '</span>' : '') + '<span class="mono muted">' + x.id + '</span></label>';
+        return '<label class="srow' + (t.ok ? '' : ' nofit') + '"><input type="checkbox" name="' + name + '" value="' + x.id + '"' + (chosen.indexOf(x.id) > -1 && t.ok ? ' checked' : '') + (t.ok ? '' : ' disabled') + '><span>' + esc(x.spot) + ' <small class="muted">' + esc(resTxt(x)) + '</small></span>' + (tag ? '<span class="pill' + (t.ok ? '' : ' warn') + '">' + tag + '</span>' : '') + '<span class="mono muted">' + x.id + '</span></label>';
       }).join('') + '</div>';
   }).join('') + '</div>';
+  return html + (hid ? '<button type="button" class="btn sm ghost pick-more" data-a="pick-more" data-n="' + hid + '">Mostrar também ' + (hid === 1 ? 'o ecrã que não serve' : 'os ' + hid + ' ecrãs que não servem') + '</button>' : '');
 }
 const resShown = f=>f.res && f.res !== 'Responsivo' ? esc(f.res) : (f.res === 'Responsivo' ? 'responsivo' : 'não detetada');
 let pendUp = null;
@@ -7546,6 +7562,11 @@ document.addEventListener('keydown', function(e) {
   if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k') {e.preventDefault(); gSearch();}
 });
 const actions = {
+  'pick-more':function(t) {
+    const pk = t.parentNode.querySelector('.picker'); if (!pk) return;
+    const on = pk.classList.toggle('all'), n = +t.dataset.n;
+    t.textContent = on ? 'Esconder os ecrãs que não servem' : 'Mostrar também ' + (n === 1 ? 'o ecrã que não serve' : 'os ' + n + ' ecrãs que não servem');
+  },
   gsearch:function() {gSearch();},
   nav:function(t) {state.view = t.dataset.v; state.logLimit = 10; closeModal(); render(); window.scrollTo(0, 0);},
   close:function() {closeModal();},
