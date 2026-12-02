@@ -39,10 +39,13 @@
   --muted: #4d586b;
   --line: rgba(25, 40, 80, 0.1);
   --line-strong: rgba(25, 40, 80, 0.22);
-  --accent: #1d5fe5;
-  --accent-text: #1646b0;
+  --brand: #ffe65b;
+  --brand-deep: #e0b400;
+  --accent: #26242a;
+  --accent-edge: #26242a;
+  --accent-text: #1b1a1c;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(29, 95, 229, 0.14);
+  --accent-soft: rgba(38, 36, 42, 0.08);
   --ok: #09602c;
   --ok-soft: rgba(22, 140, 72, 0.15);
   --warn: #8f5200;
@@ -81,10 +84,13 @@
     --muted: #a5b0c3;
     --line: rgba(255, 255, 255, 0.1);
     --line-strong: rgba(255, 255, 255, 0.22);
-    --accent: #6e9cff;
-    --accent-text: #8fb1ff;
-    --accent-ink: #08101f;
-    --accent-soft: rgba(110, 156, 255, 0.2);
+    --brand: #ffe65b;
+    --brand-deep: #ffe65b;
+    --accent: #eef2f9;
+    --accent-edge: #eef2f9;
+    --accent-text: #eef2f9;
+    --accent-ink: #121826;
+    --accent-soft: rgba(255, 255, 255, 0.1);
     --ok: #5ed28e;
     --ok-soft: rgba(94, 210, 142, 0.17);
     --warn: #f0b659;
@@ -122,10 +128,13 @@
   --muted: #a5b0c3;
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.22);
-  --accent: #6e9cff;
-  --accent-text: #8fb1ff;
-  --accent-ink: #08101f;
-  --accent-soft: rgba(110, 156, 255, 0.2);
+  --brand: #ffe65b;
+  --brand-deep: #ffe65b;
+  --accent: #eef2f9;
+  --accent-edge: #eef2f9;
+  --accent-text: #eef2f9;
+  --accent-ink: #121826;
+  --accent-soft: rgba(255, 255, 255, 0.1);
   --ok: #5ed28e;
   --ok-soft: rgba(94, 210, 142, 0.17);
   --warn: #f0b659;
@@ -169,7 +178,7 @@ p {
   margin: 0;
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-edge);
   outline-offset: 2px;
 }
 [hidden] {
@@ -275,9 +284,9 @@ svg.i {
 .brand svg {
   width: 22px;
   height: 22px;
-  fill: var(--accent);
+  fill: var(--brand-deep);
   filter: drop-shadow(
-    0 2px 6px color-mix(in srgb, var(--accent) 45%, transparent)
+    0 2px 6px color-mix(in srgb, var(--brand) 60%, transparent)
   );
 }
 .brand span {
@@ -506,7 +515,7 @@ svg.i {
 }
 .seg button[aria-pressed="true"] {
   background: var(--surface-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   box-shadow:
     var(--shadow-sm),
     inset 0 1px 0 var(--hi);
@@ -525,7 +534,7 @@ input[type="checkbox"] {
   width: 18px;
   height: 18px;
   flex: none;
-  accent-color: var(--accent);
+  accent-color: var(--accent-text);
 }
 select.inline {
   width: auto;
@@ -612,6 +621,13 @@ select.inline {
 }
 .kpi.alert .val {
   color: var(--warn);
+  font-size: 36px;
+}
+.kpi.alert {
+  background:
+    linear-gradient(180deg, var(--sheen), transparent 46%),
+    color-mix(in srgb, var(--warn) 9%, var(--surface-strong));
+  border-color: color-mix(in srgb, var(--warn) 30%, var(--edge));
 }
 .item {
   display: flex;
@@ -675,7 +691,7 @@ select.inline {
 }
 .ico.ia {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ico.ok {
   background: var(--ok-soft);
@@ -788,7 +804,7 @@ select.inline {
   color: var(--fg);
 }
 .note svg {
-  color: var(--accent);
+  color: var(--accent-text);
   margin-top: 2px;
 }
 
@@ -1394,13 +1410,13 @@ button.crow:hover {
     border-color 0.15s;
 }
 .drop.over {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
 }
 .drop svg.i {
   width: 26px;
   height: 26px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .gallery {
   display: grid;
@@ -1493,7 +1509,7 @@ iframe.prev-media {
   cursor: pointer;
 }
 .tile-sel:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 .tile-del {
   color: var(--muted);
@@ -1540,7 +1556,7 @@ iframe.prev-media {
   box-shadow: inset 0 1px 0 var(--hi);
 }
 .seg.ut button[aria-pressed="true"] {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--surface-strong);
   box-shadow:
     var(--shadow-sm),
@@ -1654,11 +1670,11 @@ iframe.prev-media {
   fill: var(--bar);
 }
 .chart .bar.peak {
-  fill: var(--accent);
+  fill: var(--accent-edge);
 }
 .chart .bar:hover,
 .chart .bar:focus {
-  fill: var(--accent);
+  fill: var(--accent-edge);
   outline: none;
 }
 .readout {
@@ -2234,7 +2250,7 @@ iframe.prev-media {
   color: var(--fg);
 }
 .linklike:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 .login {
@@ -2468,7 +2484,7 @@ iframe.prev-media {
 .nt input[type="checkbox"] {
   width: 20px;
   height: 20px;
-  accent-color: var(--accent);
+  accent-color: var(--accent-text);
 }
 .nsec {
   margin: 18px 0 8px;
@@ -2518,7 +2534,7 @@ iframe.prev-media {
   border-radius: 50%;
   border: 1px solid var(--line);
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -3255,7 +3271,7 @@ button.avatar {
 }
 .more-hint summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .more-hint[open] summary {
@@ -3321,7 +3337,7 @@ button.avatar {
   white-space: nowrap;
 }
 .facts dd a {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -5735,7 +5751,7 @@ const fmtBytes = b=>b >= 1073741824 ? (b / 1073741824).toFixed(1).replace('.', '
 function diskInfo() {const d = state.serverDisk; if (d && d.total > 0) {const used = Math.max(0, d.total - d.free); return {used:used, free:d.free, pct:Math.min(100, used / d.total * 100)};} const used = contents.reduce((a, f)=>a + sizeBytes(f.size), 0); return {used:used, free:Math.max(0, DISK_TOTAL - used), pct:Math.min(100, used / DISK_TOTAL * 100)};}
 const bkDisk = function() {return state.backupDisk || null;};
 function diskBar(d, warn, label) {
-  const c = warn ? 'var(--bad)' : 'var(--accent)';
+  const c = warn ? 'var(--bad)' : 'var(--accent-edge)';
   return '<div class="netbar" role="img" aria-label="' + label + '"><i style="width:' + d.pct.toFixed(2) + '%;background:' + c + '"></i></div>'
     + '<div class="legend"><span style="--lc:' + c + '">Usado <b>' + fmtBytes(d.used) + '</b></span><span style="--lc:var(--line-strong)">Livre <b>' + fmtBytes(d.free) + '</b></span><span>Total <b>' + fmtBytes(d.total) + '</b></span></div>';
 }
