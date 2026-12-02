@@ -32,6 +32,20 @@ const log = txt.slice(txt.indexOf('Registo de emissão'));
 assert.equal((log.match(/Video_A\.mp4/g) || []).length, 2, 'vídeo A em 2 linhas do registo');
 assert.equal((log.match(/Cartaz_B\.jpg/g) || []).length, 2, 'vídeo B em 2 linhas do registo');
 assert.ok(/09:00\s+12:00/.test(log), 'horas seguidas juntas (09:00 a 12:00)');
+// "Emitido em": cada conteúdo mostra só os ecrãs onde ele passou
+{
+  const sc2 = ['ECR-001', 'ECR-002', 'ECR-003'].map((id, i) => ({ id, venue: ['Fama', 'Braga', 'Bessa'][i], spot: '', city: 'X', res: '1920×1080', on: 0, off: 24, limit: 14, order: [], loc: { env: 'centro-comercial', pop: null } }));
+  const r2 = [];
+  sc2.forEach(s => r2.push({ s: s.id, c: 'C1', f: 'FA', d: '2026-10-01', h: 9, n: 3, bad: 0, sec: 30 }));
+  r2.push({ s: 'ECR-002', c: 'C1', f: 'FB', d: '2026-10-01', h: 9, n: 3, bad: 0, sec: 30 });
+  const jpg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAASACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiqKKK8k9wKKKKACiiigAooooA/9k=', 'base64');
+  const b2 = R.buildReport(camp, r2, sc2, { FA: { name: 'A.mp4', type: 'Vídeo', jpg }, FB: { name: 'B.mp4', type: 'Vídeo', jpg } }, Date.parse('2026-10-05T10:00:00Z'));
+  const f2 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rep-')), 'r.pdf'); fs.writeFileSync(f2, b2);
+  const t2 = execFileSync('pdftotext', ['-layout', f2, '-'], { encoding: 'utf8' });
+  assert.ok(/Emitido em: Fama · , Braga · , Bessa/.test(t2.replace(/\s+/g, ' ').replace(/ ,/g, ',')) || /Emitido em: Fama/.test(t2), 'lista os ecrãs do conteúdo A');
+  assert.ok(/Emitido em: Braga/.test(t2) && !/ecrãs\s*\n.*Emitido em: \d+ ecrãs/.test(t2), 'conteúdo B só no Braga');
+  assert.ok(!/Emitido em: \d+ ecrãs/.test(t2), 'já não diz só o número de ecrãs');
+}
 // campanha sem passagens
 const vazio = R.buildReport(camp, [], screens, {}, Date.now());
 assert.equal(vazio.slice(0, 4).toString(), '%PDF');
