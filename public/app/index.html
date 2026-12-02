@@ -3968,6 +3968,70 @@ button.avatar {
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
+
+/* telemóvel: acertos visuais */
+@media (max-width: 760px) {
+  .tools .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-inline: -4px;
+    padding-inline: 4px;
+    scrollbar-width: none;
+  }
+  #view > .tools > .chips {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #view > .tools > .chips .chip {
+    flex: none;
+    padding-inline: 14px;
+  }
+  .tools .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .tools .chips .chip {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 439px) {
+  .page-head {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    align-items: start;
+    gap: 12px 6px;
+  }
+  .page-head > div:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .page-head .head-actions {
+    display: contents;
+  }
+  .page-head .head-actions .bellbtn {
+    grid-row: 1;
+  }
+  .page-head .head-actions > .btn:not(.bellbtn) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    max-width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .camp-h > .btn,
+  .camp-h > select,
+  .camp-h > label,
+  .camp-h > .search {
+    width: 100% !important;
+    max-width: none !important;
+    flex: 1 1 100% !important;
+    margin-left: 0 !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -4834,7 +4898,8 @@ function checkNotifs() {
   const desk = fresh.filter(i=>i.ch.indexOf('app') > -1);
   if (desk.length > 3)deskNotify('Enif DOOH', 'Tem ' + desk.length + ' novas notificações.', 'sum');
   else desk.forEach(i=>deskNotify(i.title, i.text, i.id));
-  if (fresh.length)toast(fresh.length === 1 ? fresh[0].title : 'Tem ' + fresh.length + ' novas notificações.');
+  if (fresh.length === 1)toast(fresh[0].title);
+  else if (fresh.length && !window.matchMedia('(max-width: 760px)').matches)toast('Tem ' + fresh.length + ' novas notificações.');   // no telemóvel o aviso tapava o primeiro alerta; o sino já mostra o número
   updateBell(); queueSave();
 }
 const unread = ()=>state.user ? np(state.user).inbox.filter(i=>!i.read).length : 0;
