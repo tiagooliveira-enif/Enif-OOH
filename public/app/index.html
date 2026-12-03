@@ -6967,6 +6967,7 @@ function repScope() {
 }
 /* hora a que o vídeo deixa de passar num dado dia e ecrã (hoje conta só até agora e até ao último sinal) */
 const dYear = new Intl.DateTimeFormat('pt-PT', {day:'numeric', month:'short', year:'numeric'});
+const dMesExt = new Intl.DateTimeFormat('pt-PT', {day:'numeric', month:'long', year:'numeric'});
 function repRange() {
   if (state.custom) {
     const f = state.custom.from; let t = state.custom.to;
@@ -6978,6 +6979,7 @@ function repRange() {
   }
   return {from:addDays(today, -(state.period - 1)), to:today, N:state.period, custom:false};
 }
+const periodPdf = d=>d.custom ? dMesExt.format(d.from) + ' a ' + dMesExt.format(d.to) + ' (' + d.N + (d.N === 1 ? ' dia' : ' dias') + ')' : 'Últimos ' + d.N + ' dias';
 const periodTxt = d=>d.custom ? dYear.format(d.from) + ' a ' + dYear.format(d.to) + ' (' + d.N + (d.N === 1 ? ' dia' : ' dias') + ')' : 'Últimos ' + d.N + ' dias';
 const fname = id=>id ? (fileById(id) ? fileById(id).name : id) : '—';
 /* impressões de cada linha: a audiência do ecrã nessa hora reparte-se pelo tempo que cada vídeo esteve no ar */
@@ -7019,8 +7021,9 @@ function selScope(sel) {
   return out;
 }
 function selTexts(sel) {
-  if (!sel.camps) return {camp:'Todas as campanhas', vid:''};
+  if (!sel.camps) return {camp:'Todas as campanhas', vid:'', cli:''};
   const ids = Array.from(sel.camps.keys()), names = ids.map(function(id) {const c = campById(id); return c ? c.name : id;});
+  const cli = Array.from(new Set(ids.map(function(id) {const c = campById(id); return c && c.client ? String(c.client).trim() : '';}).filter(Boolean))).join(', ');
   const camp = names.length > 4 ? names.length + ' campanhas' : names.join(', ');
   const part = ids.filter(id=>sel.camps.get(id));
   let vid = '';
@@ -7028,7 +7031,7 @@ function selTexts(sel) {
     const fs = new Set(); part.forEach(id=>sel.camps.get(id).forEach(f=>fs.add(f)));
     vid = (ids.length === 1 && fs.size <= 3) ? Array.from(fs).map(fname).join(', ') : 'Conteúdos escolhidos';
   } else if (ids.length === 1) {const c = campById(ids[0]); vid = c && c.items.length ? 'Todos os vídeos' : '';}
-  return {camp:camp, vid:vid};
+  return {camp:camp, vid:vid, cli:cli};
 }
 function repData() {
   const R = repRange(); if (R.err) return {err:R.err};
@@ -7066,7 +7069,7 @@ function repCore(sel, rows, R) {
     Object.keys(r.byFile).forEach(function(k) {r.byFile[k].impr = Math.round(r.byFile[k].impr);});
   });
   const tx = selTexts(sel), single = sel.camps && sel.camps.size === 1 ? sel.camps.values().next().value : null;
-  return {N:R.N, from:R.from, to:R.to, custom:R.custom, scope:scope, chosen:chosen, recs:recs, fid:single && single.size === 1 ? Array.from(single)[0] : null, multi:!sel.camps || sel.camps.size !== 1, partial:!!sel.camps && Array.from(sel.camps.values()).some(Boolean), campTxt:tx.camp, vidTxt:tx.vid, sel:sel};
+  return {N:R.N, from:R.from, to:R.to, custom:R.custom, scope:scope, chosen:chosen, recs:recs, fid:single && single.size === 1 ? Array.from(single)[0] : null, multi:!sel.camps || sel.camps.size !== 1, partial:!!sel.camps && Array.from(sel.camps.values()).some(Boolean), campTxt:tx.camp, cliTxt:tx.cli, vidTxt:tx.vid, sel:sel};
 }
 function aggByFile(recs) {
   const bf = {};
@@ -7412,9 +7415,21 @@ function buildPdf(d, o) {
   doc.text(s1, PW - M - w2, M + 62, {align:'right'});
   montUse(doc, 'Light'); doc.setFontSize(10); doc.setTextColor(mut[0], mut[1], mut[2]);
   const camp = d.campTxt;
-  const stamp = new Intl.DateTimeFormat('pt-PT', {dateStyle:'short', timeStyle:'short'}).format(new Date());
-  [['Campanha: ' + camp]].concat(d.vidTxt ? [['Vídeo: ' + d.vidTxt]] : []).concat([['Ecrãs: ' + repLabel(d)], ['Período: ' + periodTxt(d)], ['Gerado em ' + stamp + (state.user ? ' por ' + state.user.name : '')]]).forEach(function(l) {
-    doc.splitTextToSize(pdfTxt(l[0]), PW - 2 * M).forEach(function(ln) {doc.text(ln, M, y); y += 13;});
+  const stamp = new Intl.DateTimeFormat('pt-PT', {dateStyle:'long', timeStyle:'short'}).format(new Date());
+  (d.cliTxt ? [[(d.cliTxt.indexOf(',') < 0 ? 'Cliente: ' : 'Clientes: ') + d.cliTxt]] : []).concat([['Campanha: ' + camp]]).concat(d.vidTxt ? [['Vídeo: ' + d.vidTxt]] : []).concat([['Ecrãs: ' + repLabel(d)], ['Período: ' + periodPdf(d)], ['Gerado em ' + stamp + (state.user ? ' por ' + state.user.name : '')]]).forEach(function(l) {
+    const t = pdfTxt(l[0]), k = t.indexOf(': ');
+    if (k < 0 || t.indexOf('Gerado em') === 0) {
+      montUse(doc, 'Light'); doc.setTextColor(mut[0], mut[1], mut[2]);
+      doc.splitTextToSize(t, PW - 2 * M).forEach(function(ln) {doc.text(ln, M, y); y += 13;});
+      return;
+    }
+    const lab = t.slice(0, k + 2);
+    montUse(doc, 'Light'); const lw2 = doc.getTextWidth(lab);
+    montUse(doc, 'Medium'); doc.setTextColor(ink[0], ink[1], ink[2]);
+    const parts = doc.splitTextToSize(t.slice(k + 2), PW - 2 * M - lw2);
+    montUse(doc, 'Light'); doc.setTextColor(mut[0], mut[1], mut[2]); doc.text(lab, M, y);
+    montUse(doc, 'Medium'); doc.setTextColor(ink[0], ink[1], ink[2]);
+    parts.forEach(function(ln) {doc.text(ln, M + lw2, y); y += 13;});
   });
   y += 8;
   const recs = d.recs;

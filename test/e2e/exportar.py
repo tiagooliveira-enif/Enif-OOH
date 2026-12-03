@@ -62,7 +62,8 @@ try:
         tick = lambda sel: pg.locator(sel).evaluate('e=>e.click()')
         run('tudo', lambda: pg.click('[data-a=exp-all]'), 9 + 15 + 6 + 2)
         def um(r):
-            ok('cabeçalho com a campanha', 'Campanha: Camp Um' in r['texts'])
+            ok('cabeçalho com a campanha (rótulo e valor)', 'Campanha: ' in r['texts'] and 'Camp Um' in r['texts'])
+            ok('cabeçalho com o cliente antes da campanha', 'Cliente: ' in r['texts'] and r['texts'].index('Cliente: ') < r['texts'].index('Campanha: '))
             tc = [t for t in r['tables'] if t['head'][0][0] == 'Conteúdo']
             ok('tabela por conteúdo com os 2 conteúdos (9 e 15)', len(tc) == 1 and sorted(int(row[2]) for row in tc[0]['body']) == [9, 15])
             ok('tabela por ecrã', any(t['head'][0][0] == 'Ecrã' and len(t['body']) == 1 for t in r['tables']))
@@ -77,7 +78,7 @@ try:
             em = [t for t in r['texts'] if t.startswith('Emitido em:')]
             ok('campanha sem conteúdos associados: a imagem sai a partir das passagens (%s)' % em, len(em) == 1)
         run('só Camp Tres (sem conteúdos) com imagem', lambda: (tick('input[name=ec][value=C3]'), pg.locator('input[name=inc-img]').evaluate('e=>{if(!e.checked)e.click()}')), 2, semitens)
-        run('só conteúdo A', lambda: tick('input[name=ef][value="C1|%s"]' % fa['id']), 9, lambda r: ok('cabeçalho com o vídeo A', any(t.startswith('Vídeo: A_video') for t in r['texts'])))
+        run('só conteúdo A', lambda: tick('input[name=ef][value="C1|%s"]' % fa['id']), 9, lambda r: ok('cabeçalho com o vídeo A', 'Vídeo: ' in r['texts'] and any(t.startswith('A_video') for t in r['texts'])))
         run('só conteúdo B', lambda: tick('input[name=ef][value="C1|%s"]' % fb['id']), 15)
         run('A e C (de campanhas diferentes)', lambda: (tick('input[name=ef][value="C1|%s"]' % fa['id']), tick('input[name=ef][value="C2|%s"]' % fc['id'])), 9 + 6,
             lambda r: (ok('tabela por campanha tem as duas', any(t['head'][0][0] == 'Campanha' and len(t['body']) == 2 for t in r['tables'])),
