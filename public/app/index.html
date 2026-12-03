@@ -5614,7 +5614,7 @@ function screenModal(id) {
     + '<div><dt>Disponibilidade (7 dias)</dt><dd>' + (s.uptime || '—') + '</dd></div>'
     + '<div><dt>Brilho</dt><dd>' + briTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-bri" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + '<div><dt>Horário</dt><dd>' + esc(schedTxt(s)) + (canG ? ' <button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
-    + '<div><dt>A reproduzir</dt><dd>' + (pl.length ? esc(pl[0].name) + (pl.length > 1 ? ' <span class="muted">+' + (pl.length - 1) + '</span>' : '') : (s.status !== 'novo' && !isOnNow(s) ? 'Desligado' : '—')) + '</dd></div>'
+    + '<div><dt>A reproduzir' + (s.status !== 'novo' && s.status !== 'offline' && can('ecras.ver') ? '<button class="btn sm ghost" data-a="live-shot" data-id="' + s.id + '" title="Ver agora o que está no ecrã" aria-label="Ver agora o que está no ecrã" style="padding:2px 6px;margin:-6px 0 -6px 6px;vertical-align:middle">' + ic('monitor') + '</button>' : '') + '</dt><dd>' + (pl.length ? esc(pl[0].name) + (pl.length > 1 ? ' <span class="muted">+' + (pl.length - 1) + '</span>' : '') : (s.status !== 'novo' && !isOnNow(s) ? 'Desligado' : '—')) + '</dd></div>'
     + '<div><dt>Resolução</dt><dd>' + resTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-res" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + healthCell(s)
     + '<div><dt>Localização</dt><dd>' + locTxt(s, canG ? '<button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>' + advCell(s, canG) + fichaCell(s) + advPanel(s, canG) + '<div style="grid-column:1/-1"><dt>Estimativa de audiência</dt><dd style="font-weight:500">' + confBox(s) + '</dd></div></dl>'
@@ -6241,6 +6241,7 @@ const MANUAL = {
    ['Área do PC', 'Por defeito o player ocupa o ecrã inteiro do PC. Se o painel LED só mostra uma parte do ecrã do PC (por exemplo, o canto superior esquerdo), escolha em «Área do PC» o canto ou o centro: o player passa a desenhar só com o tamanho da resolução do ecrã e deixa o resto do PC a preto.', 'ecras.gerir'],
    ['Margem oculta', 'Se o painel esconde uma faixa do ecrã (por exemplo uma moldura ou uma montra à frente), em «Margem oculta» carregue em «Definir margem» (ou «Alterar margem») e indique quantos píxeis ficam tapados em cima, em baixo, à esquerda e à direita. O player deixa essa faixa a preto e a área visível passa a ser o resto. «Nenhuma» tira a margem. A compatibilidade dos conteúdos continua a usar a resolução do ecrã, sem contar com a margem.', 'ecras.gerir'],
    ['Reiniciar o player e reiniciar o PC', '«Reiniciar player» reinicia o programa do ecrã. «Reiniciar PC…» (só para quem tem essa permissão, e só em ecrãs com «PC Windows» escolhido em «Equipamento», no «Alterar» da Resolução) está de propósito escondido no fundo da janela «Saúde do ecrã», para não se carregar sem querer: reinicia o computador do ecrã logo, em poucos segundos; o ecrã fica 2 a 3 minutos sem imagem e volta sozinho. Só funciona com o PC Windows ligado e com internet.'],
+   ['Ver agora o que está no ecrã', 'Na ficha do ecrã, o ícone do ecrã ao lado de «A reproduzir» pede ao player uma imagem do que está a passar naquele momento. Demora até 15 segundos (o player responde no próximo sinal de vida) e a janela deixa guardar a imagem. É o que o player está a desenhar, não uma fotografia do ecrã físico. Conteúdos HTML não deixam tirar imagem, e se a imagem vier toda preta pode ser um quadro preto do vídeo: tire outra para confirmar.'],
    ['Saúde do ecrã (últimas 24 horas)', 'Na ficha do ecrã, o botão «Últimas 24 h» abre um resumo: reinícios do player ou do PC (com o motivo: pedido, versão nova, reinício das 3h, player parado ou PC ligado de novo), sinais perdidos (só conta quando o ecrã devia estar ligado) e vídeos que falharam. Se houver avisos, aparece um número ao lado do botão. Cada vídeo a falhar tem «Ver conteúdo», que mostra a qualidade do ficheiro. Quando um vídeo falha 3 ou mais vezes num dia, nasce o alerta «Vídeo a falhar». Se o player reiniciar 3 ou mais vezes num dia sem ser por pedido, versão nova ou reinício das 3h, nasce o alerta «Reinícios a mais». Na ficha, «A descarregar N ficheiros» ao lado do estado mostra os vídeos que ainda não chegaram ao PC do ecrã.'],
    ['Disco do PC', 'Nos PCs com Windows o disco mostrado é o do disco C: (o instalador envia-o de 5 em 5 minutos). Nas caixas Android é um valor aproximado.'],
    ['Alterar dados', 'Ao lado da resolução, do horário, do brilho e da localização há o botão «Alterar». Em «Resolução» altera também o tipo do ecrã (totem vertical, painel horizontal, videowall ou outro).'],
@@ -7561,6 +7562,7 @@ function setTrust(t, id) {TRUST = t || null; TID = id || null; try {if (t) {loca
 function setToken(t) {TOKEN = t; try {if (t)localStorage.setItem('enif.token', t); else localStorage.removeItem('enif.token');} catch (e) {/* sem ação */}}
 function ApiError(m, st) {this.message = m; this.status = st;}
 ApiError.prototype = Object.create(Error.prototype);
+let lsTok = 0;
 async function api(method, path, body, raw) {
   const h = {}; if (TOKEN)h.Authorization = 'Bearer ' + TOKEN;
   if (TOKEN && Date.now() - lastAct < 60000)h['X-Activity'] = '1';   // só prolonga a sessão quem está a usar a página
@@ -7887,6 +7889,31 @@ const actions = {
     const x = screens.find(z=>z.id === t.dataset.id); if (!x) return;
     toast('A enviar a programação a ' + x.id + '…');
     flushSave().then(function() {return api('POST', '/api/screens/' + encodeURIComponent(x.id) + '/sync-now', {});}).then(function() {toast('Pedido enviado. ' + x.id + ' atualiza no próximo contacto (menos de um minuto).' + (x.draft ? ' As alterações por enviar ficam de fora.' : ''));}).catch(function(e) {toast(e.message);});
+  },
+  'live-shot':function(t) {
+    if (!guard('ecras.ver')) return;
+    const s = screens.find(x=>x.id === t.dataset.id); if (!s) return;
+    const tok = ++lsTok, alive = ()=>tok === lsTok && !!$('#ls-box');
+    const shell = (body, foot)=>modal('<div class="modal-h"><div><h2>Ver agora</h2><p class="muted">' + esc(s.venue) + ' · ' + esc(s.spot) + ' · <span class="mono">' + s.id + '</span></p></div><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><div id="ls-box">' + body + '</div></div><div class="modal-f">' + foot + '</div>');
+    const again = '<button class="btn ghost" data-a="live-shot" data-id="' + s.id + '">Tentar outra vez</button><button class="btn primary" data-a="close">Fechar</button>';
+    shell('<p class="muted" id="ls-msg" style="text-align:center;padding:36px 0">A pedir uma imagem ao ecrã… pode demorar até 15 segundos.</p>', '<button class="btn primary" data-a="close">Fechar</button>');
+    (async function() {
+      let req;
+      try {req = (await api('POST', '/api/screens/' + encodeURIComponent(s.id) + '/snap', {})).req;} catch (e) {if (alive())shell('<p class="hint" style="text-align:center;padding:30px 0">' + esc(e.message) + '</p>', again); return;}
+      for (let i = 0; i < 30 && alive(); i++) {
+        await new Promise(r=>setTimeout(r, 2000)); if (!alive()) return;
+        let v; try {v = await api('GET', '/api/screens/' + encodeURIComponent(s.id) + '/snap?req=' + req);} catch (e) {continue;}
+        if (v.state === 'ok') {
+          const c = campaigns.find(x=>x.id === v.cid), src = 'data:image/jpeg;base64,' + v.jpg, hh = new Date(v.ts).toLocaleTimeString('pt-PT', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+          shell('<div class="pv-wrap"><img alt="Imagem do ecrã" src="' + src + '" style="display:block;max-width:100%;max-height:46vh;margin:0 auto;border-radius:10px;background:#0b0f1a"></div><p class="hint" style="margin-top:10px;text-align:center">A passar agora: <b>' + esc(c ? c.name : (v.cid || '')) + '</b>' + (v.name ? ' · ' + esc(v.name) : '') + ' · imagem das ' + hh + '</p>'
+            + (v.black ? '<p class="hint" style="margin-top:6px;text-align:center">A imagem veio toda preta. Pode ser um quadro preto do vídeo, ou o PC não deixar copiar a imagem. Tire outra para confirmar.</p>' : ''),
+            '<button class="btn ghost" data-a="live-shot" data-id="' + s.id + '">Tirar outra</button><a class="btn" style="text-decoration:none;color:inherit" download="' + esc(s.id) + '-' + hh.replace(/:/g, '') + '.jpg" href="' + src + '">Guardar imagem</a><button class="btn primary" data-a="close">Fechar</button>');
+          return;
+        }
+        if (v.state === 'fail' || v.state === 'none') {shell('<p class="hint" style="text-align:center;padding:30px 0">' + esc(v.why || 'O ecrã não respondeu.') + '</p>', again); return;}
+      }
+      if (alive())shell('<p class="hint" style="text-align:center;padding:30px 0">O ecrã não respondeu a tempo. Pode estar sem internet ou a reiniciar.</p>', again);
+    })();
   },
   'restart-pc':function(t) {
     if (!guard('ecras.reiniciar')) return;

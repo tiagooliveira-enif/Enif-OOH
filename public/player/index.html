@@ -142,7 +142,7 @@ body {
 <script>
 (function() {
 'use strict';
-const VERSION = '22';
+const VERSION = '23';
 const Q = new URLSearchParams(location.search);
 const ls = function(k, v) {try {if (v === undefined) {const x = localStorage.getItem(k); return (x === null || x === undefined) ? null : x;} if (v === null)localStorage.removeItem(k); else localStorage.setItem(k, v);} catch (e) {return null;}};
 const code = Q.get('code') || ls('enif.code'), key = Q.get('key') || ls('enif.key');
@@ -204,8 +204,29 @@ async function heartbeat() {
       if (c.id > acks)acks = c.id;
       if (c.kind === 'sync')refresh();
       if (c.kind === 'test')showTest();
+      if (c.kind === 'snap')sendSnap(c.ts);
     });
   }).catch(function(e) {stats.net = 'sem ligação'; stats.beatErr = 'sinal de vida: ' + e.message;});
+}
+/* ---------- «Ver agora»: tira uma imagem do que está no ecrã e envia-a ao servidor (só quando alguém a pede) ---------- */
+let snapBusy = false;
+async function sendSnap(req) {
+  if (snapBusy) return; snapBusy = true;
+  const fail = function(w) {return post('/api/player/snap', {req:req, why:w}).catch(function() {/* sem ação */});};
+  try {
+    const el = stage.lastElementChild;
+    if (!el || !cur.c) {await fail('Neste momento não há nada a passar no ecrã.'); return;}
+    if (el.tagName === 'IFRAME') {await fail('Este conteúdo (HTML) não permite tirar imagem.'); return;}
+    const w0 = el.tagName === 'VIDEO' ? el.videoWidth : el.naturalWidth, h0 = el.tagName === 'VIDEO' ? el.videoHeight : el.naturalHeight;
+    if (!w0 || !h0 || (el.tagName === 'VIDEO' && el.readyState < 2)) {await fail('O vídeo ainda não tem imagem. Tente outra vez daqui a pouco.'); return;}
+    const k = Math.min(1, 960 / Math.max(w0, h0)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w0 * k)); cv.height = Math.max(1, Math.round(h0 * k));
+    const g = cv.getContext('2d'); g.drawImage(el, 0, 0, cv.width, cv.height);
+    let url; try {url = cv.toDataURL('image/jpeg', 0.8);} catch (e) {await fail('Este browser não deixa copiar a imagem deste conteúdo.'); return;}
+    const t = document.createElement('canvas'); t.width = t.height = 16; const tg = t.getContext('2d'); tg.drawImage(cv, 0, 0, 16, 16);
+    const px = tg.getImageData(0, 0, 16, 16).data; let mx = 0; for (let i = 0; i < px.length; i += 4)mx = Math.max(mx, px[i], px[i + 1], px[i + 2]);
+    const f = PL && PL.files ? PL.files[cur.f] : null;
+    await post('/api/player/snap', {req:req, jpg:url.slice(url.indexOf(',') + 1), black:mx < 8, w:cv.width, h:cv.height, c:String(cur.c), name:f && f.name ? f.name : ''});
+  } catch (e) {/* sem ação: o servidor desiste ao fim de 45 s */} finally {snapBusy = false;}
 }
 /* ---------- comprovativo: só passam 1 ou 2 conteúdos, o resto (spot incluído) fica em pausa ---------- */
 function setProof(p) {

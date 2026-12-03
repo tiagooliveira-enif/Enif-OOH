@@ -14,7 +14,7 @@ const TZ = process.env.TZ_NAME || 'Europe/Lisbon';
 const MAX_UPLOAD = (+process.env.MAX_UPLOAD_MB || 6144) * 1048576;
 const ONLINE_MS = 150 * 1000;            // sem sinal de vida há mais de 2,5 min = offline
 const IDLE_MS = Math.round((+process.env.IDLE_MIN || 15) * 60000);   // a sessão termina se ninguém usar a página durante este tempo
-const PLAYER_VERSION = '22';              // mudar para obrigar os players a recarregar
+const PLAYER_VERSION = '23';              // mudar para obrigar os players a recarregar
 const MEDIA = path.join(DATA, 'media');
 fs.mkdirSync(MEDIA, { recursive: true });
 
@@ -856,6 +856,7 @@ function screenAuth(code, key) {
   const sc = secret('screens', s.id), a = Buffer.from(String(key || '')), b = Buffer.from(sc ? sc.a : '');
   return sc && a.length === b.length && crypto.timingSafeEqual(a, b) ? s : null;
 }
+const SNAP = new Map();   // «Ver agora»: a última imagem pedida a cada ecrã (só em memória; {req, at, state:'wait'|'ok'|'fail', jpg, why, name, black, w, h})
 function playerApi(req, res, u, body) {
   const p = u.pathname;
   if (req.method === 'GET' && p === '/api/player/playlist') {
@@ -878,9 +879,10 @@ function playerApi(req, res, u, body) {
     if (+body.ack > 0) run('DELETE FROM cmds WHERE screen=? AND id<=?', s.id, +body.ack);
     run('INSERT OR IGNORE INTO beats(screen,minute) VALUES(?,?)', s.id, Math.floor(now / 60000));
     if (s.res === 'auto' && w && h && w >= 64 && h >= 64) putDoc('screens', s.id, Object.assign({}, s, { res: w + '×' + h }));
+    run('DELETE FROM cmds WHERE screen=? AND kind=? AND ts<?', s.id, 'snap', now - 60000);   // um pedido de imagem que ficou para trás não vale a pena
     const lv2 = q1('SELECT reload FROM live WHERE screen=?', s.id);
     const pv = proofView(proofRow(s.id));
-    return send(res, 200, { ok: true, serverTime: now, reload: lv2 ? lv2.reload : 0, proof: pv ? { id: pv.t0, files: pv.files, until: pv.until, serverTime: now } : null, cmds: q('SELECT id,kind FROM cmds WHERE screen=? ORDER BY id', s.id) });
+    return send(res, 200, { ok: true, serverTime: now, reload: lv2 ? lv2.reload : 0, proof: pv ? { id: pv.t0, files: pv.files, until: pv.until, serverTime: now } : null, cmds: q('SELECT id,kind,ts FROM cmds WHERE screen=? ORDER BY id', s.id) });
   }
   if (req.method === 'POST' && p === '/api/player/sysinfo') {              // enviado pelo Windows (tarefa do instalador): disco real e hora de arranque do PC
     const s = screenAuth(body.code, body.key); if (!s) throw new HttpError(401, 'Código ou chave inválidos');
@@ -888,6 +890,16 @@ function playerApi(req, res, u, body) {
     if (!(t > 0) || !(f >= 0) || f > t * 1.01) throw bad('Disco inválido.');
     run('UPDATE live SET disk_free=?, disk_total=?, sys_ts=? WHERE screen=?', Math.round(f * 10) / 10, Math.round(t * 10) / 10, now, s.id);   // só atualiza ecrãs que já deram sinal de vida
     if (boot > 1e12 && boot <= now + 60000) { const ak = q1('SELECT pc_ack FROM live WHERE screen=?', s.id); run('INSERT OR IGNORE INTO boots(screen,ts,kind,why) VALUES(?,?,?,?)', s.id, boot, 'pc', ak && ak.pc_ack && boot > ak.pc_ack && boot - ak.pc_ack < 10 * 60000 ? 'plataforma' : ''); }
+    return send(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/player/snap') {                  // o player responde ao pedido «Ver agora» com uma imagem (JPEG em base64) ou com o motivo de não conseguir
+    const s = screenAuth(body.code, body.key); if (!s) throw new HttpError(401, 'Código ou chave inválidos');
+    const v = SNAP.get(s.id); run('DELETE FROM cmds WHERE screen=? AND kind=?', s.id, 'snap');
+    if (!v || v.state !== 'wait' || String(body.req) !== String(v.req)) return send(res, 200, { ok: true, ignored: true });
+    if (body.why) { v.state = 'fail'; v.why = String(body.why).slice(0, 140); return send(res, 200, { ok: true }); }
+    const j = typeof body.jpg === 'string' ? body.jpg : '';
+    if (!j || j.length > 700000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(j) || Buffer.from(j.slice(0, 8), 'base64')[0] !== 0xff) throw bad('Imagem inválida.');
+    Object.assign(v, { state: 'ok', jpg: j, cid: String(body.c || '').slice(0, 60), name: String(body.name || '').slice(0, 120), black: !!body.black, w: Math.round(+body.w) || 0, h: Math.round(+body.h) || 0, ts: Date.now() });
     return send(res, 200, { ok: true });
   }
   if (req.method === 'POST' && p === '/api/player/pc-poll') {              // consulta rápida do PC Windows (a cada 3 s): há um pedido de reinício? (válido 2 min; só dá uma vez)
@@ -1463,6 +1475,24 @@ const router = async (req, res) => {
     run('INSERT INTO live(screen,reload) VALUES(?,1) ON CONFLICT(screen) DO UPDATE SET reload=reload+1', r[1]);
     audit(user, 'Reiniciou o player', r[1]);
     return send(res, 200, { ok: true });
+  }
+  if ((r = /^\/api\/screens\/([\w.-]+)\/snap$/.exec(p)) && (m === 'POST' || m === 'GET')) {          // «Ver agora»: imagem do que o ecrã está a mostrar (o player responde no próximo sinal de vida, até ~10 s)
+    const user = needUser(req, u); need(user, 'ecras.ver');
+    const scr = getDoc('screens', r[1]); if (!scr) throw new HttpError(404, 'Ecrã não existe');
+    const now = Date.now(); let v = SNAP.get(scr.id);
+    if (m === 'GET') {
+      if (!v || String(u.searchParams.get('req')) !== String(v.req)) return send(res, 200, { state: 'none' });
+      if (v.state === 'wait' && now - v.at > 45000) { v.state = 'fail'; v.why = 'O ecrã não respondeu a tempo. Pode estar sem internet ou a reiniciar.'; }
+      return send(res, 200, v.state === 'ok' ? { state: 'ok', jpg: v.jpg, cid: v.cid, name: v.name, black: v.black, w: v.w, h: v.h, ts: v.ts } : { state: v.state, why: v.why || '' });
+    }
+    const lv = q1('SELECT last_seen FROM live WHERE screen=?', scr.id);
+    if (!lv || !lv.last_seen || now - lv.last_seen > 3 * 60000) throw new HttpError(409, 'O ecrã não está a responder neste momento.');
+    for (const [k, x] of SNAP) if (now - x.at > 10 * 60000)SNAP.delete(k);
+    if (v && v.state === 'wait' && now - v.at < 40000) return send(res, 200, { ok: true, req: v.req });      // já há um pedido a caminho
+    v = { req: now, at: now, state: 'wait' }; SNAP.set(scr.id, v);
+    run('DELETE FROM cmds WHERE screen=? AND kind=?', scr.id, 'snap');
+    run('INSERT INTO cmds(screen,kind,ts) VALUES(?,?,?)', scr.id, 'snap', now);
+    return send(res, 200, { ok: true, req: v.req });
   }
   if ((r = /^\/api\/screens\/([\w.-]+)\/restart-pc$/.exec(p)) && m === 'POST') {          // reiniciar o PC do ecrã (Windows): o PC vê o pedido na consulta rápida (3 s)
     const user = needUser(req, u); need(user, 'ecras.reiniciar');
