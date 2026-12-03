@@ -4324,6 +4324,12 @@ button.avatar {
   }
 }
 
+.cq-res {
+  margin: 10px 0 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
 .cprow {
   display: flex;
   align-items: center;
@@ -6022,6 +6028,15 @@ function scrSel() {
   const vs = [...new Set(screens.map(s=>s.venue))].sort((a, b)=>a.localeCompare(b, 'pt'));
   return '<button class="btn" data-a="pick-cscr" aria-haspopup="dialog" aria-label="Filtrar por ecrã" title="Ver só as campanhas de um ecrã" style="max-width:240px">' + ic('monitor') + '<span class="ell" style="max-width:170px">' + esc((state.cscr === 'all' ? 'Todos os ecrãs' : (function() {const x = screens.find(y=>y.id === state.cscr); return x ? x.id + ' · ' + x.spot : 'Todos os ecrãs';})())) + '</span></button>';
 }
+/* resultados da pesquisa: todas as campanhas encontradas, mesmo as que não estão no mês que se vê */
+function campResults() {
+  const q = normQ(state.cq); if (!q) return '';
+  const L = campList(q), dm = function(x) {const t = iso(x); return t.slice(8) + '/' + t.slice(5, 7) + '/' + t.slice(2, 4);};
+  if (!L.length) return '<div class="cq-res"><p class="muted" style="margin:6px 10px">Nenhuma campanha encontrada.</p></div>';
+  return '<div class="cq-res"><p class="hint" style="margin:2px 10px 4px">' + L.length + (L.length === 1 ? ' campanha encontrada' : ' campanhas encontradas') + '. Clique para ' + (can('campanhas.gerir') ? 'editar' : 'ver') + '.</p>'
+    + L.slice(0, 6).map(c=>'<button type="button" class="cprow" data-a="edit-camp" data-id="' + c.id + '"><span class="cp-n">' + esc(c.name) + '</span>' + (c.client ? '<span class="muted cp-c">' + esc(c.client) + '</span>' : '') + '<span class="pill">' + statusOf(c) + '</span><span class="mono muted cp-d">' + dm(c.start) + ' – ' + dm(c.end) + '</span></button>').join('')
+    + (L.length > 6 ? '<p class="hint" style="margin:4px 10px 2px">E mais ' + (L.length - 6) + '. Escreva mais letras para afinar.</p>' : '') + '</div>';
+}
 function campHint() {return campCount() || (can('campanhas.gerir') ? 'Clique numa campanha para a editar' : 'Clique numa campanha para ver os detalhes');}
 function campCount() {
   const q = normQ(state.cq);
@@ -6141,7 +6156,7 @@ function viewCamp() {
   const ovB = '';
   const dh = days.map(d=>'<span class="dh' + (dayDiff(d, today) === 0 ? ' today' : '') + '"><span>' + wdShort.format(d).replace('.', '') + '</span><b>' + d.getDate() + '</b></span>').join('');
   return tabs + banner + ovB + '<div class="card"><div class="card-h camp-h" style="flex-wrap:wrap"><div class="week-nav"><button class="btn sm" data-a="' + (mes ? 'month' : 'week') + '" data-d="-1" aria-label="' + (mes ? 'Mês anterior' : 'Semana anterior') + '">' + ic('left') + '</button><span class="lbl">' + (mes ? cap(mFmt.format(days[0])) : dShort.format(days[0]) + ' – ' + dShort.format(days[6])) + '</span><button class="btn sm" data-a="' + (mes ? 'month' : 'week') + '" data-d="1" aria-label="' + (mes ? 'Mês seguinte' : 'Semana seguinte') + '">' + ic('right') + '</button>' + ((mes ? state.cmonth : state.week) ? '<button class="btn sm ghost" data-a="' + (mes ? 'month' : 'week') + '" data-d="0">' + (mes ? 'Este mês' : 'Hoje') + '</button>' : '') + '</div><div class="seg sm cspan" role="group" aria-label="Vista do calendário"><button data-a="cspan" data-s="mes" aria-pressed="' + mes + '">Mês</button><button data-a="cspan" data-s="sem" aria-pressed="' + !mes + '">Semana</button></div><button class="btn sm" data-a="ccal" aria-label="Ordem das campanhas" title="Mudar a ordem das campanhas">' + (state.ccal === 'old' ? 'Mais antigas primeiro' : 'Mais recentes primeiro') + '</button>' + scrSel() + '<div class="search camp-s" style="flex:0 1 320px;margin-left:auto">' + ic('search') + '<input id="cq" type="search" placeholder="Procurar campanha" value="' + esc(state.cq) + '" aria-label="Procurar campanhas"></div></div>'
-    + (mes ? '<p class="hint" id="cq-n" style="margin:10px 4px 6px">' + campHint() + '</p><div class="mhead">' + ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(n=>'<span>' + n + '</span>').join('') + '</div><div class="mgrid" id="mgrid">' + monthGrid() + '</div></div>' : '<div class="cal-wrap"><div class="cal" style="margin-top:10px"><div class="crow chead"><span class="hint" id="cq-n" style="align-self:center;font-size:12px;line-height:1.3;padding-left:20px">' + campHint() + '</span>' + dh + '</div><div id="camp-rows" style="display:contents">' + campRows() + '</div></div></div></div>');
+    + (mes ? '<div id="cq-res-w">' + campResults() + '</div><p class="hint" id="cq-n" style="margin:10px 4px 6px">' + campHint() + '</p><div class="mhead">' + ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(n=>'<span>' + n + '</span>').join('') + '</div><div class="mgrid" id="mgrid">' + monthGrid() + '</div></div>' : '<div class="cal-wrap"><div class="cal" style="margin-top:10px"><div class="crow chead"><span class="hint" id="cq-n" style="align-self:center;font-size:12px;line-height:1.3;padding-left:20px">' + campHint() + '</span>' + dh + '</div><div id="camp-rows" style="display:contents">' + campRows() + '</div></div></div></div>');
 }
 
 function winOpts(sel, from, to, blank) {
@@ -8584,7 +8599,7 @@ document.addEventListener('input', function(e) {
   const id = e.target.id;
   if (e.target.name && e.target.name.indexOf('cis_') === 0) {const mx = +e.target.max; if (mx && +e.target.value > mx) {e.target.value = mx; toast('O máximo é ' + mx + ' s, a duração da campanha.');} return;}
   if (id === 'q') {state.q = e.target.value; state.limit = 10; drawScreenList();}
-  else if (id === 'cq') {state.cq = e.target.value; const r = $('#camp-rows'), n = $('#cq-n'); if (r)r.innerHTML = campRows(); const mg = $('#mgrid'); if (mg)mg.innerHTML = monthGrid(); if (n)n.textContent = campHint();}
+  else if (id === 'cq') {state.cq = e.target.value; const r = $('#camp-rows'), n = $('#cq-n'); if (r)r.innerHTML = campRows(); const mg = $('#mgrid'); if (mg)mg.innerHTML = monthGrid(); if (n)n.textContent = campHint(); const cr = $('#cq-res-w'); if (cr)cr.innerHTML = campResults();}
   else if (id === 'c-ppm' || id === 'c-dur') {const h = $('#ppm-hint'), p = $('#c-ppm'), d = $('#c-dur'); if (h && p && d)h.textContent = ppmHint(parseFloat(p.value), parseFloat(d.value)); if (id === 'c-dur') {const dv = parseInt(d.value, 10); document.querySelectorAll('input[name^="cis_"]').forEach(function(x) {if (dv > 0) {x.max = dv; x.placeholder = dv;}});}}
   else if (id === 'cp-q') {
     const q = e.target.value.trim().toLowerCase();
