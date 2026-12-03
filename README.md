@@ -55,6 +55,7 @@ python3 test/e2e/app.py      # interface real num browser: entrar, páginas, car
 python3 test/e2e/ver_agora.py   # «Ver agora»: o botão pede uma imagem ao player real, que a envia; a janela da app mostra-a
 python3 test/e2e/calendario_mes.py   # calendário das campanhas por mês (portátil e telemóvel) e a semana como segunda opção
 python3 test/e2e/escolher_campanha.py   # Relatórios: lista de campanhas com pesquisa, grupos por estado e período automático
+python3 test/e2e/listas_pesquisa.py   # listas com pesquisa nos filtros de ecrã (Campanhas) e de local (Disponibilidade)
 python3 test/e2e/pesquisa.py   # pesquisa global (lupa e Cmd/Ctrl+K) e histórico da campanha
 python3 test/e2e/compativeis.py   # carregar conteúdos: só os ecrãs compatíveis, «Marcar todos» / «Desmarcar todos»
 ```

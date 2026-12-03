@@ -6020,7 +6020,7 @@ function campRows() {
 function scrSel() {
   if (state.cscr !== 'all' && !screens.some(s=>s.id === state.cscr))state.cscr = 'all';
   const vs = [...new Set(screens.map(s=>s.venue))].sort((a, b)=>a.localeCompare(b, 'pt'));
-  return '<select data-a-change="cscr" aria-label="Filtrar por ecrã" title="Ver só as campanhas de um ecrã" style="width:auto;max-width:220px;border-radius:999px;padding-left:16px"><option value="all">Todos os ecrãs</option>' + vs.map(v=>'<optgroup label="' + esc(v) + '">' + screens.filter(s=>s.venue === v).map(s=>'<option value="' + esc(s.id) + '"' + (state.cscr === s.id ? ' selected' : '') + '>' + esc(s.id + ' · ' + s.spot) + '</option>').join('') + '</optgroup>').join('') + '</select>';
+  return '<button class="btn" data-a="pick-cscr" aria-haspopup="dialog" aria-label="Filtrar por ecrã" title="Ver só as campanhas de um ecrã" style="max-width:240px">' + ic('monitor') + '<span class="ell" style="max-width:170px">' + esc((state.cscr === 'all' ? 'Todos os ecrãs' : (function() {const x = screens.find(y=>y.id === state.cscr); return x ? x.id + ' · ' + x.spot : 'Todos os ecrãs';})())) + '</span></button>';
 }
 function campHint() {return campCount() || (can('campanhas.gerir') ? 'Clique numa campanha para a editar' : 'Clique numa campanha para ver os detalhes');}
 function campCount() {
@@ -6124,7 +6124,7 @@ function viewAvail() {
     return '<div class="av2-r"><div class="av2-n"><b>' + esc(s.spot) + '</b><small>' + esc(s.venue) + ' · ' + esc(resTxt(s)) + '</small></div><div class="av2-m"><div class="av2-b">' + bar + '</div><div class="av2-t">' + esc(availSum(s, d)) + '</div></div></div>';
   }).join('');
   const day = '<div class="week-nav"><button class="btn sm" data-a="av-day" data-d="-1" aria-label="Dia anterior">' + ic('left') + '</button><input type="date" id="av-d" data-a-change="av" value="' + iso(d) + '" aria-label="Dia" style="width:auto"><button class="btn sm" data-a="av-day" data-d="1" aria-label="Dia seguinte">' + ic('right') + '</button>' + (iso(d) !== iso(today) ? '<button class="btn sm ghost" data-a="av-day" data-d="0">Hoje</button>' : '') + '</div>';
-  const vsel = '<select id="av-v" data-a-change="av" aria-label="Local" style="width:auto"><option value="all">Todos os locais</option>' + venues.map(v=>'<option value="' + esc(v) + '"' + (A.v === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>';
+  const vsel = '<button class="btn" id="av-v" data-a="pick-avv" aria-haspopup="dialog" aria-label="Local">' + ic('monitor') + '<span class="ell" style="max-width:200px">' + esc(A.v === 'all' ? 'Todos os locais' : A.v) + '</span></button>';
   const grid = '<div class="card"><div class="card-h camp-h" style="flex-wrap:wrap">' + day + vsel + '</div><div class="av2" style="margin-top:10px">' + ax + (body || '<p class="muted">Sem ecrãs neste local.</p>') + '</div><div class="av-leg"><span><i class="av-ok"></i>Com vagas</span><span><i class="av-low"></i>Só 1 vaga</span><span><i class="av-full"></i>Cheio</span><span><i class="av-off"></i>Desligado</span></div></div>';
   const hs0 = hourOpts(0, 23, A.h0), hs1 = hourOpts(1, 24, A.h1);
   const search = '<div class="card" style="margin-top:14px"><div class="card-h"><h2>Procurar espaço</h2><span class="hint">para uma campanha nova, em todos os ecrãs</span></div><div class="card-b"><div class="grid2"><div class="field"><label for="av-f">De</label><input id="av-f" type="date" data-a-change="av" value="' + esc(A.f) + '"></div><div class="field"><label for="av-t">Até</label><input id="av-t" type="date" data-a-change="av" value="' + esc(A.t) + '"></div></div><div class="grid2"><div class="field"><label for="av-h0">Das</label><select id="av-h0" data-a-change="av">' + hs0 + '</select></div><div class="field"><label for="av-h1">Até às</label><select id="av-h1" data-a-change="av">' + hs1 + '</select></div></div>' + availSearch() + '<p class="hint" style="margin-top:10px">Conta o limite de campanhas em simultâneo de cada ecrã. Não verifica o ritmo de passagens nem a proporção do conteúdo.</p></div></div>';
@@ -7302,7 +7302,7 @@ function mailSection() {
     return true;
   });
   const logCamps = []; emailLog.forEach(function(e) {if (!logCamps.some(c=>c.id === e.camp))logCamps.push({id:e.camp, name:e.campName});});
-  const filt = total ? '<div class="ai-box" style="margin:10px 0 0;flex-wrap:wrap;gap:8px"><label class="muted" for="mail-f-camp">Campanha</label><select id="mail-f-camp" style="width:auto;max-width:220px;border-radius:999px"><option value="all">Todas</option>' + logCamps.map(c=>'<option value="' + c.id + '"' + (F.camp === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>'
+  const filt = total ? '<div class="ai-box" style="margin:10px 0 0;flex-wrap:wrap;gap:8px"><span class="muted">Campanha</span><button class="btn" id="mail-f-camp" data-a="pick-mailc" aria-haspopup="dialog">' + ic('calendar') + '<span class="ell" style="max-width:180px">' + esc(F.camp === 'all' ? 'Todas' : ((logCamps.find(c=>c.id === F.camp) || {}).name || 'Todas')) + '</span></button>'
     + '<label class="muted" for="mail-f-st">Estado</label><select id="mail-f-st" style="width:auto;border-radius:999px"><option value="all">Todos</option>' + ['Agendado', 'Enviado', 'Falhou'].map(x=>'<option' + (F.st === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>'
     + '<label class="muted" for="mail-f-from">De</label><input id="mail-f-from" type="date" value="' + F.from + '" style="width:auto;border-radius:999px"><label class="muted" for="mail-f-to">Até</label><input id="mail-f-to" type="date" value="' + F.to + '" style="width:auto;border-radius:999px">'
     + ((F.camp !== 'all' || F.st !== 'all' || F.from || F.to) ? '<button class="btn sm ghost" data-a="mail-f-clear">Limpar filtros</button>' : '') + '</div>' : '';
@@ -7340,6 +7340,21 @@ function mailCsv(id) {
   const rows = [['Campanha', 'Para', 'Assunto', 'Message-ID', 'Anexo', 'SHA-256', 'Estado', 'Data e hora (Lisboa)', 'Data e hora (UTC)', 'Resposta do servidor']].concat(e.events.map(ev=>[e.campName, e.to, e.subject, e.msgId, e.file, e.sha, ev.st, mailWhen(ev.t), mailUtc(ev.t), ev.txt]));
   const csv = '\ufeff' + rows.map(r=>r.map(q).join(';')).join('\r\n');
   dlBlob('comprovativo-envio-' + mailSlug(e.campName) + '.csv', new Blob([csv], {type:'text/csv;charset=utf-8'})); toast('Comprovativo guardado.');
+}
+let lpCb = null;
+function listPicker(o) {
+  lpCb = o.onPick;
+  const by = {}, order = [];
+  o.items.forEach(function(it) {const g = it.g || ''; if (!by[g]) {by[g] = []; order.push(g);} by[g].push(it);});
+  const row = function(id, nome, extra, hay) {
+    const on = o.current === id;
+    return '<button type="button" class="cprow" data-a="lp-set" data-id="' + esc(id) + '" data-s="' + esc(String(hay || nome).toLowerCase()) + '"' + (on ? ' aria-current="true"' : '') + '><span class="cp-n">' + esc(nome) + '</span><span class="mono muted cp-d">' + (on ? ic('check') : esc(extra || '')) + '</span></button>';
+  };
+  const groups = order.map(function(g) {
+    return '<div class="vgroup">' + (g ? '<div class="vhead"><b>' + esc(g) + '</b><span class="muted">' + by[g].length + '</span></div>' : '') + by[g].map(it=>row(it.id, it.name, it.extra, it.s)).join('') + '</div>';
+  }).join('');
+  modal('<div class="modal-h"><div><h2>' + esc(o.title) + '</h2><p class="muted">' + o.items.length + ' ' + esc(o.noun) + '</p></div><button type="button" class="btn ghost" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div>'
+    + '<div class="modal-b"><div class="field"><input id="cp-q" type="search" placeholder="' + esc(o.ph) + '" aria-label="Procurar"></div><div class="picker"><div class="vgroup">' + row(o.all.id, o.all.name, '', o.all.name) + '</div>' + groups + '</div></div>');
 }
 function repCampPicker() {
   const dm = function(x) {const t = iso(x); return t.slice(8) + '/' + t.slice(5, 7) + '/' + t.slice(2, 4);};
@@ -8405,6 +8420,20 @@ const actions = {
   'edit-crop':function(t) {if (guard('ecras.gerir'))cropModal(t.dataset.id);},
   'pick-screens':function() {screensModal();},
   'pick-camp':function() {repCampPicker();},
+  'lp-set':function(t) {const f = lpCb; closeModal(); if (f)f(t.dataset.id);},
+  'pick-cscr':function() {
+    listPicker({title:'Filtrar por ecrã', noun:'ecrãs', ph:'Procurar por local, ecrã ou código', current:state.cscr, all:{id:'all', name:'Todos os ecrãs'},
+      items:screens.slice().sort((a, b)=>a.venue.localeCompare(b.venue, 'pt') || a.id.localeCompare(b.id)).map(x=>({id:x.id, name:x.spot, extra:x.id, g:x.venue, s:x.venue + ' ' + x.spot + ' ' + x.id})), onPick:function(id) {state.cscr = id; render();}});
+  },
+  'pick-avv':function() {
+    const vs = [...new Set(screens.map(x=>x.venue))].sort((a, b)=>a.localeCompare(b, 'pt'));
+    listPicker({title:'Escolher local', noun:'locais', ph:'Procurar por local', current:state.av.v, all:{id:'all', name:'Todos os locais'}, items:vs.map(v=>({id:v, name:v})), onPick:function(id) {state.av.v = id; render();}});
+  },
+  'pick-mailc':function() {
+    const L = []; emailLog.forEach(function(e) {if (!L.some(c=>c.id === e.camp))L.push({id:e.camp, name:e.campName});});
+    L.sort((a, b)=>String(a.name).localeCompare(String(b.name), 'pt'));
+    listPicker({title:'Escolher campanha', noun:'campanhas', ph:'Procurar por campanha', current:state.mailF.camp, all:{id:'all', name:'Todas as campanhas'}, items:L.map(c=>({id:c.id, name:c.name})), onPick:function(id) {state.mailF.camp = id; render();}});
+  },
   'rep-camp-set':function(t) {
     const c = t.dataset.id === 'all' ? null : campById(t.dataset.id);
     state.repCamp = c ? c.id : 'all'; state.repFile = 'all'; state.logLimit = 10;
@@ -8510,7 +8539,7 @@ document.addEventListener('input', function(e) {
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll('#modal-root .vgroup').forEach(function(g) {
       let any = false;
-      g.querySelectorAll('.cprow').forEach(function(r) {const ok = !q || r.textContent.toLowerCase().indexOf(q) > -1; r.hidden = !ok; if (ok)any = true;});
+      g.querySelectorAll('.cprow').forEach(function(r) {const ok = !q || (r.dataset.s || r.textContent).toLowerCase().indexOf(q) > -1; r.hidden = !ok; if (ok)any = true;});
       g.hidden = !any;
     });
   }
