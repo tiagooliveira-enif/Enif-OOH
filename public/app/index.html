@@ -4255,6 +4255,30 @@ button.avatar {
     font-size: 13px;
   }
 }
+@media (max-width: 900px) {
+  .nav button {
+    padding: 6px 0 5px;
+    gap: 2px;
+  }
+  .nav button svg {
+    width: 24px;
+    height: 24px;
+  }
+  .nav button span {
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0;
+    opacity: 0.55;
+  }
+  .nav button[aria-current="page"] span {
+    opacity: 0.85;
+  }
+}
+@media (max-width: 420px) {
+  .nav button span {
+    font-size: 8.5px;
+  }
+}
 </style>
 </head>
 <body>
@@ -5245,7 +5269,7 @@ function accessInfo(u) {
 const NAV = [['painel', 'Painel', 'grid', null], ['ecras', 'Ecrãs', 'monitor', 'ecras.ver'], ['campanhas', 'Campanhas', 'calendar', 'campanhas.ver'], ['conteudos', 'Conteúdos', 'film', 'conteudos.ver'], ['relatorios', 'Relatórios', 'chart', 'relatorios.ver'], ['utilizadores', 'Utilizadores', 'users', 'admin']];
 const allowedNav = ()=>NAV.filter(n=>!n[3] || (n[3] === 'admin' ? !!(state.user && state.user.admin) : can(n[3])));
 function renderNav() {
-  $('#nav').innerHTML = allowedNav().map(n=>'<button data-a="nav" data-v="' + n[0] + '"' + (state.view === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + n[1] + '</span></button>').join('');
+  $('#nav').innerHTML = allowedNav().map(n=>'<button data-a="nav" data-v="' + n[0] + '" aria-label="' + n[1] + '" title="' + n[1] + '"' + (state.view === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + n[1] + '</span></button>').join('');
 }
 function head(title, sub, actions) {
   $('#head').innerHTML = '<div><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div class="head-actions">' + bellHtml() + searchHtml() + helpHtml() + (actions || '') + '</div>';
