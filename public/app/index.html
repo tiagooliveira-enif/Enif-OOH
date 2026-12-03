@@ -4323,6 +4323,58 @@ button.avatar {
     gap: 2px;
   }
 }
+
+.cprow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cprow:hover,
+.cprow:focus-visible {
+  background: var(--line);
+}
+.cprow[aria-current="true"] {
+  font-weight: 600;
+}
+.cprow .cp-n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cprow .cp-c {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.cprow .cp-d {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cprow .cp-d svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 560px) {
+  .cprow {
+    flex-wrap: wrap;
+  }
+  .cprow .cp-d {
+    margin-left: 0;
+  }
+}
 </style>
 </head>
 <body>
@@ -6388,7 +6440,7 @@ const MANUAL = {
  relatorios:{t:'Relatórios', intro:'Aqui vê quanto as campanhas passaram e quantas pessoas viram, e exporta o relatório para o cliente.', blocks:[
   {h:'Consultar os números', steps:[
    ['Escolha o período', '7 dias, 30 dias ou «Personalizado», onde indica as datas de início e fim.'],
-   ['Filtre o que quer ver', 'Escolha a «Campanha», o «Vídeo» (quando a campanha tem vários) e os «Ecrãs».'],
+   ['Filtre o que quer ver', 'Carregue em «Campanha» para abrir a lista: pesquise pelo nome da campanha ou do cliente, ou escolha num dos grupos (A decorrer, Agendadas, Terminadas). Ao escolher uma campanha, o período passa a ser o da própria campanha. Depois escolha o «Vídeo» (quando a campanha tem vários) e os «Ecrãs».'],
    ['Leia os números', 'Visualizações estimadas, passagens, ecrãs com reprodução e média por ecrã.'],
    ['Veja os detalhes', 'O gráfico mostra as horas com mais visualizações, a tabela «Por ecrã» compara os ecrãs e o «Registo de emissão» lista o que passou.']]},
   {h:'Exportar o relatório', need:'relatorios.exportar', go:1, steps:[
@@ -7127,10 +7179,7 @@ function viewReports() {
   const c0 = state.repCamp === 'all' ? null : campById(state.repCamp);
   const fileSel = (c0 && c0.items.length) ? '<div class="field-inline"><label for="rep-file">Vídeo</label><select id="rep-file"><option value="all">Todos os vídeos</option>' + c0.items.map(function(i) {const f = fileById(i.f); return f ? '<option value="' + f.id + '"' + (state.repFile === f.id ? ' selected' : '') + '>' + esc(f.name) + '</option>' : '';}).join('') + '</select></div>' : '';
   const datesF = state.custom ? '<div class="field-inline"><label for="rep-from">De</label><input id="rep-from" type="date" max="' + iso(today) + '" value="' + (state.custom.from ? iso(state.custom.from) : '') + '"></div><div class="field-inline"><label for="rep-to">Até</label><input id="rep-to" type="date" max="' + iso(today) + '" value="' + (state.custom.to ? iso(state.custom.to) : '') + '"></div>' : '';
-  const tools = '<div class="tools rep-tools"><div class="field-inline"><label for="rep-camp">Campanha</label><select id="rep-camp">'
-    + '<option value="all">Todas as campanhas</option>'
-    + campaigns.map(c=>'<option value="' + c.id + '"' + (state.repCamp === c.id ? ' selected' : '') + '>' + esc(c.name) + (statusOf(c) === 'Agendada' ? ' (agendada)' : (statusOf(c) === 'Pausada' ? ' (pausada)' : '')) + '</option>').join('')
-    + '</select></div>' + fileSel + '<div class="field-inline"><span class="lab">Ecrãs</span><button class="btn" data-a="pick-screens">' + ic('monitor') + '<span class="ell" style="max-width:240px">' + (d.err ? '—' : esc(repLabel(d))) + '</span></button></div>' + '<div class="seg rep-seg" role="group" aria-label="Período"><button data-a="period" data-n="7" aria-pressed="' + (preset === 7) + '">7 dias</button><button data-a="period" data-n="30" aria-pressed="' + (preset === 30) + '">30 dias</button><button data-a="period-custom" aria-pressed="' + (!!state.custom) + '">Personalizado</button></div></div>' + (state.custom ? '<div class="tools rep-dates">' + datesF + '</div>' : '');
+  const tools = '<div class="tools rep-tools"><div class="field-inline"><span class="lab">Campanha</span><button class="btn" data-a="pick-camp" aria-haspopup="dialog">' + ic('calendar') + '<span class="ell" style="max-width:240px">' + esc(c0 ? c0.name : 'Todas as campanhas') + '</span></button></div>' + fileSel + '<div class="field-inline"><span class="lab">Ecrãs</span><button class="btn" data-a="pick-screens">' + ic('monitor') + '<span class="ell" style="max-width:240px">' + (d.err ? '—' : esc(repLabel(d))) + '</span></button></div>' + '<div class="seg rep-seg" role="group" aria-label="Período"><button data-a="period" data-n="7" aria-pressed="' + (preset === 7) + '">7 dias</button><button data-a="period" data-n="30" aria-pressed="' + (preset === 30) + '">30 dias</button><button data-a="period-custom" aria-pressed="' + (!!state.custom) + '">Personalizado</button></div></div>' + (state.custom ? '<div class="tools rep-dates">' + datesF + '</div>' : '');
   if (d.err) return tools + '<div class="card"><div class="card-b empty">' + esc(d.err) + '</div></div>';
   if (d.loading) return tools + '<div class="card"><div class="card-b empty">A carregar o relatório…</div></div>';
   if (!recs.length) {
@@ -7252,6 +7301,22 @@ function mailCsv(id) {
   const rows = [['Campanha', 'Para', 'Assunto', 'Message-ID', 'Anexo', 'SHA-256', 'Estado', 'Data e hora (Lisboa)', 'Data e hora (UTC)', 'Resposta do servidor']].concat(e.events.map(ev=>[e.campName, e.to, e.subject, e.msgId, e.file, e.sha, ev.st, mailWhen(ev.t), mailUtc(ev.t), ev.txt]));
   const csv = '\ufeff' + rows.map(r=>r.map(q).join(';')).join('\r\n');
   dlBlob('comprovativo-envio-' + mailSlug(e.campName) + '.csv', new Blob([csv], {type:'text/csv;charset=utf-8'})); toast('Comprovativo guardado.');
+}
+function repCampPicker() {
+  const dm = function(x) {const t = iso(x); return t.slice(8) + '/' + t.slice(5, 7) + '/' + t.slice(2, 4);};
+  const G = [['Ativa', 'A decorrer'], ['Agendada', 'Agendadas'], ['Pausada', 'Pausadas'], ['Terminada', 'Terminadas']];
+  const row = function(id, nome, cli, datas) {
+    const on = state.repCamp === id;
+    return '<button type="button" class="cprow" data-a="rep-camp-set" data-id="' + id + '"' + (on ? ' aria-current="true"' : '') + '><span class="cp-n">' + esc(nome) + '</span>' + (cli ? '<span class="muted cp-c">' + esc(cli) + '</span>' : '') + '<span class="mono muted cp-d">' + (on ? ic('check') : esc(datas)) + '</span></button>';
+  };
+  const groups = G.map(function(g) {
+    const L = campaigns.filter(c=>statusOf(c) === g[0]);
+    if (!L.length) return '';
+    L.sort(g[0] === 'Terminada' ? (x, y)=>iso(y.end).localeCompare(iso(x.end)) : (g[0] === 'Agendada' ? (x, y)=>iso(x.start).localeCompare(iso(y.start)) : (x, y)=>x.name.localeCompare(y.name, 'pt')));
+    return '<div class="vgroup"><div class="vhead"><b>' + g[1] + '</b><span class="muted">' + L.length + '</span></div>' + L.map(c=>row(c.id, c.name, c.client || '', dm(c.start) + ' – ' + dm(c.end))).join('') + '</div>';
+  }).join('');
+  modal('<div class="modal-h"><div><h2>Escolher campanha</h2><p class="muted">' + campaigns.length + ' campanhas</p></div><button type="button" class="btn ghost" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div>'
+    + '<div class="modal-b"><div class="field"><input id="cp-q" type="search" placeholder="Procurar por campanha ou cliente" aria-label="Procurar campanhas"></div><div class="picker"><div class="vgroup">' + row('all', 'Todas as campanhas', '', '') + '</div>' + groups + '</div></div>');
 }
 function screensModal() {
   const scope = repScope(), chosen = state.repScreens;
@@ -8298,6 +8363,14 @@ const actions = {
   'adv-toggle':function(t) {advOpen = advOpen === t.dataset.id ? null : t.dataset.id; reopenScreen(t.dataset.id);},
   'edit-crop':function(t) {if (guard('ecras.gerir'))cropModal(t.dataset.id);},
   'pick-screens':function() {screensModal();},
+  'pick-camp':function() {repCampPicker();},
+  'rep-camp-set':function(t) {
+    const c = t.dataset.id === 'all' ? null : campById(t.dataset.id);
+    state.repCamp = c ? c.id : 'all'; state.repFile = 'all'; state.repScreens = null; state.logLimit = 10;
+    if (!c) {state.period = 7; state.custom = null;}
+    else if (c.start <= today) {state.custom = {from:c.start, to:c.end > today ? today : c.end};}
+    closeModal(); render();
+  },
   'rs-all':function() {document.querySelectorAll('#modal-root input[type="checkbox"]').forEach(function(i) {i.checked = true;});},
   'rs-none':function() {document.querySelectorAll('#modal-root input[type="checkbox"]').forEach(function(i) {i.checked = false;});},
   export:function() {if (guard('relatorios.exportar'))exportModal();},
@@ -8392,6 +8465,14 @@ document.addEventListener('input', function(e) {
   if (id === 'q') {state.q = e.target.value; state.limit = 10; drawScreenList();}
   else if (id === 'cq') {state.cq = e.target.value; const r = $('#camp-rows'), n = $('#cq-n'); if (r)r.innerHTML = campRows(); const mg = $('#mgrid'); if (mg)mg.innerHTML = monthGrid(); if (n)n.textContent = campHint();}
   else if (id === 'c-ppm' || id === 'c-dur') {const h = $('#ppm-hint'), p = $('#c-ppm'), d = $('#c-dur'); if (h && p && d)h.textContent = ppmHint(parseFloat(p.value), parseFloat(d.value)); if (id === 'c-dur') {const dv = parseInt(d.value, 10); document.querySelectorAll('input[name^="cis_"]').forEach(function(x) {if (dv > 0) {x.max = dv; x.placeholder = dv;}});}}
+  else if (id === 'cp-q') {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#modal-root .vgroup').forEach(function(g) {
+      let any = false;
+      g.querySelectorAll('.cprow').forEach(function(r) {const ok = !q || r.textContent.toLowerCase().indexOf(q) > -1; r.hidden = !ok; if (ok)any = true;});
+      g.hidden = !any;
+    });
+  }
   else if (id === 'rs-q') {
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll('#modal-root .vgroup').forEach(function(g) {
@@ -8408,7 +8489,6 @@ document.addEventListener('change', function(e) {
   const t = e.target, ac = t.dataset && t.dataset.aChange;
   if (ac === 'av') {const A = state.av, k = {'av-d':'d', 'av-v':'v', 'av-f':'f', 'av-t':'t'}[t.id]; if (k)A[k] = t.value || A[k]; else if (t.id === 'av-h0')A.h0 = +t.value; else if (t.id === 'av-h1')A.h1 = +t.value; render();}
   else if (ac === 'cscr') {state.cscr = t.value; render();}
-  else if (t.id === 'rep-camp') {state.repCamp = t.value; state.repFile = 'all'; state.repScreens = null; state.logLimit = 10; render();}
   else if (t.id === 'rep-file') {state.repFile = t.value; state.logLimit = 10; render();}
   else if (t.id === 'mail-f-camp' || t.id === 'mail-f-st' || t.id === 'mail-f-from' || t.id === 'mail-f-to') {
     const k = {'mail-f-camp':'camp', 'mail-f-st':'st', 'mail-f-from':'from', 'mail-f-to':'to'}[t.id]; state.mailF[k] = t.value; render();}
