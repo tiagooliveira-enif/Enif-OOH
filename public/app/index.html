@@ -1172,11 +1172,11 @@ button.t-row:hover {
   overflow-x: auto;
 }
 .cal {
-  min-width: 760px;
+  min-width: 640px;
 }
 .crow {
   display: grid;
-  grid-template-columns: minmax(250px, 27%) repeat(7, minmax(0, 1fr));
+  grid-template-columns: minmax(180px, 27%) repeat(7, minmax(0, 1fr));
   align-items: center;
   width: 100%;
   padding: 0;
@@ -3104,6 +3104,15 @@ button.avatar {
   flex-wrap: wrap;
   gap: 4px;
 }
+.pill-c {
+  max-width: 100%;
+  min-width: 0;
+}
+.pill-c .pn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pill-x {
   display: inline-grid;
   place-items: center;
@@ -4236,6 +4245,15 @@ button.avatar {
 }
 .cspan {
   flex: none;
+}
+@media (max-width: 439px) {
+  .ntabs {
+    max-width: 100%;
+  }
+  .ntabs button {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
 }
 </style>
 </head>
@@ -6201,6 +6219,7 @@ const MANUAL = {
    ['Confira o que está no ar', 'Em «A reproduzir agora» vê o que passa neste momento. «Por campanha» mostra cada campanha e em quantos ecrãs passa; «Por ecrã» mostra cada ecrã num cartão, com a bolinha de estado (verde, amarela ou vermelha) e o número de campanhas que estão a passar. Os ecrãs com problema vêm primeiro: sem ligação, por emparelhar e nada a passar agora. Com 6 ou mais ecrãs abre sozinho em «Por ecrã», e pode mudar quando quiser.'],
    ['Veja o Calendário', 'O cartão «Calendário» lê só os eventos com a palavra definida (por exemplo «SPOTS DIGITAIS»). Quando faltam 48 horas exatas para um evento aparece «Verificar Evento». Carregue em + para ver os detalhes e em «Lida» para o aviso desaparecer.'],
    ['Mude a palavra do Calendário', 'No cartão, o campo «Palavra» define que eventos são lidos. Só quem gere ecrãs a vê.', 'ecras.gerir'],
+   ['Pesquise em tudo', 'A lupa no topo, em qualquer página (ou Cmd+K no Mac, Ctrl+K no Windows), abre «Pesquisar». Escreva parte do nome, sem acentos nem maiúsculas, e vê os ecrãs, as campanhas e os conteúdos a que tem acesso. Enter abre o primeiro resultado e as setas do teclado escolhem outro.'],
    ['Leia as sugestões da IA', 'A plataforma sugere o que fazer a seguir, por exemplo uma campanha que está a terminar. Carregue no botão da sugestão para agir logo.'],
    ['Veja a rede e o armazenamento', '«Estado da rede» mostra quantos ecrãs estão online, em atenção e offline. «Armazenamento» tem duas barras: «Conteúdos» mostra o espaço do servidor onde ficam os vídeos e imagens (o «Livre» é o que ainda pode carregar; quando passar dos 80 %, apague conteúdos que já não usa) e «Cópias de segurança» mostra o espaço do disco das cópias.', 'conteudos.ver']]}],
   tips:[['Para criar uma campanha sem sair do painel, use o botão «Nova campanha» no topo.', 'campanhas.gerir'], ['As visualizações são estimativas, não contagens exatas.'], ['Quando uma lista tem mais de 10 linhas, só vê as 10 primeiras: «Ver tudo» abre as restantes e «Mostrar só 10» volta a recolher.']]},
@@ -6260,10 +6279,11 @@ const MANUAL = {
    ['Escolha os conteúdos', 'Marque os conteúdos da campanha. Para cada um pode definir os dias, as horas e a posição. Se deixar em branco, acompanha a campanha. Em «Duração (s)» pode dar a um conteúdo menos segundos do que a campanha (por exemplo 5 s numa campanha de 10 s); vazio usa a da campanha, e mais segundos do que a campanha dá erro de conflito. Fique atento aos avisos amarelos: dizem em que ecrãs o conteúdo não passa ou é ajustado. Com muitos ficheiros, «Só os escolhidos» mostra apenas os marcados. Quando a data de saída de um conteúdo passa, ele deixa de contar e aparece desmarcado («saiu a…»); ao guardar a campanha, sai de vez da lista.'],
    ['Carregue em «Criar campanha»', 'Confirme no calendário que ela aparece nos dias certos.']]},
   {h:'Acompanhar e alterar', steps:[
-   ['Veja o calendário', 'Mostra a semana, com todas as campanhas. Use as setas para mudar de semana e «Hoje» para voltar.'],
+   ['Veja o calendário', 'Abre no mês. Cada dia mostra só as campanhas que começam nesse dia (bolinha cheia, «Começa») e as que acabam (bolinha vazia, «Acaba»), com a cor da campanha; carregue numa para a abrir. Se um dia tiver mais de 3, «+N mais» abre a semana toda. No telemóvel cada dia mostra pontinhos e, ao tocar no dia, aparece por baixo a lista do que começa e acaba. Use as setas para mudar de mês e «Este mês» para voltar. Em «Semana» (ao lado de «Mês») vê a semana inteira com todas as campanhas em barras; aí as setas mudam de semana e «Hoje» volta à atual.'],
    ['Procure uma campanha', 'Escreva o nome, o cliente, o local ou o estado em «Procurar campanha».'],
    ['Veja só um ecrã', 'No seletor «Todos os ecrãs», ao lado da pesquisa, escolha um ecrã: o calendário mostra apenas as campanhas que passam nesse ecrã. Pode juntar com a pesquisa.'],
    ['Abra uma campanha', 'Carregue nela para ver os detalhes ou, se tiver permissão, para a editar.'],
+   ['Veja o histórico de alterações', 'No fundo da janela da campanha, «Histórico de alterações» (fechado) lista quem a criou ou alterou e quando. Só o administrador o vê. Se mudar o nome da campanha, o histórico anterior deixa de aparecer, porque é procurado pelo nome.', 'admin'],
    ['Avisos de ajuste automático', 'Quando um conteúdo é redimensionado para o ecrã (mesma proporção), a playlist mostra o aviso «Ajuste automático». Sai sozinho 24 horas depois de aparecer. Se quiser tirá-los antes, carregue em «Ocultar avisos de ajuste»; «Mostrar» traz-os de volta.'],
    ['Ignore avisos que não importam', 'Na ficha do ecrã, em «Playlist», os avisos de passagens por minuto e os avisos informativos têm o botão «Ignorar». O aviso desaparece e fica guardado na sua conta; se mudar as campanhas ou as horas, volta a aparecer. «Voltar a mostrar» traz de novo os ignorados. Os conflitos graves, como campanhas que ficam de fora por falta de vagas, não se ignoram.', 'campanhas.gerir'],
    ['Eliminar uma campanha', 'Abra a campanha e carregue em «Eliminar», à esquerda. Pede confirmação, diz o que acontece (sai dos ecrãs, do calendário e dos relatórios) e não dá para desfazer. Para parar só por uns dias, use «Pausar campanha». Se enganou nos dados, pode eliminar e criar de novo.', 'campanhas.gerir'],
@@ -6307,10 +6327,10 @@ const MANUAL = {
    ['Carregue em «Exportar PDF»', 'No topo da página. Abre a janela onde escolhe o que vai no relatório.'],
    ['Escolha as campanhas e os conteúdos', 'Cada campanha tem uma seta: abra-a para marcar só os vídeos ou imagens que quer. A caixa da campanha marca todos os conteúdos dela. «Selecionar tudo» e «Limpar» marcam ou desmarcam tudo.'],
    ['Escolha os ecrãs e o período', 'Na mesma janela: os ecrãs que contam e 7 dias, 30 dias ou datas à escolha. O relatório só conta o que escolher.'],
-   ['Escolha o que incluir', 'Resumo e tabelas, gráfico por hora, registo de emissão e, se quiser, uma imagem de cada conteúdo escolhido (até 12), num segundo à sua escolha.'],
+   ['Escolha o que incluir', 'Resumo e tabelas, gráfico por hora, registo de emissão e, se quiser, uma imagem de cada conteúdo escolhido (até 12), num segundo à sua escolha. Debaixo de cada imagem, «Emitido em» lista os ecrãs onde esse conteúdo passou (se só passou num, só aparece esse). Também funciona em campanhas já terminadas, mesmo que os conteúdos já tenham saído da campanha: o relatório usa o que passou.'],
    ['Descarregue e envie', 'O PDF traz o resumo geral, um bloco por campanha (conteúdos, ecrãs e imagens) e, no fim, o registo de emissão completo. Fica pronto para o cliente.']]},
   {h:'Envios ao comercial', need:'admin', steps:[
-   ['O que o comercial recebe', 'O relatório final é automático, na manhã a seguir ao fim da campanha, e traz a campanha inteira: totais, gráfico por hora, tabelas por conteúdo, por ecrã e por dia, imagens dos conteúdos e registo de emissão.'],
+   ['O que o comercial recebe', 'O relatório final é automático, na manhã a seguir ao fim da campanha, e traz a campanha inteira: totais, gráfico por hora, tabelas por conteúdo, por ecrã e por dia, imagens dos conteúdos e registo de emissão. As imagens são tiradas ao segundo 5 do vídeo (ou à última imagem, se o vídeo for mais curto) e cada uma diz em que ecrãs esse conteúdo passou.'],
    ['Veja os envios', 'No fim da página, «Envios ao comercial» mostra o aviso de fim de campanha e o relatório final, com a data, a hora e o estado de cada e-mail.'],
    ['Abra o comprovativo', '«Comprovativo» mostra o histórico do envio e pode ser descarregado. Se um envio falhou, use «Tentar de novo».']]}],
   tips:[['As visualizações são estimativas, não contagens exatas.'], ['No «Registo de emissão», horas seguidas do mesmo conteúdo aparecem numa só linha, com as passagens somadas.'], ['As listas compridas mostram 10 linhas: use «Ver tudo» para abrir o resto.']]},
@@ -6404,7 +6424,7 @@ function viewContentBase() {
       + (!x.house || isAdm() ? '<button type="button" class="btn sm tile-del" data-a="del-content" data-id="' + x.id + '" title="Eliminar este conteúdo" aria-label="Eliminar ' + esc(x.name) + '">' + ic('trash') + '<span class="tx">Eliminar</span></button>' : '')
       + '</div>' : '') : '';
     const meta = !x.ready ? 'A preparar o conteúdo…' : (x.type + ' · ' + x.res + (x.dur ? ' · ' + x.dur : '') + ' · ' + x.size) + qChip(x);
-    const pills = cs.map(k=>'<span class="pill">' + esc(k.name) + (cG ? '<button class="pill-x" data-a="unassoc" data-id="' + x.id + '" data-c="' + k.id + '" aria-label="Retirar da campanha ' + esc(k.name) + '">' + ic('x') + '</button>' : '') + '</span>').join('');
+    const pills = cs.map(k=>'<span class="pill pill-c"><span class="pn">' + esc(k.name) + '</span>' + (cG ? '<button class="pill-x" data-a="unassoc" data-id="' + x.id + '" data-c="' + k.id + '" aria-label="Retirar da campanha ' + esc(k.name) + '">' + ic('x') + '</button>' : '') + '</span>').join('');
     const sel = '';
     const fol = x.folder ? folderById(x.folder) : null;
     const fsel = cG ? '<select data-a-change="mvfolder" data-id="' + x.id + '" aria-label="Pasta"><option value="">Sem pasta</option>' + folders.map(p=>'<option value="' + p.id + '"' + (x.folder === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>' : (fol ? '<span class="muted" style="font-size:13px">Pasta: ' + esc(fol.name) + '</span>' : '');

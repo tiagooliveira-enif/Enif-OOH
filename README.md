@@ -52,6 +52,10 @@ python3 test/e2e/inatividade.py   # a sessão termina por inatividade (aqui 30 s
 python3 test/e2e/limpeza.py   # limpeza de conteúdos sem uso: aviso no painel e «Manter», reciclagem e «Restaurar», prazos
 python3 test/e2e/atualizacao.py   # a página redesenha-se sozinha sem piscar: listas de 10 linhas, «Ver tudo» aberto, scroll e pesquisa (demora ~1 min)
 python3 test/e2e/app.py      # interface real num browser: entrar, páginas, carregar ficheiro, brilho, dois passos, recuperação, telemóvel
+python3 test/e2e/ver_agora.py   # «Ver agora»: o botão pede uma imagem ao player real, que a envia; a janela da app mostra-a
+python3 test/e2e/calendario_mes.py   # calendário das campanhas por mês (portátil e telemóvel) e a semana como segunda opção
+python3 test/e2e/pesquisa.py   # pesquisa global (lupa e Cmd/Ctrl+K) e histórico da campanha
+python3 test/e2e/compativeis.py   # carregar conteúdos: só os ecrãs compatíveis, «Marcar todos» / «Desmarcar todos»
 ```
 
 ## Instalar o player num mini PC Windows
@@ -79,6 +83,10 @@ A aplicação mostra este comando já preenchido na janela do ecrã (botão «Co
 ## Gravar comprovativo
 
 Para o vídeo semanal de prova: na ficha do ecrã, **Gravar comprovativo** (precisa da permissão de playlist e de o ecrã estar online). A lista mostra **todos os conteúdos da biblioteca que servem a esse ecrã** (os de outra resolução ou proporção não aparecem); escolhem-se 1 ou 2 e a duração (30 s a 2 min; o máximo de 2 minutos é imposto no servidor). Enquanto dura, o ecrã passa **só** esses conteúdos e todo o resto fica em pausa, spot da Enif incluído; o player muda em poucos segundos (sinal de vida a cada 10 s) e volta ao normal sozinho no fim, ou com «Terminar já». As passagens do comprovativo **não são guardadas**, por isso não entram nos relatórios nem no PDF final; ficam só na auditoria e na lista «Comprovativos gravados» da ficha do ecrã. Dados: tabelas `proofs` e `proof_log`; API `POST /api/screens/:id/proof` e `/proof/stop`.
+
+## Ver agora (imagem do que o ecrã está a mostrar)
+
+Na ficha do ecrã, o ícone ao lado de «A reproduzir» (permissão `ecras.ver`; só em ecrãs que não estão novos nem offline) pede ao player uma imagem do que está a passar. `POST /api/screens/:id/snap` cria o comando `snap` (o `ts` é o número do pedido; 409 se o ecrã não dá sinal há mais de 3 minutos; um pedido seguido aproveita o que está a caminho). O player vê-o no sinal de vida (até 10 s), desenha o vídeo ou a imagem num canvas (máx. 960 px, JPEG) e envia-a por `POST /api/player/snap`; a app consulta `GET /api/screens/:id/snap?req=` de 2 em 2 segundos, até 45. A imagem fica só em memória no servidor (10 minutos), nunca em disco nem na base de dados. Conteúdos HTML (iframe isolado) não permitem imagem; uma imagem toda preta vem com aviso. É o que o player desenha, não uma fotografia do ecrã físico.
 
 ## Aviso «campanha abaixo do contratado»
 
