@@ -4375,6 +4375,45 @@ button.avatar {
     margin-left: 0;
   }
 }
+@media (max-width: 760px) {
+  .tools.rep-tools,
+  .tools.rep-dates {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .tools.rep-tools .field-inline,
+  .tools.rep-dates .field-inline {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  #view > .tools.rep-tools .field-inline > .lab,
+  #view > .tools.rep-dates .field-inline > label,
+  .rep-tools .field-inline > label {
+    flex: 0 0 76px;
+    min-width: 76px;
+  }
+  .rep-tools .field-inline > .btn,
+  .rep-tools .field-inline > select,
+  .rep-dates .field-inline > input {
+    flex: 1 1 0;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
+  .rep-tools .field-inline > .btn {
+    justify-content: center;
+  }
+  .rep-tools .field-inline .ell {
+    max-width: none !important;
+  }
+  .rep-tools .rep-seg {
+    width: 100%;
+  }
+  .rep-tools .rep-seg button {
+    flex: 1;
+  }
+}
 </style>
 </head>
 <body>
@@ -7179,7 +7218,7 @@ function viewReports() {
   const c0 = state.repCamp === 'all' ? null : campById(state.repCamp);
   const fileSel = (c0 && c0.items.length) ? '<div class="field-inline"><label for="rep-file">Vídeo</label><select id="rep-file"><option value="all">Todos os vídeos</option>' + c0.items.map(function(i) {const f = fileById(i.f); return f ? '<option value="' + f.id + '"' + (state.repFile === f.id ? ' selected' : '') + '>' + esc(f.name) + '</option>' : '';}).join('') + '</select></div>' : '';
   const datesF = state.custom ? '<div class="field-inline"><label for="rep-from">De</label><input id="rep-from" type="date" max="' + iso(today) + '" value="' + (state.custom.from ? iso(state.custom.from) : '') + '"></div><div class="field-inline"><label for="rep-to">Até</label><input id="rep-to" type="date" max="' + iso(today) + '" value="' + (state.custom.to ? iso(state.custom.to) : '') + '"></div>' : '';
-  const tools = '<div class="tools rep-tools"><div class="field-inline"><span class="lab">Campanha</span><button class="btn" data-a="pick-camp" aria-haspopup="dialog">' + ic('calendar') + '<span class="ell" style="max-width:240px">' + esc(c0 ? c0.name : 'Todas as campanhas') + '</span></button></div>' + fileSel + '<div class="field-inline"><span class="lab">Ecrãs</span><button class="btn" data-a="pick-screens">' + ic('monitor') + '<span class="ell" style="max-width:240px">' + (d.err ? '—' : esc(repLabel(d))) + '</span></button></div>' + '<div class="seg rep-seg" role="group" aria-label="Período"><button data-a="period" data-n="7" aria-pressed="' + (preset === 7) + '">7 dias</button><button data-a="period" data-n="30" aria-pressed="' + (preset === 30) + '">30 dias</button><button data-a="period-custom" aria-pressed="' + (!!state.custom) + '">Personalizado</button></div></div>' + (state.custom ? '<div class="tools rep-dates">' + datesF + '</div>' : '');
+  const tools = '<div class="tools rep-tools"><div class="field-inline"><span class="lab">Ecrãs</span><button class="btn" data-a="pick-screens">' + ic('monitor') + '<span class="ell" style="max-width:240px">' + (d.err ? '—' : esc(repLabel(d))) + '</span></button></div>' + '<div class="field-inline"><span class="lab">Campanha</span><button class="btn" data-a="pick-camp" aria-haspopup="dialog">' + ic('calendar') + '<span class="ell" style="max-width:240px">' + esc(c0 ? c0.name : 'Todas as campanhas') + '</span></button></div>' + fileSel + '<div class="seg rep-seg" role="group" aria-label="Período"><button data-a="period" data-n="7" aria-pressed="' + (preset === 7) + '">7 dias</button><button data-a="period" data-n="30" aria-pressed="' + (preset === 30) + '">30 dias</button><button data-a="period-custom" aria-pressed="' + (!!state.custom) + '">Personalizado</button></div></div>' + (state.custom ? '<div class="tools rep-dates">' + datesF + '</div>' : '');
   if (d.err) return tools + '<div class="card"><div class="card-b empty">' + esc(d.err) + '</div></div>';
   if (d.loading) return tools + '<div class="card"><div class="card-b empty">A carregar o relatório…</div></div>';
   if (!recs.length) {
@@ -7309,14 +7348,16 @@ function repCampPicker() {
     const on = state.repCamp === id;
     return '<button type="button" class="cprow" data-a="rep-camp-set" data-id="' + id + '"' + (on ? ' aria-current="true"' : '') + '><span class="cp-n">' + esc(nome) + '</span>' + (cli ? '<span class="muted cp-c">' + esc(cli) + '</span>' : '') + '<span class="mono muted cp-d">' + (on ? ic('check') : esc(datas)) + '</span></button>';
   };
+  const sc = state.repScreens;
+  const pool = sc ? campaigns.filter(c=>screensOf(c).some(x=>sc.has(x.id))) : campaigns;
   const groups = G.map(function(g) {
-    const L = campaigns.filter(c=>statusOf(c) === g[0]);
+    const L = pool.filter(c=>statusOf(c) === g[0]);
     if (!L.length) return '';
     L.sort(g[0] === 'Terminada' ? (x, y)=>iso(y.end).localeCompare(iso(x.end)) : (g[0] === 'Agendada' ? (x, y)=>iso(x.start).localeCompare(iso(y.start)) : (x, y)=>x.name.localeCompare(y.name, 'pt')));
     return '<div class="vgroup"><div class="vhead"><b>' + g[1] + '</b><span class="muted">' + L.length + '</span></div>' + L.map(c=>row(c.id, c.name, c.client || '', dm(c.start) + ' – ' + dm(c.end))).join('') + '</div>';
   }).join('');
-  modal('<div class="modal-h"><div><h2>Escolher campanha</h2><p class="muted">' + campaigns.length + ' campanhas</p></div><button type="button" class="btn ghost" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div>'
-    + '<div class="modal-b"><div class="field"><input id="cp-q" type="search" placeholder="Procurar por campanha ou cliente" aria-label="Procurar campanhas"></div><div class="picker"><div class="vgroup">' + row('all', 'Todas as campanhas', '', '') + '</div>' + groups + '</div></div>');
+  modal('<div class="modal-h"><div><h2>Escolher campanha</h2><p class="muted">' + (sc ? pool.length + (pool.length === 1 ? ' campanha passa' : ' campanhas passam') + ' ' + (sc.size === 1 ? 'no ecrã escolhido' : 'nos ' + sc.size + ' ecrãs escolhidos') : campaigns.length + ' campanhas') + '</p></div><button type="button" class="btn ghost" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div>'
+    + '<div class="modal-b">' + (sc ? '<p class="hint" style="margin:0 0 10px">Só aparecem as campanhas dos ecrãs escolhidos. Para ver todas, escolha «Todos os ecrãs».</p>' : '') + '<div class="field"><input id="cp-q" type="search" placeholder="Procurar por campanha ou cliente" aria-label="Procurar campanhas"></div><div class="picker"><div class="vgroup">' + row('all', 'Todas as campanhas', '', '') + '</div>' + groups + '</div></div>');
 }
 function screensModal() {
   const scope = repScope(), chosen = state.repScreens;
@@ -8366,7 +8407,7 @@ const actions = {
   'pick-camp':function() {repCampPicker();},
   'rep-camp-set':function(t) {
     const c = t.dataset.id === 'all' ? null : campById(t.dataset.id);
-    state.repCamp = c ? c.id : 'all'; state.repFile = 'all'; state.repScreens = null; state.logLimit = 10;
+    state.repCamp = c ? c.id : 'all'; state.repFile = 'all'; state.logLimit = 10;
     if (!c) {state.period = 7; state.custom = null;}
     else if (c.start <= today) {state.custom = {from:c.start, to:c.end > today ? today : c.end};}
     closeModal(); render();

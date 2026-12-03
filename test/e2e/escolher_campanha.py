@@ -19,13 +19,14 @@ try:
     base = {'venue': 'Fórum do Minho', 'city': 'Braga', 'spot': 'Restauração', 'type': 'Painel horizontal', 'res': '1920×1080', 'limit': 4, 'order': [], 'draft': None, 'loc': {'addr': '', 'lat': None, 'lng': None, 'env': '', 'pop': None}}
     sync([{'op': 'put', 'coll': 'screens', 'id': 'ECR-001', 'doc': dict(base, id='ECR-001')}])
     t = datetime.date.today()
-    def camp(i, nome, cli, s, e, cor):
-        return {'op': 'put', 'coll': 'campaigns', 'id': i, 'doc': {'id': i, 'name': nome, 'client': cli, 'venues': ['Fórum do Minho'], 'start': s.isoformat(), 'end': e.isoformat(), 'h0': 0, 'h1': 24, 'ppm': 1, 'dur': 10, 'priority': 'Normal', 'manual': False, 'color': cor, 'items': [], 'sector': '', 'sales': '', 'pauses': []}}
+    def camp(i, nome, cli, s, e, cor, ven='Fórum do Minho'):
+        return {'op': 'put', 'coll': 'campaigns', 'id': i, 'doc': {'id': i, 'name': nome, 'client': cli, 'venues': [ven], 'start': s.isoformat(), 'end': e.isoformat(), 'h0': 0, 'h1': 24, 'ppm': 1, 'dur': 10, 'priority': 'Normal', 'manual': False, 'color': cor, 'items': [], 'sector': '', 'sales': '', 'pauses': []}}
     d = datetime.timedelta
     sa, ea = t - d(days=10), t + d(days=10)      # a decorrer
     sb, eb = t - d(days=60), t - d(days=30)      # terminada
     sc_, ec = t + d(days=5), t + d(days=20)      # agendada
-    sync([camp('C1', 'Alfa Verão', 'Cliente Norte', sa, ea, 1), camp('C2', 'Beta Inverno', 'Cliente Sul', sb, eb, 2), camp('C3', 'Gama Futura', 'Cliente Norte', sc_, ec, 3)])
+    sync([{'op': 'put', 'coll': 'screens', 'id': 'ECR-002', 'doc': dict(base, id='ECR-002', venue='Outro Local', city='Porto')}])
+    sync([camp('C1', 'Alfa Verão', 'Cliente Norte', sa, ea, 1), camp('C2', 'Beta Inverno', 'Cliente Sul', sb, eb, 2), camp('C3', 'Gama Futura', 'Cliente Norte', sc_, ec, 3, 'Outro Local')])
     with sync_playwright() as p:
         br = p.chromium.launch(); errs = []
         pg = br.new_context(viewport={'width': 1440, 'height': 900}).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -54,6 +55,17 @@ try:
         pg.click('[data-a=pick-camp]'); time.sleep(.4)
         pg.locator('#modal-root .cprow[data-id=all]').click(); time.sleep(.8)
         ok('«Todas as campanhas» volta a 7 dias', pg.locator('#rep-from').count() == 0 and pg.locator('[data-a=period][data-n="7"][aria-pressed=true]').count() == 1 and 'Todas as campanhas' in pg.inner_text('[data-a=pick-camp]'))
+        ok('a ordem é Ecrãs, depois Campanha', pg.evaluate("(function(){const a=document.querySelector('[data-a=pick-screens]'),b=document.querySelector('[data-a=pick-camp]');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);})()"))
+        pg.click('[data-a=pick-screens]'); time.sleep(.5)
+        pg.click('[data-a=rs-none]'); pg.locator('#modal-root input[name=scr][value=ECR-001]').check()
+        pg.click('form[data-form=repscreens] button[type=submit]'); time.sleep(.8)
+        pg.click('[data-a=pick-camp]'); time.sleep(.5)
+        ids = pg.locator('#modal-root .cprow:not([data-id=all])').evaluate_all('e=>e.map(x=>x.dataset.id).sort()')
+        ok('com um ecrã escolhido a lista só tem as campanhas desse ecrã', ids == ['C1', 'C2'])
+        ok('a lista diz que só mostra os ecrãs escolhidos', 'ecrã escolhido' in pg.inner_text('#modal-root .modal-h'))
+        pg.locator('#modal-root .cprow[data-id=C1]').click(); time.sleep(.8)
+        ok('escolher a campanha mantém só o ecrã escolhido (1 ecrã)', '(1)' in pg.inner_text('[data-a=pick-screens]') or 'Fórum' in pg.inner_text('[data-a=pick-screens]'))
+        ok('e a campanha escolhida aparece', 'Alfa Verão' in pg.inner_text('[data-a=pick-camp]'))
         ok('sem erros de script', not errs)
         m = br.new_context(viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True).new_page()
         m.goto(B + '/app/'); m.wait_for_selector('#lg-email'); m.fill('#lg-email', 't@x.pt'); m.fill('#lg-pass', 'segredo12')
