@@ -30,6 +30,7 @@ try:
         pg.goto(B + '/app/'); pg.wait_for_selector('#lg-email'); pg.fill('#lg-email', 't@x.pt'); pg.fill('#lg-pass', 'segredo12')
         pg.click('form[data-form=login] button[type=submit]'); pg.wait_for_selector('[data-a=nav][data-v=campanhas]')
         pg.click('[data-a=nav][data-v=campanhas]'); time.sleep(.8)
+        pg.click('[data-a=cspan][data-s=sem]'); time.sleep(.6)   # o calendário abre no mês: a lista está na vista Semana
         pg.locator('[data-a=edit-camp]').first.click(); time.sleep(.6)
         ok('o campo Fim tem o botão «Sem fim»', pg.inner_text('#c-noend-btn') == 'Sem fim' and pg.is_visible('#c-end'))
         pg.click('#c-noend-btn'); time.sleep(.2)

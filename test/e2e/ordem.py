@@ -34,6 +34,7 @@ try:
                 pg.fill('#lg-email', 't@x.pt'); pg.fill('#lg-pass', 'segredo12'); pg.click('form[data-form=login] button[type=submit]')
             pg.wait_for_selector('[data-a=nav][data-v=campanhas]')
             pg.click('[data-a=nav][data-v=campanhas]'); time.sleep(.8)
+            pg.click('[data-a=cspan][data-s=sem]'); time.sleep(.6)   # o calendário abre no mês: a lista está na vista Semana
         nomes = lambda: pg.eval_on_selector_all('[data-a=edit-camp]', 'e=>e.map(x=>x.textContent.trim())')
         entrar()
         n = nomes()

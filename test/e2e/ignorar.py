@@ -33,8 +33,14 @@ try:
     tok = call('POST', '/api/login', {'email': 't@enif.pt', 'pass': 'palavra-passe-longa'})['token']
     today = datetime.date.today()
     scr = {'id': 'ECR-001', 'venue': 'Praça Teste', 'city': 'Braga', 'spot': 'Centro', 'type': 'Painel horizontal', 'res': '1920×1080', 'limit': 14, 'order': [], 'draft': None, 'on': 0, 'off': 24, 'loc': {'addr': '', 'lat': None, 'lng': None, 'env': 'rua', 'pop': None}}
+    call('POST', '/api/sync', {'ops': [{'op': 'put', 'coll': 'screens', 'id': 'ECR-001', 'doc': scr}]}, tok)
+    import io
+    from PIL import Image
+    png = io.BytesIO(); Image.new('RGB', (1920, 1080), (200, 200, 200)).save(png, 'PNG')       # uma campanha sem conteúdo já não conta para o conflito: cada uma leva a sua imagem
+    up = urllib.request.Request(B + '/api/upload?name=a.png&mime=image/png&screens=ECR-001&secs=10', data=png.getvalue(), headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/octet-stream'}, method='PUT')
+    fid = json.loads(urllib.request.urlopen(up).read())['id']
     def camp(i, n):
-        return {'id': i, 'name': n, 'client': 'c', 'venues': ['Praça Teste'], 'start': (today - datetime.timedelta(days=1)).isoformat(), 'end': (today + datetime.timedelta(days=5)).isoformat(), 'h0': 0, 'h1': 24, 'ppm': 1, 'dur': 10, 'priority': 'Normal', 'manual': False, 'color': 1, 'items': [], 'pauses': []}
+        return {'id': i, 'name': n, 'client': 'c', 'venues': ['Praça Teste'], 'start': (today - datetime.timedelta(days=1)).isoformat(), 'end': (today + datetime.timedelta(days=5)).isoformat(), 'h0': 0, 'h1': 24, 'ppm': 1, 'dur': 10, 'priority': 'Normal', 'manual': False, 'color': 1, 'items': [{'f': fid, 'h0': None, 'h1': None, 'd0': None, 'd1': None, 'ppm': 1}], 'pauses': []}
     call('POST', '/api/sync', {'ops': [{'op': 'put', 'coll': 'screens', 'id': 'ECR-001', 'doc': scr}] + [{'op': 'put', 'coll': 'campaigns', 'id': 'C%d' % i, 'doc': camp('C%d' % i, 'Camp %d' % i)} for i in range(1, 8)]}, tok)
     key = call('GET', '/api/state', tok=tok)['screens'][0]['playerKey']
     call('POST', '/api/player/heartbeat', {'code': 'ECR-001', 'key': key, 'ver': '4', 'w': 1920, 'h': 1080})
