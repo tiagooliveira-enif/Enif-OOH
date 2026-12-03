@@ -4279,6 +4279,50 @@ button.avatar {
     font-size: 8.5px;
   }
 }
+@media (max-width: 900px) {
+  .nav,
+  .nav button,
+  .nav button span {
+    transition:
+      width 0.45s ease,
+      padding 0.45s ease,
+      opacity 0.45s ease 0.1s,
+      max-height 0.45s ease;
+  }
+  body.nav-min .nav,
+  body.nav-min .nav button,
+  body.nav-min .nav button span {
+    transition:
+      width 0.2s ease,
+      padding 0.2s ease,
+      opacity 0.2s ease,
+      max-height 0.2s ease;
+  }
+  .nav button span {
+    max-height: 14px;
+  }
+  .side {
+    justify-content: center;
+  }
+  body.nav-min .nav {
+    width: 76%;
+    padding: 4px;
+  }
+  body.nav-min .nav button {
+    padding: 8px 0;
+  }
+  body.nav-min .nav button svg {
+    width: 22px;
+    height: 22px;
+  }
+  body.nav-min .nav button span {
+    max-height: 0;
+    opacity: 0;
+  }
+  body.nav-min .nav {
+    gap: 2px;
+  }
+}
 </style>
 </head>
 <body>
@@ -8755,6 +8799,13 @@ let limTm = null;
 if (NARROW.addEventListener) NARROW.addEventListener('change', limitRows);
 new MutationObserver(function() {clearTimeout(limTm); limTm = setTimeout(limitRows, 60);}).observe(document.body, {childList:true, subtree:true});
 
+let lastY = window.scrollY || 0;
+window.addEventListener('scroll', function() {
+  const y = window.scrollY || 0, d = y - lastY;
+  if (Math.abs(d) < 8) return;
+  lastY = y;
+  document.body.classList.toggle('nav-min', d > 0 && y > 80);
+}, {passive:true});
 try {const sv = localStorage.getItem('enif-theme'); if (sv === 'light' || sv === 'dark')applyTheme(sv);} catch (e) {/* sem ação */}
 ['click', 'change', 'submit'].forEach(function(ev) {document.addEventListener(ev, function() {queueSave();});});
 window.addEventListener('beforeunload', function(e) {if (state.user && (saving || extraOps.length)) {e.preventDefault(); e.returnValue = '';}});
