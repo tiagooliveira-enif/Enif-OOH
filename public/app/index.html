@@ -4555,7 +4555,7 @@ const mailWhen = t=>new Intl.DateTimeFormat('pt-PT', {timeZone:'Europe/Lisbon', 
 const mailUtc = t=>new Date(t).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 const mailStatus = e=>e.events[e.events.length - 1].st;
 const mailSlug = n=>String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-function mailPill(st) {return '<span class="pill' + (st === 'Enviado' ? ' ok dot' : (st === 'Falhou' ? ' bad' : '')) + '">' + st + '</span>';}
+function mailPill(st) {return '<span class="pill' + (st === 'Enviado' ? ' ok dot' : (st === 'Falhou' ? ' bad' : '')) + '"' + (st === 'Enviado' ? ' title="O servidor de e-mail aceitou a mensagem. Não garante que o destinatário a recebeu."' : '') + '>' + (st === 'Enviado' ? 'Aceite pelo servidor' : st) + '</span>';}
 
 const state = {ctab:'cal', cspan:'mes', cmonth:0, mexp:null, av:{d:iso(today), v:'all', f:iso(today), t:iso(addDays(today, 14)), h0:10, h1:14}, cq:'', cscr:'all', mailF:{camp:'all', st:'all', from:'', to:''}, csort:'recent', ccal:'new', cmode:'cards', view:'painel', week:0, filter:'todos', q:'', limit:10, cfilter:'todos', period:7, folder:'all', repFile:'all', custom:null, repCamp:'all', repScreens:null, logLimit:10, user:null, loginDrawn:false, dismissed:{}, finalSeen:{}, finalDone:{}, fitSeen:{}, fewMin:3, calOpen:{}, cal:null, setup:false, loginMsg:'', rows:{}, up:null, clean:{used:180, never:60, bin:30}, cview:'lib', idleMin:0};
 
@@ -6537,7 +6537,7 @@ function houseCard() {
   return '<p class="hint" style="margin:0 0 10px">Spot da Enif: ' + hs.length + (hs.length === 1 ? ' conteúdo' : ' conteúdos') + ' (máximo ' + HOUSE_MAX + ' por ecrã), cobre os ' + screens.length + ' ecrãs. Com 2 num ecrã, alternam. Entra 1 vez em cada volta do loop quando há vaga; com o ecrã cheio, passa a cada 5 minutos.</p>';
 }
 function backBar() {
-  return '<div class="tools" style="margin-bottom:10px"><button class="btn sm" data-a="cview" data-v="lib">' + ic('left') + 'Voltar à biblioteca</button>' + (state.cview === 'exp' ? '<span class="hint" style="margin:0">A mostrar só os conteúdos que vão ser apagados em breve.</span>' : '') + '</div>';
+  return '<div class="tools" style="margin-bottom:10px"><button class="btn sm" data-a="cview" data-v="lib">' + ic('left') + 'Voltar à biblioteca</button>' + (state.cview === 'exp' ? '<span class="hint" style="margin:0">A mostrar só os conteúdos que vão ser apagados em breve.</span>' + (expiring().length > 1 && can('conteudos.gerir') ? '<button class="btn sm primary" data-a="keep-all-ask" style="margin-left:auto">Manter todos (' + expiring().length + ')</button>' : '') : '') + '</div>';
 }
 function cleanCfg() {
   const cG = can('conteudos.gerir');
@@ -6815,6 +6815,7 @@ function briModal(id) {
     + '<p class="hint">Exemplo: 100 % durante o dia, 40 % à noite, para poupar energia e não encandear quem passa.</p></div>'
     + '<div id="bri-man"' + (man ? '' : ' hidden') + '><div class="field"><label for="b-man">Brilho agora</label><select id="b-man" name="manual">' + briPct(b.manual) + '</select></div>'
     + '<p class="hint">Fica neste valor, sem seguir o horário, até escolher «Automático».</p></div>'
+    + '<p class="hint" style="margin-top:12px">Nota: por agora a plataforma só guarda estas definições. Ainda não as aplica ao painel LED; até estar ligado ao controlador, ajuste o brilho na NovaLCT.</p>'
     + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form>');
 }
 /* ---------- margem oculta (montra, moldura…): parte do painel que não se vê; a «resolução útil» é o que sobra ---------- */
@@ -7304,7 +7305,7 @@ function mailSection() {
   });
   const logCamps = []; emailLog.forEach(function(e) {if (!logCamps.some(c=>c.id === e.camp))logCamps.push({id:e.camp, name:e.campName});});
   const filt = total ? '<div class="ai-box" style="margin:10px 0 0;flex-wrap:wrap;gap:8px"><span class="muted">Campanha</span><button class="btn" id="mail-f-camp" data-a="pick-mailc" aria-haspopup="dialog">' + ic('calendar') + '<span class="ell" style="max-width:180px">' + esc(F.camp === 'all' ? 'Todas' : ((logCamps.find(c=>c.id === F.camp) || {}).name || 'Todas')) + '</span></button>'
-    + '<label class="muted" for="mail-f-st">Estado</label><select id="mail-f-st" style="width:auto;border-radius:999px"><option value="all">Todos</option>' + ['Agendado', 'Enviado', 'Falhou'].map(x=>'<option' + (F.st === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>'
+    + '<label class="muted" for="mail-f-st">Estado</label><select id="mail-f-st" style="width:auto;border-radius:999px"><option value="all">Todos</option>' + ['Agendado', 'Enviado', 'Falhou'].map(x=>'<option' + (F.st === x ? ' selected' : '') + ' value="' + x + '">' + (x === 'Enviado' ? 'Aceite pelo servidor' : x) + '</option>').join('') + '</select>'
     + '<label class="muted" for="mail-f-from">De</label><input id="mail-f-from" type="date" value="' + F.from + '" style="width:auto;border-radius:999px"><label class="muted" for="mail-f-to">Até</label><input id="mail-f-to" type="date" value="' + F.to + '" style="width:auto;border-radius:999px">'
     + ((F.camp !== 'all' || F.st !== 'all' || F.from || F.to) ? '<button class="btn sm ghost" data-a="mail-f-clear">Limpar filtros</button>' : '') + '</div>' : '';
   const rows = list.map(function(e) {
@@ -8384,6 +8385,14 @@ const actions = {
     if (!guard('conteudos.gerir')) return;
     const x = fileById(t.dataset.id); if (!x) return;
     api('POST', '/api/contents/keep', {ids:[x.id]}).then(function() {toast('«' + x.name + '» fica na biblioteca por mais ' + state.clean.used + ' dias.'); return poll(true);}).catch(function(e) {toast(e.message);});
+  },
+  'keep-all-ask':function() {
+    if (!guard('conteudos.gerir')) return;
+    const n = expiring().length; if (n < 2) return;
+    modal('<div class="modal-h"><h2>Manter todos os conteúdos</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p>Manter os <b>' + n + '</b> conteúdos que vão ser apagados em breve?</p><p class="muted">Ficam na biblioteca por mais ' + state.clean.used + ' dias.</p></div><div class="modal-f"><button class="btn" data-a="close">Cancelar</button><button class="btn primary" data-a="keep-all-ok">Manter todos</button></div>');
+  },
+  'keep-all-ok':function() {
+    closeModal(); actions['keep-all']();
   },
   'keep-all':function() {
     if (!guard('conteudos.gerir')) return;
