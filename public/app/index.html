@@ -7184,7 +7184,7 @@ function shotScreens(d, sh) {
   const seen = new Map();
   d.recs.forEach(function(r) {
     if (sh.cid && r.c.id !== sh.cid) return;
-    Object.keys(r.per).forEach(function(t) {if (r.per[t].some(function(x) {return x.f === sh.fid && x.plays > 0;})) seen.set(r.s.id, r.s.venue + ' · ' + r.s.spot);});
+    Object.keys(r.per).forEach(function(t) {if (r.per[t].some(function(x) {return x.f === sh.fid && x.plays > 0;})) seen.set(r.s.id, r.s.venue + ' (' + r.s.id + ')');});
   });
   const l = Array.from(seen.values()).sort();
   return l.length ? l.join(', ') : repLabel(d);
@@ -7516,7 +7516,7 @@ function buildPdf(d, o) {
   if (!JS) throw new Error('sem-jspdf');
   const doc = new JS({unit:'pt', format:'a4', orientation:'landscape'});
   const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight(), M = 40;
-  const ink = [21, 26, 34], mut = [92, 102, 117], acc = [255, 230, 81], peak = [244, 184, 0], bar = [236, 226, 172];
+  const ink = [21, 26, 34], mut = [62, 70, 84], acc = [255, 230, 81], peak = [244, 184, 0], bar = [236, 226, 172];
   const LH = 92;
   let y = M + LH + 28;
   const title = function(t) {
@@ -7556,6 +7556,7 @@ function buildPdf(d, o) {
   const recs = d.recs;
   const totImpr = recs.reduce((a, r)=>a + r.impr, 0), totPlays = recs.reduce((a, r)=>a + r.plays, 0);
   const nScr = new Set(recs.map(r=>r.s.id)).size;
+  const multiC = new Set(recs.map(r=>r.c.id)).size > 1;
   if (!recs.length) {
     doc.setTextColor(ink[0], ink[1], ink[2]); doc.text('Sem reproduções neste período para a seleção.', M, y + 10);
   }
@@ -7563,16 +7564,19 @@ function buildPdf(d, o) {
     doc.autoTable({startY:y, margin:{left:M, right:M, bottom:34}, theme:'grid',
       head:[['Visualizações estimadas', 'Passagens', 'Ecrãs com reprodução', 'Média por ecrã']],
       body:[[pdfTxt(fmt.format(totImpr)), pdfTxt(fmt.format(totPlays)), nScr + ' de ' + d.scope.length, pdfTxt(fmt.format(Math.round(totImpr / nScr)))]],
-      styles:{font:MF(doc, 'Regular'), fontStyle:'normal', fontSize:11, halign:'center', cellPadding:8}, bodyStyles:{font:MF(doc, 'Thin'), fontSize:20, textColor:ink}, alternateRowStyles:{fillColor:[255, 251, 232]}, headStyles:{font:MF(doc, 'SemiBold'), fontStyle:'normal', fillColor:acc, textColor:ink, fontSize:9}});
-    y = doc.lastAutoTable.finalY + 22;
+      styles:{font:MF(doc, 'Regular'), fontStyle:'normal', fontSize:11, halign:'center', cellPadding:8}, bodyStyles:{font:MF(doc, 'Regular'), fontSize:20, textColor:ink}, alternateRowStyles:{fillColor:[255, 251, 232]}, headStyles:{font:MF(doc, 'SemiBold'), fontStyle:'normal', fillColor:acc, textColor:ink, fontSize:9}});
+    y = doc.lastAutoTable.finalY + 12;
+    montUse(doc, 'Light'); doc.setFontSize(9); doc.setTextColor(mut[0], mut[1], mut[2]);
+    doc.text('Visualizações = pessoas que viram o ecrã (estimativa). Passagens = vezes que o vídeo passou no ecrã.', M, y); y += 22;
   }
   if (recs.length && o.chart) {
     if (y > PH - 190) {doc.addPage(); y = M;}
-    title('Visualizações por hora do dia (média diária)'); y += 10;
+    title('Visualizações por hora do dia (média diária)');
+    montUse(doc, 'Light'); doc.setFontSize(9); doc.setTextColor(mut[0], mut[1], mut[2]); doc.text('Visualizações estimadas por hora, em média num dia do período.', M + 12, y + 10); y += 28;
     const hourly = hourlyOf(d), mx = Math.max.apply(null, hourly), peaks = hourly.map((v, h)=>[v, h]).sort((a, b)=>b[0] - a[0]).slice(0, 3).map(p=>p[1]);
-    const x0 = M + 34, cw = PW - 2 * M - 34, ch = 100, bw = cw / 24, yb = y + ch;
+    const x0 = M + 34, cw = PW - 2 * M - 34, ch = 150, bw = cw / 24, yb = y + ch;
     montUse(doc, 'Light'); doc.setFontSize(7); doc.setTextColor(mut[0], mut[1], mut[2]);
-    doc.text(pdfTxt(compact.format(mx)), x0 - 6, y + 6, {align:'right'}); doc.text('0', x0 - 6, yb, {align:'right'});
+    doc.text(pdfTxt(fmt.format(Math.round(mx))), x0 - 6, y + 6, {align:'right'}); doc.text(pdfTxt(fmt.format(Math.round(mx / 2))), x0 - 6, y + ch / 2 + 2, {align:'right'}); doc.setDrawColor(232, 235, 240); doc.line(x0, y + ch / 2, x0 + cw, y + ch / 2); doc.text('0', x0 - 6, yb, {align:'right'});
     doc.setDrawColor(210, 214, 221); doc.line(x0, yb, x0 + cw, yb);
     hourly.forEach(function(v, h) {
       const bh = mx > 0 ? v / mx * ch : 0;
@@ -7582,8 +7586,9 @@ function buildPdf(d, o) {
     });
     y = yb + 30;
   }
+  const rightHead = function(h) {const cs = h.table.settings.columnStyles || {}; if (h.section === 'head' && cs[h.column.index] && cs[h.column.index].halign === 'right')h.cell.styles.halign = 'right';};
   const tbl = function(head, body, extra) {
-    doc.autoTable(Object.assign({startY:y, margin:{left:M, right:M, bottom:34}, head:head, body:body, styles:{font:MF(doc, 'Regular'), fontStyle:'normal', fontSize:9, cellPadding:5}, alternateRowStyles:{fillColor:[255, 251, 232]}, headStyles:{font:MF(doc, 'SemiBold'), fontStyle:'normal', fillColor:acc, textColor:ink}}, extra || {}));
+    doc.autoTable(Object.assign({startY:y, margin:{left:M, right:M, bottom:34}, head:head, body:body, styles:{font:MF(doc, 'Regular'), fontStyle:'normal', fontSize:9, cellPadding:5}, alternateRowStyles:{fillColor:[255, 251, 232]}, headStyles:{font:MF(doc, 'SemiBold'), fontStyle:'normal', fillColor:acc, textColor:ink}, didParseCell:rightHead}, extra || {}));
     y = doc.lastAutoTable.finalY + 22;
   };
   const shotBox = function(sh, cw) {return Math.min(150, cw * sh.h / sh.w);};
@@ -7600,7 +7605,7 @@ function buildPdf(d, o) {
     montUse(doc, 'Light'); doc.setFontSize(9); doc.setTextColor(mut[0], mut[1], mut[2]);
     const ln2 = [sh.type + (sh.res && sh.res !== '3 formatos' ? ' · ' + sh.res : '') + (sh.dur ? ' · ' + sh.dur : '')];
     if (sh.type === 'Vídeo')ln2.push(sh.last ? 'Última imagem do vídeo (dura ' + sh.last + ' s; pediu o segundo ' + sh.sec + ')' : 'Imagem ao segundo ' + sh.sec);
-    if (sh.camp)ln2.push('Campanha: ' + sh.camp);
+    if (sh.camp && multiC)ln2.push('Campanha: ' + sh.camp);   // com uma só campanha, repetia o mesmo nome em todas as imagens
     ln2.push('Emitido em: ' + shotScreens(d, sh));
     if (sh.sample)ln2.push('Não foi possível obter a imagem deste conteúdo; esta é uma imagem ilustrativa.');
     ln2.forEach(function(t) {doc.splitTextToSize(pdfTxt(t), cw).forEach(function(l) {if (draw)doc.text(l, x, ty); ty += 12;});});
@@ -7614,6 +7619,10 @@ function buildPdf(d, o) {
       pair.forEach(function(sh, k) {shotCell(sh, M + k * (cw + gap), y, cw, true, box);});
       y += hh + 14;
     }
+  };
+  const fitFirst = function(list) {                                              // o título das imagens nunca fica sozinho no fim da página
+    const cw = (PW - 2 * M - 20) / 2, pr = list.slice(0, 2), box = Math.max.apply(null, pr.map(sh=>shotBox(sh, cw))), hh = Math.max.apply(null, pr.map(sh=>shotCell(sh, M, 0, cw, false, box)));
+    if (y + 40 + hh > PH - 50) {doc.addPage(); y = M;}
   };
   const shots = (o.shots || []).slice(), used = new Set();
   if (recs.length && o.sum) {
@@ -7631,11 +7640,11 @@ function buildPdf(d, o) {
       doc.splitTextToSize(pdfTxt((b.c.client ? b.c.client + ' · ' : '') + pdfTxt(modTxt(b.c.ppm)) + ' · ' + b.recs.length + (b.recs.length === 1 ? ' ecrã' : ' ecrãs') + ' · ' + fmt.format(b.plays) + ' passagens · ' + fmt.format(b.impr) + ' visualizações estimadas'), PW - 2 * M).forEach(function(ln) {doc.text(ln, M, y); y += 13;});
       y += 6;
       const ag = aggByFile(b.recs);
-      tbl([['Conteúdo', 'Tipo', 'Passagens', 'Visualizações']], ag.keys.map(function(k) {const f = k === '—' ? null : fileById(k); return [ag.name(k), f ? f.type : '—', pdfTxt(fmt.format(ag.bf[k].plays)), pdfTxt(fmt.format(ag.bf[k].impr))];}), {columnStyles:{2:{halign:'right'}, 3:{halign:'right'}}});
-      tbl([['Ecrã', 'Local', 'Cidade', 'Estado', 'Passagens', 'Visualizações']], b.recs.slice().sort((p, q)=>q.impr - p.impr).map(r=>[r.s.id + ' · ' + r.s.spot, r.s.venue, r.s.city, ({online:'Online', atencao:'Atenção', offline:'Offline', fora:'Desligado · sem sinal', novo:'Por emparelhar'})[r.s.status], pdfTxt(fmt.format(r.plays)), pdfTxt(fmt.format(r.impr))]), {columnStyles:{4:{halign:'right'}, 5:{halign:'right'}}});
+      tbl([['Conteúdo', 'Tipo', 'Passagens', 'Visualizações']], ag.keys.map(function(k) {const f = k === '—' ? null : fileById(k); return [ag.name(k), f ? f.type : '—', pdfTxt(fmt.format(ag.bf[k].plays)), pdfTxt(fmt.format(ag.bf[k].impr))];}), {columnStyles:{2:{halign:'right', cellWidth:72}, 3:{halign:'right', cellWidth:84}}});
+      tbl([['Ecrã', 'Local', 'Cidade', 'Estado', 'Passagens', 'Visualizações']], b.recs.slice().sort((p, q)=>q.impr - p.impr).map(r=>[r.s.id + ' · ' + r.s.spot, r.s.venue, r.s.city, ({online:'Online', atencao:'Atenção', offline:'Offline', fora:'Desligado · sem sinal', novo:'Por emparelhar'})[r.s.status], pdfTxt(fmt.format(r.plays)), pdfTxt(fmt.format(r.impr))]), {columnStyles:{4:{halign:'right', cellWidth:72}, 5:{halign:'right', cellWidth:84}}});
       const mine = shots.filter(sh=>sh.camp === b.c.name);
       if (mine.length) {
-        if (y > PH - 150) {doc.addPage(); y = M;}
+        fitFirst(mine);
         title(mine.length > 1 ? 'Imagens dos conteúdos' : 'Imagem do conteúdo'); y += 6;
         mine.forEach(function(sh) {used.add(sh);}); drawShots(mine);
       }
@@ -7643,19 +7652,22 @@ function buildPdf(d, o) {
   }
   const rest = shots.filter(sh=>!used.has(sh));
   if (rest.length) {
-    if (y > PH - 150) {doc.addPage(); y = M;}
+    fitFirst(rest);
     title(rest.length > 1 ? 'Imagens dos conteúdos' : 'Imagem do conteúdo'); y += 6;
     drawShots(rest);
   }
   if (recs.length && o.log) {
-    const log = airLog(recs), cut = log.slice(0, PDF_MAX);
+    const oneC = new Set(recs.map(r=>r.c.id)).size < 2, drop = function(row) {return oneC ? row.filter(function(v, k) {return k !== 3;}) : row;};   // com uma só campanha, a coluna repetia o mesmo nome em todas as linhas
+    const all = airLog(recs), big = all.filter(r=>r.plays >= 3), small = all.length > 20 ? all.length - big.length : 0;
+    const log = small ? big : all, cut = log.slice(0, PDF_MAX);
     if (y > PH - 140) {doc.addPage(); y = M;}
     title('Registo de emissão (' + pdfTxt(fmt.format(log.length)) + ' registos' + (log.length > cut.length ? ', mostrados os ' + pdfTxt(fmt.format(cut.length)) + ' mais recentes' : '') + ')'); y += 6;
+    if (small) {montUse(doc, 'Light'); doc.setFontSize(8); doc.setTextColor(mut[0], mut[1], mut[2]); doc.text(pdfTxt(fmt.format(small)) + (small === 1 ? ' registo com 1 ou 2 passagens (' : ' registos com 1 ou 2 passagens (') + pdfTxt(fmt.format(all.reduce((a, r)=>a + (r.plays < 3 ? r.plays : 0), 0))) + ' no total) ' + (small === 1 ? 'não aparece aqui, mas conta' : 'não aparecem aqui, mas contam') + ' nos totais.', M, y + 4); y += 16;}
     doc.autoTable({startY:y, margin:{left:M, right:M, bottom:34},
-      head:[['Data', 'Local', 'Ecrã', 'Campanha', 'Vídeo', 'Entrou', 'Saiu', 'Passagens']],
-      body:cut.map(r=>[dFull.format(r.d), r.s.venue, r.s.spot + ' (' + r.s.id + ')', r.c.name, r.f ? fname(r.f) : '—', fmtHM(r.a), r.live ? 'Em curso' : (fmtHM(r.out) + (r.lost ? ' (sem sinal)' : '')), pdfTxt(fmt.format(r.plays))]),
-      styles:{font:MF(doc, 'Regular'), fontStyle:'normal', fontSize:8, cellPadding:4}, alternateRowStyles:{fillColor:[255, 251, 232]}, headStyles:{font:MF(doc, 'SemiBold'), fontStyle:'normal', fillColor:acc, textColor:ink}, rowPageBreak:'avoid',
-      columnStyles:{5:{halign:'right'}, 6:{halign:'right'}, 7:{halign:'right'}}});
+      head:[drop(['Data', 'Local', 'Ecrã', 'Campanha', 'Vídeo', 'Entrou', 'Saiu', 'Passagens'])],
+      body:cut.map(r=>drop([dFull.format(r.d), r.s.venue, r.s.id + ' · ' + r.s.spot, r.c.name, r.f ? fname(r.f) : '—', fmtHM(r.a), r.live ? 'Em curso' : (fmtHM(r.out) + (r.lost ? ' (sem sinal)' : '')), pdfTxt(fmt.format(r.plays))])),
+      styles:{font:MF(doc, 'Regular'), fontStyle:'normal', fontSize:8, cellPadding:4}, alternateRowStyles:{fillColor:[255, 251, 232]}, headStyles:{font:MF(doc, 'SemiBold'), fontStyle:'normal', fillColor:acc, textColor:ink}, rowPageBreak:'avoid', didParseCell:rightHead,
+      columnStyles:oneC ? {4:{halign:'right'}, 5:{halign:'right'}, 6:{halign:'right', cellWidth:62}} : {5:{halign:'right'}, 6:{halign:'right'}, 7:{halign:'right', cellWidth:62}}});
   }
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {

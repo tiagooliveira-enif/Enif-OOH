@@ -1145,7 +1145,8 @@ const dPt = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
 const dayDiff = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 864e5);
 
 async function finalReportPdf(c) {
-  const scrs = docs('screens').filter(s => c.venues.indexOf(s.venue) > -1);
+  const stMap = {}; screenViews().screens.forEach(v => { stMap[v.id] = v.status; });          // estado de cada ecrã, como na plataforma
+  const scrs = docs('screens').filter(s => c.venues.indexOf(s.venue) > -1).map(s => Object.assign({}, s, { status: stMap[s.id] }));
   const rows = scrs.length ? q(`SELECT screen s, camp c, file f, day d, hour h, SUM(n) n, SUM(bad) bad, ROUND(SUM(sec)) sec FROM plays_agg WHERE day>=? AND day<=? AND screen IN (${scrs.map(() => '?').join(',')}) GROUP BY screen,camp,file,day,hour`, c.start, c.end, ...scrs.map(s => s.id)) : [];
   const files = {}, tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'enif-pdf-'));
   try {
@@ -1155,7 +1156,7 @@ async function finalReportPdf(c) {
       const out = path.join(tmp, id + '.jpg'); let jpg = null;
       let st = false;
       try { st = await M.jpegStill(path.join(MEDIA, path.basename(id)), f.type, out, 5); if (st) jpg = fs.readFileSync(out); } catch (e) { /* sem ação */ }
-      files[id] = { name: f.name, type: f.type, jpg, last: st === 'last' };
+      files[id] = { name: f.name, type: f.type, res: f.res, dur: f.dur, secs: f.secs, jpg, last: st === 'last' };
     }
     return REPORT.buildReport(c, rows, scrs, files, Date.now());
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

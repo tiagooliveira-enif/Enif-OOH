@@ -32,6 +32,14 @@ const log = txt.slice(txt.indexOf('Registo de emissão'));
 assert.equal((log.match(/Video_A\.mp4/g) || []).length, 2, 'vídeo A em 2 linhas do registo');
 assert.equal((log.match(/Cartaz_B\.jpg/g) || []).length, 2, 'vídeo B em 2 linhas do registo');
 assert.ok(/09:00\s+12:00/.test(log), 'horas seguidas juntas (09:00 a 12:00)');
+// mesmo desenho do PDF manual (identidade): Montserrat embebida, linha Cliente, 4 indicadores, sem a campanha repetida no registo
+{
+  const raw = buf.toString('latin1');
+  ['Montserrat-Regular', 'Montserrat-SemiBold', 'Montserrat-Bold', 'Montserrat-Light', 'Montserrat-Medium', 'Montserrat-Italic'].forEach(n => assert.ok(raw.includes(n), 'letra embebida: ' + n));
+  ['Cliente: Cliente', 'Gerado automaticamente em', 'Ecrãs com reprodução', 'Média por ecrã', 'Estado'].forEach(has);
+  assert.ok(!log.includes('Campanha Teste'), 'o registo não repete o nome da campanha');
+  assert.ok(!/Campanha\s+Vídeo/.test(log), 'o registo não tem a coluna Campanha');
+}
 // "Emitido em": cada conteúdo mostra só os ecrãs onde ele passou
 {
   const sc2 = ['ECR-001', 'ECR-002', 'ECR-003'].map((id, i) => ({ id, venue: ['Fama', 'Braga', 'Bessa'][i], spot: '', city: 'X', res: '1920×1080', on: 0, off: 24, limit: 14, order: [], loc: { env: 'centro-comercial', pop: null } }));
@@ -50,8 +58,8 @@ assert.ok(/09:00\s+12:00/.test(log), 'horas seguidas juntas (09:00 a 12:00)');
 {
   const jpg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
   const go = last => { const b = R.buildReport(camp, rows, screens, { FA: { name: 'Video_A.mp4', type: 'Vídeo', jpg, last }, FB: { name: 'Cartaz_B.jpg', type: 'Imagem', jpg: null } }, Date.parse('2026-10-05T10:00:00Z')); const f3 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rep-')), 'r.pdf'); fs.writeFileSync(f3, b); return execFileSync('pdftotext', ['-layout', f3, '-'], { encoding: 'utf8' }); };
-  assert.ok(go(false).includes('imagem ao segundo 5'), 'vídeo: imagem ao segundo 5');
-  assert.ok(go(true).includes('última imagem do vídeo'), 'vídeo curto: última imagem');
+  assert.ok(go(false).includes('Imagem ao segundo 5'), 'vídeo: imagem ao segundo 5');
+  assert.ok(go(true).includes('Última imagem do vídeo'), 'vídeo curto: última imagem');
 }
 // campanha sem passagens
 const vazio = R.buildReport(camp, [], screens, {}, Date.now());
