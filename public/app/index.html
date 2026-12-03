@@ -6550,9 +6550,9 @@ function binHtml() {
   const cG = can('conteudos.gerir'), L = binList();
   const tiles = L.map(function(x) {
     const n = dayDiff(addDays(parseISO(x.del), state.clean.bin), today);
-    return '<article class="card tile"><div class="thumb" style="--tc:var(--c6)">' + ic(x.type === 'Vídeo' ? 'play' : (x.type === 'Imagem' ? 'image' : 'code')) + '<span class="tag">' + esc((x.name.split('.').pop() || '').toUpperCase()) + '</span></div><div class="tile-b"><strong class="ell" title="' + esc(x.name) + '">' + esc(x.name) + '</strong><span class="muted" style="font-size:13px">' + x.type + ' · ' + x.res + (x.dur ? ' · ' + x.dur : '') + ' · ' + x.size + '</span><div class="pills"><span class="pill bad">Apagado definitivamente ' + daysTxt(n) + '</span></div>' + (cG ? '<button class="btn sm" data-a="restore" data-id="' + x.id + '">Restaurar</button>' : '') + '</div></article>';
+    return '<article class="card tile"><div class="thumb" style="--tc:var(--c6)">' + ic(x.type === 'Vídeo' ? 'play' : (x.type === 'Imagem' ? 'image' : 'code')) + '<span class="tag">' + esc((x.name.split('.').pop() || '').toUpperCase()) + '</span></div><div class="tile-b"><strong class="ell" title="' + esc(x.name) + '">' + esc(x.name) + '</strong><span class="muted" style="font-size:13px">' + x.type + ' · ' + x.res + (x.dur ? ' · ' + x.dur : '') + ' · ' + x.size + '</span><div class="pills"><span class="pill bad" style="white-space:normal">Apagado ' + daysTxt(n) + '</span></div>' + (cG ? '<button class="btn sm" data-a="restore" data-id="' + x.id + '">Restaurar</button>' : '') + '</div></article>';
   }).join('');
-  const all = cG && L.length ? '<button class="btn sm" data-a="bin-empty" style="color:var(--bad)">' + ic('trash') + 'Eliminar tudo</button>' : '';
+  const all = cG && L.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="bin-restore-all">Restaurar tudo</button><button class="btn sm" data-a="bin-empty" style="color:var(--bad)">' + ic('trash') + 'Eliminar tudo</button></div>' : '';
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:6px"><p class="hint" style="margin:0;flex:1 1 360px">Aqui ficam, durante ' + state.clean.bin + ' dias, os conteúdos apagados por falta de uso. Passado esse prazo são apagados definitivamente (os relatórios das campanhas já terminadas mantêm-se).</p>' + all + '</div>' + (tiles ? '<div class="gallery">' + tiles + '</div>' : '<div class="card"><div class="card-b empty">A reciclagem está vazia.</div></div>');
 }
 function viewContent() {
@@ -8404,6 +8404,11 @@ const actions = {
     if (!guard('conteudos.gerir')) return;
     const x = contents.find(c=>c.id === t.dataset.id); if (!x) return;
     api('POST', '/api/contents/delete', {id:x.id}).then(function() {closeModal(); toast('«' + x.name + '» foi para a Reciclagem.'); return poll(true);}).catch(function(e) {toast(e.message);});
+  },
+  'bin-restore-all':function() {
+    if (!guard('conteudos.gerir')) return;
+    const ids = binList().map(x=>x.id), n = ids.length; if (!n) return;
+    ids.reduce(function(p, id) {return p.then(function() {return api('POST', '/api/contents/restore', {id:id});});}, Promise.resolve()).then(function() {toast(n === 1 ? 'Conteúdo restaurado.' : n + ' conteúdos voltaram à biblioteca.'); return poll(true);}).catch(function(e) {toast(e.message); return poll(true);});
   },
   'bin-empty':function() {
     if (!guard('conteudos.gerir')) return;
