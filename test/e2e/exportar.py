@@ -49,7 +49,7 @@ try:
         pg.goto(B + '/app/'); pg.wait_for_selector('#lg-email'); pg.fill('#lg-email', 't@x.pt'); pg.fill('#lg-pass', 'segredo12')
         pg.click('form[data-form=login] button[type=submit]'); pg.wait_for_selector('[data-a=nav][data-v=relatorios]'); pg.click('[data-a=nav][data-v=relatorios]'); time.sleep(1.2)
         def run(label, pick, expect_plays, extra=None):
-            pg.click('[data-a=export]'); time.sleep(.4); pg.click('[data-a=exp-none]'); pick(); pg.evaluate('window.__pdf.length=0')
+            pg.click('[data-a=export]'); time.sleep(.4); pg.click('#modal-root summary:has(#exp-camp-cnt)'); pg.click('[data-a=exp-none]'); ok(label + ': resumo das campanhas «0 de 3»', pg.locator('#exp-camp-cnt').inner_text() == '0 de 3'); pick(); pg.evaluate('window.__pdf.length=0')
             pg.click('form[data-form=export] button[type=submit]'); time.sleep(2.2)
             r = pg.evaluate('window.__pdf[0]')
             if not r:
@@ -60,6 +60,9 @@ try:
             if extra: extra(r)
             return r
         tick = lambda sel: pg.locator(sel).evaluate('e=>e.click()')
+        pg.click('[data-a=export]'); time.sleep(.4)
+        ok('campanhas recolhidas por defeito, com o resumo «Todas (3)»', pg.locator('#exp-camp-cnt').inner_text() == 'Todas (3)' and not pg.locator('input[name=ec]').first.is_visible())
+        pg.click('[data-a=close]'); time.sleep(.3)
         run('tudo', lambda: pg.click('[data-a=exp-all]'), 9 + 15 + 6 + 2)
         def um(r):
             ok('cabeçalho com a campanha (rótulo e valor)', 'Campanha: ' in r['texts'] and 'Camp Um' in r['texts'])
@@ -88,7 +91,7 @@ try:
         run('só o ecrã sem passagens', lambda: (pg.click('[data-a=exp-all]'), pg.evaluate("document.querySelectorAll('#modal-root input[name=scr]').forEach(i=>{if(i.value==='ECR-001')i.click()})")), 0,
             lambda r: ok('diz que não há reproduções', 'Sem reproduções neste período para a seleção.' in r['texts']))
         # validações
-        pg.click('[data-a=export]'); time.sleep(.4); pg.click('[data-a=exp-none]'); pg.click('form[data-form=export] button[type=submit]'); time.sleep(.3)
+        pg.click('[data-a=export]'); time.sleep(.4); pg.click('#modal-root summary:has(#exp-camp-cnt)'); pg.click('[data-a=exp-none]'); pg.click('form[data-form=export] button[type=submit]'); time.sleep(.3)
         ok('sem campanha escolhida dá erro', 'pelo menos uma campanha' in pg.inner_text('#form-err'))
         pg.click('[data-a=exp-all]'); pg.select_option('#exp-per', 'custom'); pg.fill('#exp-from', ''); pg.click('form[data-form=export] button[type=submit]'); time.sleep(.3)
         ok('período personalizado sem datas dá erro', 'data inicial' in pg.inner_text('#form-err'))

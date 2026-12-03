@@ -7474,6 +7474,19 @@ function selFiles(sel, d) {
   });
   return out;
 }
+/* texto-resumo das campanhas escolhidas (a lista só abre se a pessoa a quiser mudar) */
+function expCampTxt(sel) {
+  if (!sel.camps || sel.camps.size === campaigns.length) return 'Todas (' + campaigns.length + ')';
+  if (sel.camps.size === 1) {const c = campById(sel.camps.keys().next().value); return c ? c.name : '1 campanha';}
+  return sel.camps.size + ' de ' + campaigns.length;
+}
+function expCampLive(f) {                                                         // o mesmo resumo, mas a partir das caixas marcadas
+  const g = Array.from(f.querySelectorAll('.exp-camp')), n = g.length;
+  const on = g.filter(function(x) {const h = x.querySelector('input[name=ec]'); return h && (h.checked || h.indeterminate);});
+  if (on.length === n) return 'Todas (' + n + ')';
+  if (on.length === 1) {const s = on[0].querySelector('.grow'); return s ? s.textContent : '1 campanha';}
+  return on.length + ' de ' + n;
+}
 function exportModal() {
   if (!can('relatorios.ver')) {toast('Não tem permissão para ver relatórios.'); return;}
   const sel = repSelFromState(), single = !!sel.camps && sel.camps.size === 1;
@@ -7495,8 +7508,9 @@ function exportModal() {
   const per = state.custom ? 'custom' : String(state.period), cu = state.custom || {from:addDays(today, -13), to:today};
   const pOpt = (v, t)=>'<option value="' + v + '"' + (per === v ? ' selected' : '') + '>' + t + '</option>';
   modal('<form data-form="export" novalidate><div class="modal-h"><h2>Exportar relatório em PDF</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
-    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="lab grow">Campanhas e conteúdos</span><button type="button" class="btn sm ghost" data-a="exp-all">Selecionar tudo</button><button type="button" class="btn sm ghost" data-a="exp-none">Limpar</button></div>'
-    + '<div style="margin-top:6px">' + camps + '</div>'
+    + '<span class="lab" style="display:block">Campanhas e conteúdos</span><details class="img-grp" style="margin-top:6px"><summary><span class="grow">Escolher campanhas</span><small class="muted" id="exp-camp-cnt">' + expCampTxt(sel) + '</small></summary>'
+    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span class="grow"></span><button type="button" class="btn sm ghost" data-a="exp-all">Selecionar tudo</button><button type="button" class="btn sm ghost" data-a="exp-none">Limpar</button></div>'
+    + '<div style="margin-top:6px">' + camps + '</div></details>'
     + '<span class="lab" style="display:block;margin-top:14px">Ecrãs</span><details class="img-grp" style="margin-top:6px"><summary><span class="grow">Escolher ecrãs</span><small class="muted" id="exp-scr-cnt">' + (nOn === screens.length ? 'Todos (' + screens.length + ')' : nOn + ' de ' + screens.length) + '</small></summary><div class="picker">' + scr + '</div></details>'
     + '<span class="lab" style="display:block;margin-top:14px">Período</span><div class="field-inline" style="margin-top:6px;flex-wrap:wrap"><select name="ep" id="exp-per" data-a-change="exp-per" aria-label="Período">' + pOpt('7', 'Últimos 7 dias') + pOpt('30', 'Últimos 30 dias') + ((per !== '7' && per !== '30' && per !== 'custom') ? pOpt(per, 'Últimos ' + per + ' dias') : '') + pOpt('custom', 'Personalizado') + '</select>'
     + '<span id="exp-dates" class="field-inline" style="display:' + (per === 'custom' ? 'flex' : 'none') + ';gap:8px;flex-wrap:wrap"><label for="exp-from">De</label><input id="exp-from" name="exp-from" type="date" max="' + iso(today) + '" value="' + (cu.from ? iso(cu.from) : '') + '"><label for="exp-to">Até</label><input id="exp-to" name="exp-to" type="date" max="' + iso(today) + '" value="' + (cu.to ? iso(cu.to) : '') + '"></span></div>'
@@ -8278,8 +8292,8 @@ const actions = {
     if (state.notifTab === 'out' || state.notifTab === 'pref')notifModal(state.notifTab);
   },
   'play-view':function(t) {playMode = t.dataset.m; render();},
-  'exp-all':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = true;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync);},
-  'exp-none':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = false; i.indeterminate = false;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync);},
+  'exp-all':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = true;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync); const fx = document.querySelector('#modal-root form[data-form=export]'), cc = $('#exp-camp-cnt'); if (fx && cc)cc.textContent = expCampLive(fx);},
+  'exp-none':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = false; i.indeterminate = false;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync); const fx = document.querySelector('#modal-root form[data-form=export]'), cc = $('#exp-camp-cnt'); if (fx && cc)cc.textContent = expCampLive(fx);},
   'lim-toggle':function(t) {const k = t.dataset.k; if (limOpen.has(k))limOpen.delete(k); else limOpen.add(k); limitRows();},
   'camp-pause':function(t) {
     if (!guard('campanhas.gerir')) return;
@@ -8968,6 +8982,7 @@ function limitRows() {
   });
 }
 document.addEventListener('change', function(e) {
+  const fx = e.target.closest && e.target.closest('form[data-form=export]'), cc = $('#exp-camp-cnt'); if (fx && cc) cc.textContent = expCampLive(fx);
   const f = e.target.closest && e.target.closest('form[data-form=export]'), c = $('#exp-scr-cnt'); if (!f || !c) return;
   const a = f.querySelectorAll('input[name=scr]').length, k = f.querySelectorAll('input[name=scr]:checked').length;
   c.textContent = k === a ? 'Todos (' + a + ')' : k + ' de ' + a;
