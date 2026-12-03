@@ -6013,12 +6013,13 @@ function campRows() {
   const idx = new Map(campaigns.map((c, i)=>[c, i])), dir = state.ccal === 'old' ? 1 : -1;   // ordem de criação: por defeito a mais recente em cima
   const rows = campaigns.filter(c=>campMatch(c, q)).sort((a, b)=>(statusOf(a) === 'Terminada') - (statusOf(b) === 'Terminada') || dir * (idx.get(a) - idx.get(b))).map(function(c) {
     const st = statusOf(c), inConf = G.some(g=>g.i.ids.indexOf(c.id) > -1);
+    const off = !days.some(d=>d >= c.start && d <= c.end), dm = function(x) {const t = iso(x); return t.slice(8) + '/' + t.slice(5, 7) + '/' + t.slice(2, 4);};
     const cells = days.map(function(d, i) {
       const on = d >= c.start && d <= c.end;
       const first = on && (dayDiff(d, c.start) === 0 || i === 0), last = on && (dayDiff(d, c.end) === 0 || i === 6);
       return '<span class="cell' + (dayDiff(d, today) === 0 ? ' todaycol' : '') + (st === 'Terminada' ? ' ended' : '') + '">' + (on ? '<i class="' + (first ? 'first ' : '') + (last ? 'last' : '') + '" style="--bc:var(--c' + c.color + ')"></i>' : '') + '</span>';
     }).join('');
-    return '<button class="crow" data-a="edit-camp" data-id="' + c.id + '"><span class="clabel"><strong><span class="ell">' + esc(c.name) + '</span>' + (inConf ? '<span class="pill warn">Conflito</span>' : '') + (liveItems(c).length > 1 ? '<span class="pill">Alternam</span>' : '') + (c.share ? '<span class="pill">Posição partilhada</span>' : '') + (st !== 'Ativa' ? '<span class="pill">' + st + '</span>' : '') + '</strong><small>' + (c.sector ? esc(c.sector) + ' · ' : '') + hrsC(c) + ' · ' + modTxt(c.ppm) + ' · ' + playScreens(c).length + (playScreens(c).length === 1 ? ' ecrã' : ' ecrãs') + ' · ' + (c.items.length ? liveItems(c).length + (liveItems(c).length === 1 ? ' vídeo' : ' vídeos') : 'sem conteúdo') + ' · ' + c.priority + '</small></span>' + cells + '</button>';
+    return '<button class="crow" data-a="edit-camp" data-id="' + c.id + '"><span class="clabel"><strong><span class="ell">' + esc(c.name) + '</span>' + (inConf ? '<span class="pill warn">Conflito</span>' : '') + (liveItems(c).length > 1 ? '<span class="pill">Alternam</span>' : '') + (c.share ? '<span class="pill">Posição partilhada</span>' : '') + (st !== 'Ativa' ? '<span class="pill">' + st + '</span>' : '') + '</strong><small>' + (off ? '<b>Fora desta semana:</b> ' + dm(c.start) + ' – ' + dm(c.end) + ' · ' : '') + (c.sector ? esc(c.sector) + ' · ' : '') + hrsC(c) + ' · ' + modTxt(c.ppm) + ' · ' + playScreens(c).length + (playScreens(c).length === 1 ? ' ecrã' : ' ecrãs') + ' · ' + (c.items.length ? liveItems(c).length + (liveItems(c).length === 1 ? ' vídeo' : ' vídeos') : 'sem conteúdo') + ' · ' + c.priority + '</small></span>' + cells + '</button>';
   }).join('');
   return rows || '<div class="empty" style="grid-column:1/-1">Nenhuma campanha corresponde à pesquisa ou ao ecrã escolhido.</div>';
 }
