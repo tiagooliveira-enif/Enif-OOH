@@ -4561,7 +4561,7 @@ const mailWhen = t=>new Intl.DateTimeFormat('pt-PT', {timeZone:'Europe/Lisbon', 
 const mailUtc = t=>new Date(t).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 const mailStatus = e=>e.events[e.events.length - 1].st;
 const mailSlug = n=>String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-function mailPill(st) {return '<span class="pill' + (st === 'Enviado' ? ' ok dot' : (st === 'Falhou' ? ' bad' : '')) + '"' + (st === 'Enviado' ? ' title="O servidor de e-mail aceitou a mensagem. Não garante que o destinatário a recebeu."' : '') + '>' + (st === 'Enviado' ? 'Aceite pelo servidor' : st) + '</span>';}
+function mailPill(st) {return '<span class="pill' + (st === 'Enviado' ? ' ok dot' : (st === 'Falhou' ? ' bad' : '')) + '"' + (st === 'Enviado' ? ' title="O servidor de e-mail aceitou a mensagem. Não garante que o destinatário a recebeu."' : '') + '>' + st + '</span>';}
 
 const state = {ctab:'cal', cspan:'mes', cmonth:0, mexp:null, av:{d:iso(today), v:'all', f:iso(today), t:iso(addDays(today, 14)), h0:10, h1:14}, cq:'', cscr:'all', mailF:{camp:'all', st:'all', from:'', to:''}, csort:'recent', ccal:'new', cmode:'cards', view:'painel', week:0, filter:'todos', q:'', limit:10, cfilter:'todos', period:7, folder:'all', repFile:'all', custom:null, repCamp:'all', repScreens:null, logLimit:10, user:null, loginDrawn:false, dismissed:{}, finalSeen:{}, finalDone:{}, fitSeen:{}, fewMin:3, calOpen:{}, cal:null, setup:false, loginMsg:'', rows:{}, up:null, clean:{used:180, never:60, bin:30}, cview:'lib', idleMin:0};
 
@@ -7321,7 +7321,7 @@ function mailSection() {
   });
   const logCamps = []; emailLog.forEach(function(e) {if (!logCamps.some(c=>c.id === e.camp))logCamps.push({id:e.camp, name:e.campName});});
   const filt = total ? '<div class="ai-box" style="margin:10px 0 0;flex-wrap:wrap;gap:8px"><span class="muted">Campanha</span><button class="btn" id="mail-f-camp" data-a="pick-mailc" aria-haspopup="dialog">' + ic('calendar') + '<span class="ell" style="max-width:180px">' + esc(F.camp === 'all' ? 'Todas' : ((logCamps.find(c=>c.id === F.camp) || {}).name || 'Todas')) + '</span></button>'
-    + '<label class="muted" for="mail-f-st">Estado</label><select id="mail-f-st" style="width:auto;border-radius:999px"><option value="all">Todos</option>' + ['Agendado', 'Enviado', 'Falhou'].map(x=>'<option' + (F.st === x ? ' selected' : '') + ' value="' + x + '">' + (x === 'Enviado' ? 'Aceite pelo servidor' : x) + '</option>').join('') + '</select>'
+    + '<label class="muted" for="mail-f-st">Estado</label><select id="mail-f-st" style="width:auto;border-radius:999px"><option value="all">Todos</option>' + ['Agendado', 'Enviado', 'Falhou'].map(x=>'<option' + (F.st === x ? ' selected' : '') + ' value="' + x + '">' + x + '</option>').join('') + '</select>'
     + '<label class="muted" for="mail-f-from">De</label><input id="mail-f-from" type="date" value="' + F.from + '" style="width:auto;border-radius:999px"><label class="muted" for="mail-f-to">Até</label><input id="mail-f-to" type="date" value="' + F.to + '" style="width:auto;border-radius:999px">'
     + ((F.camp !== 'all' || F.st !== 'all' || F.from || F.to) ? '<button class="btn sm ghost" data-a="mail-f-clear">Limpar filtros</button>' : '') + '</div>' : '';
   const rows = list.map(function(e) {
