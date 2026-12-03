@@ -642,6 +642,12 @@ function contentExpiry(f, camps, today, cfg) {                 // data de caduci
   if (f.keep) { const k = addDayIso(f.keep, cfg.used); if (k > e) e = k; }
   return e;
 }
+/* apaga de vez um conteúdo da reciclagem: o ficheiro sai do disco e fica só o registo (nome, tipo…) para os relatórios das campanhas já terminadas */
+function eraseFromBin(f) {
+  try { fs.unlinkSync(path.join(MEDIA, path.basename(f.id))); } catch (e) { /* sem ação */ }
+  run('DELETE FROM files WHERE id=?', f.id);
+  putDoc('bin', f.id, { id: f.id, name: f.name, type: f.type, res: f.res, dur: f.dur, size: f.size, del: f.del, gone: true });
+}
 function cleanSweep(today) {
   today = today || S.lisbonNow(TZ).date;
   const cfg = cleanCfg(), camps = docs('campaigns'); let moved = 0, erased = 0;
@@ -655,10 +661,7 @@ function cleanSweep(today) {
   });
   docs('bin').forEach(f => {
     if (f.gone || addDayIso(f.del, cfg.bin) > today) return;
-    try { fs.unlinkSync(path.join(MEDIA, path.basename(f.id))); } catch (e) { /* sem ação */ }
-    run('DELETE FROM files WHERE id=?', f.id);
-    putDoc('bin', f.id, { id: f.id, name: f.name, type: f.type, res: f.res, dur: f.dur, size: f.size, del: f.del, gone: true });
-    audit('sistema', 'Conteúdo apagado definitivamente', f.name); erased++;
+    eraseFromBin(f); audit('sistema', 'Conteúdo apagado definitivamente', f.name); erased++;
   });
   return { moved, erased };
 }
@@ -1335,6 +1338,13 @@ const router = async (req, res) => {
       f.keep = today; putDoc('contents', id, f); n++; audit(user, 'Manteve o conteúdo na biblioteca', f.name, ipOf(req));
     });
     return send(res, 200, { ok: true, n });
+  }
+  if (p === '/api/contents/bin-empty' && m === 'POST') {                 // «Eliminar tudo» na reciclagem (não se pode desfazer)
+    const user = needUser(req, u); need(user, 'conteudos.gerir');
+    const list = docs('bin').filter(f => !f.gone);
+    list.forEach(eraseFromBin);
+    audit(user, 'Eliminou a reciclagem toda', list.length + (list.length === 1 ? ' conteúdo' : ' conteúdos'), ipOf(req));
+    return send(res, 200, { ok: true, n: list.length });
   }
   if (p === '/api/contents/restore' && m === 'POST') {
     const user = needUser(req, u); need(user, 'conteudos.gerir'); const b = await readJson(req), f = getDoc('bin', String(b.id || ''));

@@ -6473,7 +6473,7 @@ const MANUAL = {
   {h:'Limpeza automática', steps:[
    ['Quando um conteúdo é apagado', 'Um conteúdo que não está em nenhuma campanha ativa, agendada ou em pausa (nem é spot da Enif) vai para a reciclagem passado o prazo definido: por defeito 180 dias depois de a última campanha acabar, ou 60 dias depois de carregado se nunca foi usado. O administrador muda os dias nos dois campos, no fundo da página Conteúdos (no mínimo 7 dias). Na reciclagem fica 30 dias e ainda pode ser restaurado.'],
    ['Aviso e «Manter»', 'Nos 30 dias antes de ser apagado (ou desde logo, se o prazo for mais curto) aparece um aviso no Painel e a etiqueta «Sem uso» no ficheiro. «Manter» dá mais tantos dias como o prazo depois da última campanha.', 'conteudos.gerir'],
-   ['Reciclagem', 'Apagado o prazo, o ficheiro vai para a «Reciclagem» durante 30 dias, onde «Restaurar» o devolve à biblioteca. Depois é apagado de vez; os relatórios das campanhas terminadas mantêm-se.', 'conteudos.gerir'],
+   ['Reciclagem', 'Apagado o prazo, o ficheiro vai para a «Reciclagem» durante 30 dias, onde «Restaurar» o devolve à biblioteca. Depois é apagado de vez; os relatórios das campanhas terminadas mantêm-se. O botão «Eliminar tudo» (no topo da Reciclagem) apaga de vez tudo o que lá está, depois de pedir confirmação; não se pode desfazer.', 'conteudos.gerir'],
    ['Mudar os prazos', 'O administrador altera os dias na barra por cima da biblioteca.', 'admin']]}],
   tips:[['A associação de um conteúdo a uma campanha faz-se na própria campanha, onde define as datas.'], ['Prefira vídeo MP4 (H.264) e confira o espaço do servidor no topo da página.']]},
  relatorios:{t:'Relatórios', intro:'Aqui vê quanto as campanhas passaram e quantas pessoas viram, e exporta o relatório para o cliente.', blocks:[
@@ -6552,7 +6552,8 @@ function binHtml() {
     const n = dayDiff(addDays(parseISO(x.del), state.clean.bin), today);
     return '<article class="card tile"><div class="thumb" style="--tc:var(--c6)">' + ic(x.type === 'Vídeo' ? 'play' : (x.type === 'Imagem' ? 'image' : 'code')) + '<span class="tag">' + esc((x.name.split('.').pop() || '').toUpperCase()) + '</span></div><div class="tile-b"><strong class="ell" title="' + esc(x.name) + '">' + esc(x.name) + '</strong><span class="muted" style="font-size:13px">' + x.type + ' · ' + x.res + (x.dur ? ' · ' + x.dur : '') + ' · ' + x.size + '</span><div class="pills"><span class="pill bad">Apagado definitivamente ' + daysTxt(n) + '</span></div>' + (cG ? '<button class="btn sm" data-a="restore" data-id="' + x.id + '">Restaurar</button>' : '') + '</div></article>';
   }).join('');
-  return '<p class="hint">Aqui ficam, durante ' + state.clean.bin + ' dias, os conteúdos apagados por falta de uso. Passado esse prazo são apagados definitivamente (os relatórios das campanhas já terminadas mantêm-se).</p>' + (tiles ? '<div class="gallery">' + tiles + '</div>' : '<div class="card"><div class="card-b empty">A reciclagem está vazia.</div></div>');
+  const all = cG && L.length ? '<button class="btn sm" data-a="bin-empty" style="color:var(--bad)">' + ic('trash') + 'Eliminar tudo</button>' : '';
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:6px"><p class="hint" style="margin:0;flex:1 1 360px">Aqui ficam, durante ' + state.clean.bin + ' dias, os conteúdos apagados por falta de uso. Passado esse prazo são apagados definitivamente (os relatórios das campanhas já terminadas mantêm-se).</p>' + all + '</div>' + (tiles ? '<div class="gallery">' + tiles + '</div>' : '<div class="card"><div class="card-b empty">A reciclagem está vazia.</div></div>');
 }
 function viewContent() {
   if (state.cview === 'bin') {head('Conteúdos', 'Reciclagem de conteúdos sem uso', ''); return backBar() + binHtml() + cleanCfg();}
@@ -8403,6 +8404,16 @@ const actions = {
     if (!guard('conteudos.gerir')) return;
     const x = contents.find(c=>c.id === t.dataset.id); if (!x) return;
     api('POST', '/api/contents/delete', {id:x.id}).then(function() {closeModal(); toast('«' + x.name + '» foi para a Reciclagem.'); return poll(true);}).catch(function(e) {toast(e.message);});
+  },
+  'bin-empty':function() {
+    if (!guard('conteudos.gerir')) return;
+    const n = binList().length; if (!n) return;
+    modal('<div class="modal-h"><h2>Eliminar tudo da reciclagem</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p>Eliminar de vez ' + (n === 1 ? 'o conteúdo' : 'os <b>' + n + '</b> conteúdos') + ' que estão na reciclagem?</p><p class="muted">Não se pode desfazer. Os relatórios das campanhas já terminadas mantêm-se.</p></div><div class="modal-f"><button class="btn" data-a="close">Cancelar</button><button class="btn primary" data-a="bin-empty-ok">Eliminar tudo</button></div>');
+  },
+  'bin-empty-ok':function() {
+    if (!guard('conteudos.gerir')) return;
+    const n = binList().length; if (!n) {closeModal(); return;}
+    api('POST', '/api/contents/bin-empty', {}).then(function(r) {closeModal(); toast(r.n === 1 ? 'Conteúdo eliminado de vez.' : r.n + ' conteúdos eliminados de vez.'); return poll(true);}).catch(function(e) {toast(e.message);});
   },
   restore:function(t) {
     if (!guard('conteudos.gerir')) return;
