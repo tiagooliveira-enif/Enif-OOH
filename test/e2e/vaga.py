@@ -64,6 +64,8 @@ try:
         pg.reload(); pg.wait_for_selector('[data-a=nav][data-v=campanhas]'); time.sleep(1.2)
         pg.click('[data-a=nav][data-v=alertas]') if pg.locator('[data-a=nav][data-v=alertas]').count() else None; time.sleep(.6)
         ok('a notificação aparece na app', 'Vagas aumentadas automaticamente' in pg.inner_text('body'))
+        pg.evaluate("(()=>{const b=document.createElement('button');b.setAttribute('data-a','open-screen');b.dataset.id='ECR-001';document.body.appendChild(b);b.click();b.remove();})()"); time.sleep(.8)
+        ok('na playlist do ecrã aparece «Limite aumentado automaticamente» (1 → 2)', 'Limite aumentado automaticamente' in pg.inner_text('#modal-root') and '(1 → 2)' in pg.inner_text('#modal-root'))
         ok('sem erros de script (depois do aumento)', not errs)
         br.close()
 finally:

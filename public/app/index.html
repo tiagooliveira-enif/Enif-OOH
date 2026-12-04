@@ -1897,6 +1897,9 @@ iframe.prev-media {
   color: var(--muted);
   font-size: 13px;
 }
+.auto-lim {
+  margin: 6px 0 10px;
+}
 .vaga-l {
   margin: 6px 0;
   padding-left: 18px;
@@ -5740,7 +5743,7 @@ function playlistHtml(s) {
   (extraAt[blocks.length] || []).forEach(function(c) {items += misRow(c);});
   const sameVenue = screens.filter(x=>x.venue === s.venue).length > 1;
   const proofBtn = edit && !proofOf(s) && s.status !== 'novo' ? '<div style="margin-top:8px"><button class="btn sm" data-a="proof-open" data-id="' + s.id + '">' + ic('eye') + 'Gravar comprovativo (máx. 2 min)</button></div>' : '';
-  return proofBar(s) + draftBar + '<div class="pl-head"><div><b>' + list.length + (list.length === 1 ? ' campanha' : ' campanhas') + '</b> <span class="muted">na playlist' + (blocks.length < list.length ? ' · ' + blocks.length + ' posições (há campanhas a partilhar a mesma posição)' : '') + '</span></div><div class="pl-limit"><span class="muted">Máximo em simultâneo</span>' + stepper + '</div></div>'
+  return proofBar(s) + draftBar + '<div class="pl-head"><div><b>' + list.length + (list.length === 1 ? ' campanha' : ' campanhas') + '</b> <span class="muted">na playlist' + (blocks.length < list.length ? ' · ' + blocks.length + ' posições (há campanhas a partilhar a mesma posição)' : '') + '</span></div><div class="pl-limit"><span class="muted">Máximo em simultâneo</span>' + stepper + '</div></div>' + (s.autoLim ? '<p class="hint auto-lim">Limite aumentado automaticamente a ' + dShort.format(parseISO(s.autoLim.day)) + ' (' + s.autoLim.from + ' → ' + s.autoLim.to + '), por «' + esc(s.autoLim.camp) + '».</p>' : '')
     + strip + warns + screenNotes(s)
     + (items || '<p class="muted">Nenhuma campanha associada a este local.</p>')
     + '<p class="hint" style="margin-top:8px">A playlist corre sempre em loop, pela ordem acima, sem interrupções. Se o minuto não estiver completo, recomeça logo do início. O horário de cada campanha só diz quando ela entra e sai do loop.</p>'

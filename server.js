@@ -211,6 +211,7 @@ function cleanScreen(o, id, old) {
     fit: FITS.indexOf(o.fit) > -1 ? o.fit : ((old && old.fit) || 'caber'),
     area: AREAS.indexOf(o.area) > -1 ? o.area : ((old && old.area) || 'inteiro'),
     bri: cleanBri(o.bri, old && old.bri),
+    autoLim: old && old.autoLim && typeof old.autoLim === 'object' ? old.autoLim : undefined,                // só o servidor escreve: o limite foi aumentado automaticamente (apaga-se se alguém mudar o limite)
     fewAck: old && old.fewAck && typeof old.fewAck === 'object' && !Array.isArray(old.fewAck) ? old.fewAck : undefined,                       // só o servidor escreve: campanhas que já aceitaram a vaga extra
     align: ALIGNS.indexOf(o.align) > -1 ? o.align : ((old && old.align) || 'centro'),
     crop: null
@@ -366,6 +367,7 @@ function applyOp(user, op) {
   if (coll === 'screens') {
     const n = cleanScreen(d, id, old);
     if (!old) { need(user, 'ecras.gerir'); putDoc('screens', id, n); setSecret('screens', id, uid(10)); audit(user, 'Criou o ecrã', id + ' · ' + n.venue); return; }
+    if (n.limit !== old.limit) delete n.autoLim;                                                          // limite mudado à mão: deixa de ser «automático»
     const ch = diffKeys(n, old);
     ch.forEach(k => need(user, PL_FIELDS.indexOf(k) > -1 ? 'playlist.gerir' : 'ecras.gerir'));
     if (ch.length) {
@@ -1582,6 +1584,7 @@ function autoVagaTick(todayArg) {
       if (!over) continue;
       const from = sc.limit; sc.limit = from + 1;
       sc.fewAck = Object.assign({}, Array.isArray(sc.fewAck) ? {} : sc.fewAck); sc.fewAck[c0.id] = today;       // só nesse dia não avisa que passa menos vezes por minuto
+      sc.autoLim = { day: today, from, to: sc.limit, camp: c0.name };
       putDoc('screens', sc.id, sc); ch.push({ id: sc.id, from, to: sc.limit });
     }
     const cur = getDoc('campaigns', c0.id); if (cur) { cur.autoDone = today; putDoc('campaigns', c0.id, cur); }

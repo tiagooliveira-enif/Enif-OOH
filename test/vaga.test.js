@@ -33,6 +33,7 @@ const get = (coll, id) => JSON.parse(db.prepare('SELECT json FROM docs WHERE col
   ok('a campanha E (com espaço) também fica feita, sem mexer no limite', get('campaigns', 'E').autoDone === today && get('screens', 'S2').limit === 5);
   ok('a campanha que ainda não entrou fica por fazer', !get('campaigns', 'F').autoDone && get('screens', 'S4').limit === 1);
   ok('o ecrã guarda que a campanha N já aceitou, só para hoje (amanhã volta a avisar que passa pouco)', (get('screens', 'S1').fewAck || {}).N === today);
+  ok('o ecrã guarda a nota «limite aumentado» (2 → 3, por N)', (() => { const x = get('screens', 'S1').autoLim; return x && x.day === today && x.from === 2 && x.to === 3 && x.camp === 'N'; })());
   ok('segunda passagem no mesmo dia não volta a subir', autoVagaTick(today) === 0 && get('screens', 'S1').limit === 3);
   // uma só notificação geral, sem ecrã
   const st = (await call('GET', '/api/state', undefined, tok)).j, av = st.alerts.filter(a => /^av-/.test(a.id));
@@ -51,6 +52,7 @@ const get = (coll, id) => JSON.parse(db.prepare('SELECT json FROM docs WHERE col
   ok('o cliente não consegue marcar autoDone', (await call('POST', '/api/sync', { ops: [{ op: 'put', coll: 'campaigns', id: 'F', doc: Object.assign(camp('F', 'VS4', { autoVaga: true, start: plus(3), end: plus(9) }), { autoDone: today }), keys: ['autoDone'] }] }, tok)).s === 200 && !get('campaigns', 'F').autoDone);
   ok('guardar a opção pela API fica no documento', (await call('POST', '/api/sync', { ops: [{ op: 'put', coll: 'campaigns', id: 'X', doc: Object.assign(camp('X', 'VS1'), { autoVaga: true }), keys: ['autoVaga'] }] }, tok)).s === 200 && get('campaigns', 'X').autoVaga === true);
   ok('mudar a data de início apaga o «já feito»', (await call('POST', '/api/sync', { ops: [{ op: 'put', coll: 'campaigns', id: 'N', doc: Object.assign(camp('N', 'VS1', { autoVaga: true }), { start: plus(-1) }), keys: ['start'] }] }, tok)).s === 200 && !get('campaigns', 'N').autoDone);
+  ok('mudar o limite à mão apaga a nota', (await call('POST', '/api/sync', { ops: [{ op: 'put', coll: 'screens', id: 'S1', doc: Object.assign(get('screens', 'S1'), { limit: 4 }), keys: ['limit'] }] }, tok)).s === 200 && !get('screens', 'S1').autoLim && get('screens', 'S1').limit === 4);
   // limite máximo
   put('screens', 'S3', scr('S3', 99)); put('campaigns', 'M', camp('M', 'VS3', { autoVaga: true }));
   autoVagaTick(today); ok('um ecrã já no máximo (99) não é mexido', get('screens', 'S3').limit === 99);
