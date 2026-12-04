@@ -515,6 +515,19 @@ async function main() {
     await proof(top, { files: [pA.j.id], secs: 10 });
     db.prepare('UPDATE proofs SET t0=? WHERE screen=?').run(Date.now() - 11000, 'ECR-001');
     ok('termina sozinho quando passa o tempo', !(await scrView()).proof && (await scrView()).proofLog.length === 3);
+    // aviso «falhas de reprodução»: só conta as últimas 2 h (falhas de manhã não mantêm o aviso à noite)
+    {
+      await hb({});
+      const nowT = Date.now(), dayOf = t => new Date(t).toISOString().slice(0, 10), ins = db.prepare('INSERT INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok) VALUES(?,?,?,?,?,?,?,?,?)');
+      const fa = async () => (await call('GET', '/api/state', undefined, top)).j.alerts.filter(x => x.screen === 'ECR-001' && x.title === 'Falhas de reprodução');
+      for (let k = 0; k < 20; k++) ins.run('xf-old-' + k, 'ECR-001', 'C1', 'f', nowT - 5 * 3600000 - k, dayOf(nowT), 0, 10, 0);          // 20 falhas de há 5 h
+      for (let k = 0; k < 300; k++) ins.run('xf-new-' + k, 'ECR-001', 'C1', 'f', nowT - 60000 - k, dayOf(nowT), 0, 10, 1);                 // 300 boas agora (diluem as falhas de outros testes)
+      ok('falhas antigas (há mais de 2 h) já não mantêm o aviso', (await fa()).length === 0);
+      for (let k = 0; k < 60; k++) ins.run('xf-bad-' + k, 'ECR-001', 'C1', 'f', nowT - 30000 - k, dayOf(nowT), 0, 10, 0);                  // 60 falhas agora
+      const al = await fa();
+      ok('falhas das últimas 2 h acendem o aviso, a dizer 2 h', al.length === 1 && /últimas 2 h/.test(al[0].detail) && !/hoje/.test(al[0].detail));
+      db.prepare("DELETE FROM plays WHERE pid LIKE 'xf-%'").run();
+    }
     db.prepare('UPDATE live SET last_seen=? WHERE screen=?').run(Date.now() - 10 * 60000, 'ECR-001');
     ok('ecrã offline não aceita comprovativo', (await proof(top, { files: [pA.j.id], secs: 30 })).s === 400);
     await hb({});

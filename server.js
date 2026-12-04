@@ -562,9 +562,10 @@ function underList() {
   underCache = { at: now, list };
   return list;
 }
+const FAIL_WIN_H = 2;   // janela do aviso «Falhas de reprodução» (horas)
 function screenViews(withKeys) {
   const now = Date.now(), ln = S.lisbonNow(TZ), hourF = ln.h + ln.m / 60;
-  const today = q('SELECT screen, SUM(ok) good, COUNT(*) total FROM plays WHERE day=? GROUP BY screen', ln.date);
+  const today = q('SELECT screen, SUM(ok) good, COUNT(*) total FROM plays WHERE ts>=? GROUP BY screen', now - FAIL_WIN_H * 3600000);     // falhas: só as últimas 2 h (o dia todo mantinha o aviso horas depois de o problema passar)
   const tmap = {}; today.forEach(r => { tmap[r.screen] = r; });
   const resolved = new Set(q('SELECT id FROM resolved').map(r => r.id));
   const alerts = [];
@@ -594,9 +595,9 @@ function screenViews(withKeys) {
       o.status = 'fora'; o.sinceMin = mins;   // fora do horário e sem sinal: pode estar desligado de propósito; sem alerta
     } else if (total >= 10 && failed / total >= 0.05) {
       const pct = Math.round(failed / total * 100);
-      o.status = 'atencao'; o.issueLog = pct + ' % das reproduções de hoje falharam.';
-      const key = 'fail-' + s.id + '-' + ln.date;
-      if (!resolved.has(key)) alerts.push({ id: key, sev: 'warn', screen: s.id, title: 'Falhas de reprodução', detail: pct + ' % das reproduções de hoje falharam neste ecrã.', time: fmtHM(now) });
+      o.status = 'atencao'; o.issueLog = pct + ' % das reproduções das últimas ' + FAIL_WIN_H + ' h falharam.';
+      const key = 'fail-' + s.id + '-' + ln.date + '-' + Math.floor(ln.h / FAIL_WIN_H);   // «resolver» esconde só até ao bloco de 2 h seguinte
+      if (!resolved.has(key)) alerts.push({ id: key, sev: 'warn', screen: s.id, title: 'Falhas de reprodução', detail: pct + ' % das reproduções das últimas ' + FAIL_WIN_H + ' h falharam neste ecrã.', time: fmtHM(now) });
     } else o.status = 'online';
     o.miss = age <= ONLINE_MS && lv.miss > 0 ? lv.miss : 0;
     if (age <= ONLINE_MS) { const nb = unexplainedBoots(s.id, now - 864e5), kb = 'rb-' + s.id + '-' + ln.date; if (nb >= 3 && !resolved.has(kb)) alerts.push({ id: kb, sev: 'warn', screen: s.id, title: 'Reinícios a mais', detail: 'O player reiniciou ' + nb + ' vezes nas últimas 24 h sem ser por pedido, atualização ou reinício das 3h. Pode ser falha de energia, o PC a reiniciar ou o player a ficar preso.', time: fmtHM(now) }); }
