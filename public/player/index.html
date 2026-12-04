@@ -236,8 +236,8 @@ async function startProof(pr) {
   if (proofPending === pr.id) return; proofPending = pr.id;
   try {
     const miss = !PL || pr.files.some(function(f) {return !PL.files[f];});
-    if (miss)await fetchPlaylist();
-    if (PL && cache)await Promise.race([Promise.all(pr.files.map(fetchFile)), new Promise(function(r) {setTimeout(r, 4000);})]);
+    if (miss) await fetchPlaylist();
+    if (PL && cache) await Promise.race([Promise.all(pr.files.map(fetchFile)), new Promise(function(r) {setTimeout(r, 4000);})]);
     setProof(pr);
   } finally {proofPending = null;}
 }
@@ -314,7 +314,7 @@ function fetchFile(id) {
 async function ensureFilesRun() {
   if (!PL) return;
   const ids = Object.keys(PL.files);
-  for (let i = 0; i < ids.length; i++)await fetchFile(ids[i]);
+  for (let i = 0; i < ids.length; i++) await fetchFile(ids[i]);
   if (cache) { // apaga só o que já não é usado, e só depois de a lista nova estar completa
     const allOk = ids.every(function(i) {return have[i] === cacheKey(i, PL.files[i]);});
     if (allOk) {
@@ -325,7 +325,7 @@ async function ensureFilesRun() {
   stats.cached = Object.keys(have).length;
 }
 async function refresh() {
-  if (await fetchPlaylist())await ensureFiles(); else if (PL)await ensureFiles();
+  if (await fetchPlaylist()) await ensureFiles(); else if (PL) await ensureFiles();
 }
 async function fetchPlaylist() {
   try {
