@@ -605,6 +605,27 @@ async function main() {
     await alertMailTick(fake);
   }
 
+  // ---- vários ecrãs sem ligação ao mesmo tempo: UMA mensagem (e-mail e aviso no computador), não uma por ecrã
+  {
+    const sent0 = [], fake = async (to, subject, text) => { sent0.push({ to, subject, text }); }, pushed0 = [], fakePush = async (u, payload) => { pushed0.push(payload); return 1; };
+    const S0 = () => sent0.filter(m => /ecrãs sem ligação/.test(m.subject)), P0 = () => pushed0.filter(m => /ecrãs sem ligação/.test(m.title));
+    const nowG = Date.now(), vm = ['ECR-GM1', 'ECR-GM2'];
+    vm.forEach((id, k) => { db.prepare('INSERT INTO docs(coll,id,json,seq) VALUES(?,?,?,?)').run('screens', id, JSON.stringify({ id, venue: 'Gm' + k, city: 'X', spot: 'p', type: 'Outro', res: '1920×1080', limit: 5, order: [], draft: null, on: 0, off: 24 }), 910000 + k); });
+    db.prepare("DELETE FROM alert_mail").run(); db.prepare("DELETE FROM alert_push").run(); db.prepare("DELETE FROM resolved WHERE id LIKE 'off-%'").run();
+    await alertPushTick(fakePush);                                                  // regista o que já estava aberto (primeira vez)
+    ['ECR-001', ...vm].forEach(id => db.prepare('INSERT OR REPLACE INTO live(screen,first_seen,last_seen,queue) VALUES(?,?,?,0)').run(id, nowG - 3 * 3600000, nowG - 30 * 60000));
+    await alertMailTick(fake); await alertPushTick(fakePush);
+    ok('3 ecrãs sem ligação: um só e-mail', S0().length === 1 && /3 ecrãs sem ligação/.test(S0()[0].subject) && /ECR-GM1/.test(S0()[0].text) && /ECR-GM2/.test(S0()[0].text) && /ECR-001/.test(S0()[0].text));
+    ok('3 ecrãs sem ligação: um só aviso no computador', P0().length === 1);
+    await alertMailTick(fake); await alertPushTick(fakePush);
+    ok('não repete', S0().length === 1 && P0().length === 1);
+    ['ECR-001', ...vm].forEach(id => db.prepare('UPDATE live SET last_seen=? WHERE screen=?').run(Date.now(), id));
+    await alertMailTick(fake); await alertPushTick(fakePush);
+    ok('quando voltam, uma só mensagem de resolvido', sent0.filter(m => /Resolvido: 3 ecrãs sem ligação/.test(m.subject)).length === 1 && pushed0.filter(m => /Resolvido: 3 ecrãs/.test(m.title)).length === 1);
+    vm.forEach(id => { db.prepare('DELETE FROM docs WHERE coll=? AND id=?').run('screens', id); db.prepare('DELETE FROM live WHERE screen=?').run(id); });
+    db.prepare("DELETE FROM alert_mail").run(); db.prepare("DELETE FROM alert_push").run();
+  }
+
   // ---- ficha técnica do ecrã (PDF: só o administrador carrega e remove; quem vê os ecrãs descarrega)
   {
     const fvw = await tok('vw@x.pt'), fcn = await tok('cn@x.pt');

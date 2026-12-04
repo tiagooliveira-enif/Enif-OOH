@@ -769,6 +769,16 @@ async function weeklyMailTick(send, force) {
   for (const addr of to) { try { await go(addr, '[Enif DOOH] Resumo da semana', text); sent++; } catch (e) { console.error('Resumo semanal não enviado:', e.message); } }
   return { sent };
 }
+/* vários avisos do mesmo tipo no mesmo minuto (ex.: 6 ecrãs sem ligação por um corte de luz) seguem numa só mensagem, não em 6 */
+const GRP_T = { off: n => n + ' ecrãs sem ligação', disk: n => 'Disco quase cheio em ' + n + ' ecrãs', under: n => n + ' campanhas abaixo do contratado' };
+const grpOf = id => { const m = /^(off|disk|under)-/.exec(String(id)); return m ? m[1] : null; };
+function batchesOf(list) {                                    // [[a], [b, c, d], …]: os do mesmo tipo (2 ou mais) ficam juntos
+  const by = {}, out = [], done = new Set();
+  list.forEach(a => { const t = grpOf(a.id); if (t) (by[t] = by[t] || []).push(a); });
+  list.forEach(a => { const t = grpOf(a.id); if (t && by[t].length > 1) { if (!done.has(t)) { done.add(t); out.push(by[t]); } } else out.push([a]); });
+  return out;
+}
+const grpLines = b => b.map(a => '- ' + (a.screen ? a.screen + ': ' : '') + (a.detail || a.title || '')).join('\n');
 async function alertMailTick(send) {
   const cfg = smtpCfg(); if (!cfg && !send) return { sent: 0 };
   const admins = docs('users').filter(u => u.admin && u.active !== false && /@/.test(mailTo(u)));
@@ -776,19 +786,21 @@ async function alertMailTick(send) {
   const go = send || ((addr, subject, text) => MAIL.send(cfg, { to: addr, subject, text }));
   const now = Date.now(), cur = importantAlerts(!!send), curIds = new Set(cur.map(a => a.id)); let sent = 0;
   const mail = async (kind, subject, text) => { const to = admins.filter(u => wantsMail(u, kind)).map(mailTo); for (const addr of to) { try { await go(addr, subject, text); } catch (e) { console.error('E-mail de alerta falhou:', e.message); return false; } } return true; };   // sem destinatários também conta como tratado
-  for (const a of cur) {
-    if (q1('SELECT 1 FROM alert_mail WHERE id=?', a.id)) continue;
+  for (const b of batchesOf(cur.filter(a => !q1('SELECT 1 FROM alert_mail WHERE id=?', a.id)))) {
     if (q1('SELECT COUNT(*) n FROM alert_mail WHERE ts>?', now - 864e5).n >= MAIL_DAILY_MAX) break;
+    const a = b[0], one = b.length === 1, t = grpOf(a.id), title = one ? a.title : GRP_T[t](b.length);
     const where = a.screen ? ' (ecrã ' + a.screen + ')' : '';
-    if (await mail(mailKind(a), '[Enif DOOH] ' + a.title + (a.screen ? ': ' + a.screen : ''), a.title + where + '\n\n' + a.detail + '\n\nAbra a plataforma para ver e resolver.\n\nEnif DOOH')) {
-      run('INSERT INTO alert_mail(id,ts,title,screen) VALUES(?,?,?,?)', a.id, now, a.title, a.screen || null); sent++; audit('sistema', 'E-mail de alerta enviado', a.title + (a.screen ? ' · ' + a.screen : ''));
+    const subject = '[Enif DOOH] ' + title + (one && a.screen ? ': ' + a.screen : ''), text = one ? a.title + where + '\n\n' + a.detail + '\n\nAbra a plataforma para ver e resolver.\n\nEnif DOOH' : title + '\n\n' + grpLines(b) + '\n\nAbra a plataforma para ver e resolver, ecrã a ecrã.\n\nEnif DOOH';
+    if (await mail(mailKind(a), subject, text)) {
+      b.forEach(x => run('INSERT INTO alert_mail(id,ts,title,screen) VALUES(?,?,?,?)', x.id, now, x.title, x.screen || null)); sent++; audit('sistema', 'E-mail de alerta enviado', title + (one && a.screen ? ' · ' + a.screen : ''));
     }
   }
-  for (const r of q('SELECT * FROM alert_mail WHERE closed=0')) {
-    if (curIds.has(r.id)) continue;
-    const manual = !!q1('SELECT 1 FROM resolved WHERE id=?', r.id);
-    if (!manual && !/^(backup|av)-/.test(r.id) && !(await mail(/^under-/.test(r.id) ? 'under' : 'alert', '[Enif DOOH] Resolvido: ' + r.title + (r.screen ? ': ' + r.screen : ''), 'Este problema deixou de existir: ' + r.title + (r.screen ? ' (ecrã ' + r.screen + ')' : '') + '.\n\nEnif DOOH'))) continue;
-    run('UPDATE alert_mail SET closed=1 WHERE id=?', r.id);
+  const gone = q('SELECT * FROM alert_mail WHERE closed=0').filter(r => !curIds.has(r.id)), notify = [];
+  for (const r of gone) { const manual = !!q1('SELECT 1 FROM resolved WHERE id=?', r.id); if (!manual && !/^(backup|av)-/.test(r.id)) notify.push(r); else run('UPDATE alert_mail SET closed=1 WHERE id=?', r.id); }
+  for (const b of batchesOf(notify)) {
+    const r = b[0], one = b.length === 1, t = grpOf(r.id);
+    const ok = await mail(/^under-/.test(r.id) ? 'under' : 'alert', '[Enif DOOH] Resolvido: ' + (one ? r.title + (r.screen ? ': ' + r.screen : '') : GRP_T[t](b.length)), one ? 'Este problema deixou de existir: ' + r.title + (r.screen ? ' (ecrã ' + r.screen + ')' : '') + '.\n\nEnif DOOH' : 'Estes problemas deixaram de existir: ' + GRP_T[t](b.length) + '.\n\n' + b.map(x => '- ' + (x.screen || x.title)).join('\n') + '\n\nEnif DOOH');
+    if (ok) b.forEach(x => run('UPDATE alert_mail SET closed=1 WHERE id=?', x.id));
   }
   run('DELETE FROM alert_mail WHERE closed=1 AND ts<?', now - 90 * 864e5);
   return { sent };
@@ -821,18 +833,19 @@ async function alertPushTick(send) {
     const admins = docs('users').filter(u => u.admin && u.active !== false), first = !getDoc('settings', 'pushinit');
     let sent = 0;
     const tell = async (kind, payload) => { for (const u of admins.filter(x => wantsPush(x, kind))) { try { sent += await go(u, payload); } catch (e) { console.error('Aviso push falhou:', e.message); } } };
-    for (const a of cur) {
-      if (q1('SELECT 1 FROM alert_push WHERE id=?', a.id)) continue;
+    for (const b of batchesOf(cur.filter(a => !q1('SELECT 1 FROM alert_push WHERE id=?', a.id)))) {
+      const a = b[0], one = b.length === 1, t = grpOf(a.id), title = one ? a.title : GRP_T[t](b.length);
       const cap = q1('SELECT COUNT(*) n FROM alert_push WHERE ts>?', now - 864e5).n >= MAIL_DAILY_MAX;
-      run('INSERT INTO alert_push(id,ts,title,screen) VALUES(?,?,?,?)', a.id, now, a.title, a.screen || null);
+      b.forEach(x => run('INSERT INTO alert_push(id,ts,title,screen) VALUES(?,?,?,?)', x.id, now, x.title, x.screen || null));
       if (first || cap) continue;                                                  // na primeira vez só regista o que já estava aberto (não avisa tudo de uma vez)
-      await tell(mailKind(a), { title: a.title + (a.screen ? ' · ' + a.screen : ''), body: String(a.detail || '').slice(0, 300), tag: 'al-' + a.id, url: '/app/' });
+      await tell(mailKind(a), { title: title + (one && a.screen ? ' · ' + a.screen : ''), body: one ? String(a.detail || '').slice(0, 300) : b.map(x => x.screen || x.title).join(', ').slice(0, 300), tag: one ? 'al-' + a.id : 'al-grp-' + t, url: '/app/' });
     }
-    for (const r of q('SELECT * FROM alert_push WHERE closed=0')) {
-      if (curIds.has(r.id)) continue;
-      const manual = !!q1('SELECT 1 FROM resolved WHERE id=?', r.id);
-      if (!first && !manual && !/^(backup|av)-/.test(r.id)) await tell(/^under-/.test(r.id) ? 'under' : 'alert', { title: 'Resolvido: ' + r.title + (r.screen ? ' · ' + r.screen : ''), body: 'Este problema deixou de existir.', tag: 'enif-ok-' + r.id, url: '/app/' });
-      run('UPDATE alert_push SET closed=1 WHERE id=?', r.id);
+    const gone = q('SELECT * FROM alert_push WHERE closed=0').filter(r => !curIds.has(r.id)), notify = [];
+    for (const r of gone) { const manual = !!q1('SELECT 1 FROM resolved WHERE id=?', r.id); if (!first && !manual && !/^(backup|av)-/.test(r.id)) notify.push(r); else run('UPDATE alert_push SET closed=1 WHERE id=?', r.id); }
+    for (const b of batchesOf(notify)) {
+      const r = b[0], one = b.length === 1, t = grpOf(r.id);
+      await tell(/^under-/.test(r.id) ? 'under' : 'alert', { title: 'Resolvido: ' + (one ? r.title + (r.screen ? ' · ' + r.screen : '') : GRP_T[t](b.length)), body: one ? 'Este problema deixou de existir.' : 'Estes problemas deixaram de existir.', tag: one ? 'enif-ok-' + r.id : 'enif-ok-grp-' + t, url: '/app/' });
+      b.forEach(x => run('UPDATE alert_push SET closed=1 WHERE id=?', x.id));
     }
     if (first) putDoc('settings', 'pushinit', { at: now });
     run('DELETE FROM alert_push WHERE closed=1 AND ts<?', now - 90 * 864e5);
