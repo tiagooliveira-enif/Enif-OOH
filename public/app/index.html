@@ -5062,7 +5062,7 @@ function screenIssues(s, draft, all) {
   out.forEach(function(i) {
     i.ik = 'iss-' + s.id + '-' + i.kind + '-' + i.h0 + '-' + i.h1 + '-' + i.ids.slice().sort().join('+');
     i.canIgn = i.kind === 'ppm' || i.kind === 'adj' || i.kind === 'full';
-    i.ign = i.canIgn && (!!state.dismissed[i.ik] || (i.kind === 'ppm' && (s.fewAck || []).some(id=>i.ids.indexOf(id) > -1)));   // quem aceitou a vaga extra já sabe que passa menos vezes por minuto
+    i.ign = i.canIgn && (!!state.dismissed[i.ik] || (i.kind === 'ppm' && !!s.fewAck && i.ids.some(id=>s.fewAck[id] === iso(today))));   // quem aceitou a vaga extra já sabe que passa menos vezes por minuto, só nesse dia
   });
   return all ? out : out.filter(i=>!i.ign);
 }

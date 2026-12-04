@@ -32,13 +32,20 @@ const get = (coll, id) => JSON.parse(db.prepare('SELECT json FROM docs WHERE col
   ok('a campanha N fica marcada como feita hoje', get('campaigns', 'N').autoDone === today);
   ok('a campanha E (com espaço) também fica feita, sem mexer no limite', get('campaigns', 'E').autoDone === today && get('screens', 'S2').limit === 5);
   ok('a campanha que ainda não entrou fica por fazer', !get('campaigns', 'F').autoDone && get('screens', 'S4').limit === 1);
-  ok('o ecrã guarda que a campanha N já aceitou (não volta a avisar que passa pouco)', (get('screens', 'S1').fewAck || []).includes('N'));
+  ok('o ecrã guarda que a campanha N já aceitou, só para hoje (amanhã volta a avisar que passa pouco)', (get('screens', 'S1').fewAck || {}).N === today);
   ok('segunda passagem no mesmo dia não volta a subir', autoVagaTick(today) === 0 && get('screens', 'S1').limit === 3);
   // uma só notificação geral, sem ecrã
   const st = (await call('GET', '/api/state', undefined, tok)).j, av = st.alerts.filter(a => /^av-/.test(a.id));
   ok('há uma só notificação geral', av.length === 1 && av[0].screen === null && /Vagas aumentadas/.test(av[0].title));
   ok('a notificação diz o ecrã e os valores (2 → 3)', /N/.test(av[0].detail) && /S1 \(2 → 3 vagas\)/.test(av[0].detail));
   ok('fica no histórico de ações', /Aumentou uma vaga automaticamente/.test(JSON.stringify(st.auditLog || [])));
+  { const sent = [], fake = async (to, subject, text) => { sent.push({ to, subject, text }); };
+    const { alertMailTick, alertPushTick } = require('../server'); const adm = db.prepare("SELECT id FROM docs WHERE coll='users' AND json LIKE '%tiago@enif.pt%'").get();
+    await alertMailTick(fake); await alertMailTick(fake);
+    const m = sent.filter(x => /Vagas aumentadas/.test(x.subject));
+    ok('a notificação vai por e-mail ao administrador (uma só vez)', m.length === 1 && m[0].to === 'tiago@enif.pt' && /S1 \(2 → 3 vagas\)/.test(m[0].text));
+    const pushes = []; await alertPushTick(async (u, p) => { pushes.push(p); return 1; });
+    ok('o aviso no computador também o considera (fica registado para não repetir)', !!db.prepare("SELECT 1 FROM alert_push WHERE id LIKE 'av-%'").get()); }
   ok('o alerta pode ser resolvido', (await call('POST', '/api/sync', { ops: [{ op: 'del', coll: 'alerts', id: av[0].id }] }, tok)).s === 200 && !(await call('GET', '/api/state', undefined, tok)).j.alerts.some(a => a.id === av[0].id));
   // o campo autoDone só o servidor escreve; mudar a data de início deixa voltar a acontecer
   ok('o cliente não consegue marcar autoDone', (await call('POST', '/api/sync', { ops: [{ op: 'put', coll: 'campaigns', id: 'F', doc: Object.assign(camp('F', 'VS4', { autoVaga: true, start: plus(3), end: plus(9) }), { autoDone: today }), keys: ['autoDone'] }] }, tok)).s === 200 && !get('campaigns', 'F').autoDone);

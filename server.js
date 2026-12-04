@@ -211,7 +211,7 @@ function cleanScreen(o, id, old) {
     fit: FITS.indexOf(o.fit) > -1 ? o.fit : ((old && old.fit) || 'caber'),
     area: AREAS.indexOf(o.area) > -1 ? o.area : ((old && old.area) || 'inteiro'),
     bri: cleanBri(o.bri, old && old.bri),
-    fewAck: old && Array.isArray(old.fewAck) ? old.fewAck : undefined,                       // só o servidor escreve: campanhas que já aceitaram a vaga extra
+    fewAck: old && old.fewAck && typeof old.fewAck === 'object' && !Array.isArray(old.fewAck) ? old.fewAck : undefined,                       // só o servidor escreve: campanhas que já aceitaram a vaga extra
     align: ALIGNS.indexOf(o.align) > -1 ? o.align : ((old && old.align) || 'centro'),
     crop: null
   };
@@ -691,7 +691,7 @@ function importantAlerts0() {
   const ln = S.lisbonNow(TZ), out = [];
   screenViews(false).alerts.forEach(a => {
     if (/^off-/.test(a.id)) { if ((a.min || 0) >= MAIL_OFF_MIN) out.push(a); }
-    else if (/^disk-/.test(a.id)) out.push(a);
+    else if (/^disk-/.test(a.id) || /^av-/.test(a.id)) out.push(a);                       // vagas aumentadas automaticamente: também por e-mail e aviso no computador
     else if (/^under-/.test(a.id)) { const m = /Passou (\d+) %/.exec(a.detail || ''); if (m && +m[1] <= 10 && !/sem sinal/.test(a.detail || '')) out.push(a); }   // se a causa é o ecrã sem sinal, já há o aviso do ecrã
   });
   try { const d = fs.statfsSync(DATA); if (Number(d.bavail) / Number(d.blocks) < 0.1 && !q1('SELECT 1 FROM resolved WHERE id=?', 'srvdisk-' + ln.date)) out.push({ id: 'srvdisk-' + ln.date, title: 'Disco do servidor quase cheio', detail: 'Só restam ' + Math.round(Number(d.bavail) * Number(d.bsize) / 1073741824) + ' GB livres no servidor. Apague conteúdos que já não usa ou aumente o disco.' }); } catch (e) { /* sem informação */ }
@@ -758,7 +758,7 @@ async function alertMailTick(send) {
   for (const r of q('SELECT * FROM alert_mail WHERE closed=0')) {
     if (curIds.has(r.id)) continue;
     const manual = !!q1('SELECT 1 FROM resolved WHERE id=?', r.id);
-    if (!manual && !/^backup-/.test(r.id) && !(await mail(/^under-/.test(r.id) ? 'under' : 'alert', '[Enif DOOH] Resolvido: ' + r.title + (r.screen ? ': ' + r.screen : ''), 'Este problema deixou de existir: ' + r.title + (r.screen ? ' (ecrã ' + r.screen + ')' : '') + '.\n\nEnif DOOH'))) continue;
+    if (!manual && !/^(backup|av)-/.test(r.id) && !(await mail(/^under-/.test(r.id) ? 'under' : 'alert', '[Enif DOOH] Resolvido: ' + r.title + (r.screen ? ': ' + r.screen : ''), 'Este problema deixou de existir: ' + r.title + (r.screen ? ' (ecrã ' + r.screen + ')' : '') + '.\n\nEnif DOOH'))) continue;
     run('UPDATE alert_mail SET closed=1 WHERE id=?', r.id);
   }
   run('DELETE FROM alert_mail WHERE closed=1 AND ts<?', now - 90 * 864e5);
@@ -802,7 +802,7 @@ async function alertPushTick(send) {
     for (const r of q('SELECT * FROM alert_push WHERE closed=0')) {
       if (curIds.has(r.id)) continue;
       const manual = !!q1('SELECT 1 FROM resolved WHERE id=?', r.id);
-      if (!first && !manual && !/^backup-/.test(r.id)) await tell(/^under-/.test(r.id) ? 'under' : 'alert', { title: 'Resolvido: ' + r.title + (r.screen ? ' · ' + r.screen : ''), body: 'Este problema deixou de existir.', tag: 'enif-ok-' + r.id, url: '/app/' });
+      if (!first && !manual && !/^(backup|av)-/.test(r.id)) await tell(/^under-/.test(r.id) ? 'under' : 'alert', { title: 'Resolvido: ' + r.title + (r.screen ? ' · ' + r.screen : ''), body: 'Este problema deixou de existir.', tag: 'enif-ok-' + r.id, url: '/app/' });
       run('UPDATE alert_push SET closed=1 WHERE id=?', r.id);
     }
     if (first) putDoc('settings', 'pushinit', { at: now });
@@ -1581,7 +1581,7 @@ function autoVagaTick(todayArg) {
       for (let h = 0; h < 24 && !over; h++) { if (!S.screenOn(sc, h)) continue; const L = S.loopFrom(list, sc.limit, today, h, sc, ctx); if (L.demand > sc.limit && L.all.some(x => x.id === c0.id)) over = true; }
       if (!over) continue;
       const from = sc.limit; sc.limit = from + 1;
-      sc.fewAck = Array.from(new Set((sc.fewAck || []).concat(c0.id)));
+      sc.fewAck = Object.assign({}, Array.isArray(sc.fewAck) ? {} : sc.fewAck); sc.fewAck[c0.id] = today;       // só nesse dia não avisa que passa menos vezes por minuto
       putDoc('screens', sc.id, sc); ch.push({ id: sc.id, from, to: sc.limit });
     }
     const cur = getDoc('campaigns', c0.id); if (cur) { cur.autoDone = today; putDoc('campaigns', c0.id, cur); }
