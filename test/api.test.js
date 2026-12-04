@@ -293,6 +293,18 @@ async function main() {
     ok('vídeo com aviso ignorado deixa de dar alerta', !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Vídeo a falhar'));
     ok('ignorar fica no registo de auditoria', db.prepare("SELECT COUNT(*) n FROM audit WHERE what LIKE '%aviso de qualidade%'").get().n >= 1);
     ok('voltar a avisar', (await sync(top, [op('contents', vq.j.id, { qIgn: false }, ['qIgn'])])).s === 200 && !(await call('GET', '/api/state', undefined, top)).j.contents.find(c => c.id === vq.j.id).qIgn);
+    // vários ecrãs com o mesmo vídeo a falhar na mesma campanha: um só aviso (não um por ecrã)
+    {
+      const ids2 = ['ECR-VM1', 'ECR-VM2'], nowV = Date.now();
+      ids2.forEach((id, k) => db.prepare('INSERT INTO docs(coll,id,json,seq) VALUES(?,?,?,?)').run('screens', id, JSON.stringify({ id, venue: 'Vm' + k, city: 'X', spot: 'p', type: 'Outro', res: '1920×1080', limit: 5, order: [], draft: null, on: 0, off: 24 }), 900000 + k));
+      const insV = db.prepare('INSERT INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok,why) VALUES(?,?,?,?,?,?,?,?,?,?)');
+      ids2.forEach(id => { db.prepare('INSERT OR REPLACE INTO live(screen,first_seen,last_seen,queue) VALUES(?,?,?,0)').run(id, nowV - 86400000, nowV); for (let k = 0; k < 3; k++) insV.run('vm-' + id + k, id, 'C1', vq.j.id, nowV - 1000 - k, new Date(nowV).toISOString().slice(0, 10), 0, 10, 0, 'erro'); });
+      const vf = (await call('GET', '/api/state', undefined, top)).j.alerts.filter(a => a.title === 'Vídeo a falhar');
+      ok('o mesmo vídeo a falhar em ' + (ids2.length + 1) + ' ecrãs da mesma campanha dá UM só aviso', ids2.length === 2 && vf.length === 1);
+      ok('o aviso diz a campanha e quantos ecrãs', vf.length === 1 && /q60\.mp4/.test(vf[0].detail) && /em 3 ecrãs/.test(vf[0].detail) && /campanha/i.test(vf[0].detail));
+      db.prepare("DELETE FROM plays WHERE pid LIKE 'vm-%'").run();
+      ids2.forEach(id => { db.prepare('DELETE FROM docs WHERE coll=? AND id=?').run('screens', id); db.prepare('DELETE FROM live WHERE screen=?').run(id); });
+    }
     // reinícios a mais, descarregamento pendente e resumo semanal
     db.prepare("DELETE FROM boots WHERE screen='ECR-001'").run();
     await hb({ miss: 2 });

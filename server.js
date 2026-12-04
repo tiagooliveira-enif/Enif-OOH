@@ -568,7 +568,7 @@ function screenViews(withKeys) {
   const today = q('SELECT screen, SUM(ok) good, COUNT(*) total FROM plays WHERE ts>=? GROUP BY screen', now - FAIL_WIN_H * 3600000);     // falhas: só as últimas 2 h (o dia todo mantinha o aviso horas depois de o problema passar)
   const tmap = {}; today.forEach(r => { tmap[r.screen] = r; });
   const resolved = new Set(q('SELECT id FROM resolved').map(r => r.id));
-  const alerts = [];
+  const alerts = [], vfAcc = {};
   const list = docs('screens').map(s => {
     const lv = q1('SELECT * FROM live WHERE screen=?', s.id);
     const o = Object.assign({}, s);
@@ -601,10 +601,10 @@ function screenViews(withKeys) {
     } else o.status = 'online';
     o.miss = age <= ONLINE_MS && lv.miss > 0 ? lv.miss : 0;
     if (age <= ONLINE_MS) { const nb = unexplainedBoots(s.id, now - 864e5), kb = 'rb-' + s.id + '-' + ln.date; if (nb >= 3 && !resolved.has(kb)) alerts.push({ id: kb, sev: 'warn', screen: s.id, title: 'Reinícios a mais', detail: 'O player reiniciou ' + nb + ' vezes nas últimas 24 h sem ser por pedido, atualização ou reinício das 3h. Pode ser falha de energia, o PC a reiniciar ou o player a ficar preso.', time: fmtHM(now) }); }
-    if (age <= ONLINE_MS) failingVideos(s.id, now - 864e5).forEach(v => {
-      if (v.qIgn) return;
-      const key = 'vf-' + s.id + '-' + v.id + '-' + ln.date;
-      if (!resolved.has(key)) alerts.push({ id: key, sev: 'warn', screen: s.id, title: 'Vídeo a falhar', detail: 'O vídeo «' + v.name + '» falhou ' + v.n + ' vezes nas últimas 24 h neste ecrã. Veja a qualidade do vídeo em Conteúdos.', time: fmtHM(v.last) });
+    if (age <= ONLINE_MS) q('SELECT camp, file, COUNT(*) n, MAX(ts) last FROM plays WHERE screen=? AND ok=0 AND ts>=? GROUP BY camp, file HAVING n>=3', s.id, now - 864e5).forEach(r => {   // vídeos a falhar: juntam-se por campanha (10 ecrãs = 1 aviso, não 10)
+      const f = contentAny(r.file); if (!f || f.type !== 'Vídeo' || f.qIgn) return;
+      const g = vfAcc[r.camp] || (vfAcc[r.camp] = { vids: {}, scr: {}, last: 0 }), v = g.vids[f.id] || (g.vids[f.id] = { name: f.name, n: 0, scr: new Set() });
+      v.n += r.n; v.scr.add(s.id); g.scr[s.id] = (g.scr[s.id] || 0) + r.n; g.last = Math.max(g.last, r.last);
     });
     // disponibilidade nos últimos 7 dias, só dentro do horário do ecrã
     const from = Math.max(lv.first_seen || lv.last_seen, now - 7 * 864e5), exp = expectedMinutes(s, from, now);
@@ -613,6 +613,14 @@ function screenViews(withKeys) {
       o.uptime = (Math.min(1, got / exp) * 100).toFixed(1).replace('.', ',') + ' %';
     } else o.uptime = '';
     return o;
+  });
+  Object.keys(vfAcc).forEach(cid => {
+    const g = vfAcc[cid], key = 'vf-' + cid + '-' + ln.date; if (resolved.has(key)) return;
+    const c = getDoc('campaigns', cid), nm = c ? '«' + c.name + '»' : (cid === '__spot' ? 'spot da Enif' : '«' + cid + '»'), vids = Object.values(g.vids).sort((a, b) => b.n - a.n);
+    const worst = Object.keys(g.scr).sort((a, b) => g.scr[b] - g.scr[a])[0], nScr = Object.keys(g.scr).length;
+    const part = v => '«' + v.name + '» ' + (v.scr.size === 1 ? 'falhou ' + v.n + ' vezes' : 'falhou em ' + v.scr.size + ' ecrãs (' + v.n + ' vezes)');
+    const detail = (c ? 'Na campanha ' : 'No ') + nm + ', o vídeo ' + vids.slice(0, 3).map(part).join('; o vídeo ') + (vids.length > 3 ? ' e mais ' + (vids.length - 3) : '') + ' nas últimas 24 h' + (nScr === 1 ? ' (ecrã ' + worst + ')' : '') + '. Veja a qualidade do vídeo em Conteúdos.';
+    alerts.push({ id: key, sev: 'warn', screen: worst, camp: c ? cid : undefined, title: 'Vídeo a falhar', detail, time: fmtHM(g.last) });
   });
   underList().forEach(u => {
     if (resolved.has(u.id)) return;
