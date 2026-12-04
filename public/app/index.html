@@ -5553,7 +5553,7 @@ function userModal(id) {
   modal('<form data-form="user" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? 'Editar utilizador' : 'Novo utilizador') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
     + photoField(u)
     + '<div class="grid2"><div class="field"><label for="u-name">Nome</label><input id="u-name" name="name" value="' + esc(u.name) + '"></div><div class="field"><label for="u-email">E-mail</label><input id="u-email" name="email" type="email" value="' + esc(u.email) + '"></div></div>'
-    + '<div class="field"><label for="u-pass">' + (ex ? 'Definir nova palavra-passe' : 'Palavra-passe') + '</label><div class="field-inline"><input id="u-pass" name="pass" type="password" autocomplete="new-password" placeholder="' + (ex ? 'Deixe em branco para manter a atual' : 'Mínimo de 6 caracteres') + '"><button type="button" class="btn sm" data-a="gen-pass">Gerar</button></div><span class="hint">' + (self ? '' : 'Só o administrador pode mudar a palavra-passe de outra pessoa, sem precisar de saber a anterior. A própria pessoa não a pode mudar.') + '</span></div>'
+    + '<div class="field"><label for="u-pass">' + (ex ? 'Definir nova palavra-passe' : 'Palavra-passe') + '</label><div class="field-inline"><input id="u-pass" name="pass" type="password" autocomplete="new-password" placeholder="' + (ex ? 'Deixe em branco para manter a atual' : 'Mínimo de 6 caracteres') + '"><button type="button" class="btn sm" data-a="gen-pass">Gerar</button></div><span class="hint hint-x">' + (self ? '' : 'Só o administrador pode mudar a palavra-passe de outra pessoa, sem precisar de saber a anterior. A própria pessoa não a pode mudar.') + '</span></div>'
     + '<div class="grid2"><div class="field"><label for="u-role">Perfil</label><select id="u-role" name="role" data-a-change="role"' + (self ? ' disabled' : '') + '>' + ['Administrador', 'Operador', 'Só consulta', 'Personalizado'].map(r=>'<option' + (r === role ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>'
     + '<div class="field"><label for="u-until">Acesso válido até</label><input id="u-until" name="until" type="date" value="' + (u.until ? iso(u.until) : '') + '"></div></div>'
     + '<div class="field"><span class="lab">O que pode fazer</span><div class="perms" id="perms">' + PERMS.map(g=>'<div class="pgroup"><b>' + g[0] + '</b>' + g[1].map(p=>'<label><input type="checkbox" name="perm" value="' + p[0] + '"' + ((u.admin || u.perms.indexOf(p[0]) > -1) ? ' checked' : '') + (u.admin ? ' disabled' : '') + '>' + p[1] + '</label>').join('') + '</div>').join('') + '</div></div>'
@@ -5961,7 +5961,7 @@ function newScreenModal() {
     + '<div class="field"><label for="ns-venue">Local</label><input id="ns-venue" name="venue" list="venues" placeholder="Ex.: Centro Comercial Atlântico" autocomplete="off"><datalist id="venues">' + venues.map(v=>'<option value="' + esc(v) + '">').join('') + '</datalist></div>'
     + '<div class="grid2"><div class="field"><label for="ns-spot">Posição no local</label><input id="ns-spot" name="spot" placeholder="Ex.: Entrada principal"></div><div class="field"><label for="ns-city">Cidade</label><input id="ns-city" name="city" placeholder="Ex.: Lisboa"></div></div>'
     + '<div class="field"><label for="ns-type">Tipo de ecrã</label><select id="ns-type" name="type">' + typeNames.map((t, i)=>'<option value="' + i + '">' + t + '</option>').join('') + '</select></div>'
-    + '<div class="field"><label for="ns-lim">Máximo de campanhas em simultâneo</label><input id="ns-lim" name="limit" type="number" min="1" max="' + LIM_MAX + '" step="1" value="5"><span class="hint">Quantas campanhas entram no loop deste ecrã. Pode alterar depois na playlist.</span></div>'
+    + '<div class="field"><label for="ns-lim">Máximo de campanhas em simultâneo</label><input id="ns-lim" name="limit" type="number" min="1" max="' + LIM_MAX + '" step="1" value="5"><span class="hint hint-x">Quantas campanhas entram no loop deste ecrã. Pode alterar depois na playlist.</span></div>'
     + resField('auto') + placeFields(null, true)
     + '<p class="hint">Se ainda não sabe a resolução, deixe em detetar automaticamente: o player envia-a quando se ligar. Depois de guardar, recebe o código e a chave do player, que pode voltar a ver na ficha do ecrã.</p><p class="err" id="form-err" role="alert"></p></div>'
     + '<div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Guardar ecrã</button></div></form>');
@@ -6379,6 +6379,7 @@ function hintsInit(f) {
     if (!box) {const pv = h.previousElementSibling; box = pv && pv.classList.contains('grid2') ? pv.querySelector('.field:last-child') : pv;}
     if (box)lab = box.querySelector('label, .lab');
     if (!lab || lab.querySelector('[data-a=hint-one]')) return;
+    if (!h.textContent.trim()) return;
     if (!h.id)h.id = 'hx-' + (++n);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hx-i'; b.setAttribute('data-a', 'hint-one'); b.setAttribute('data-h', h.id); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'Ver explicação'); b.title = 'Ver explicação'; b.textContent = 'i';
     lab.classList.add('hx-lab'); lab.appendChild(b); h.classList.add('hx-off');
@@ -6879,7 +6880,7 @@ function briModal(id) {
     + '<div class="grid2"><div class="field"><label for="b-from">O dia começa às</label><select id="b-from" name="from">' + hourOpts(0, 23, b.from) + '</select></div><div class="field"><label for="b-to">O dia acaba às</label><select id="b-to" name="to">' + hourOpts(0, 23, b.to) + '</select></div></div>'
     + '<p class="hint">Exemplo: 100 % durante o dia, 40 % à noite, para poupar energia e não encandear quem passa.</p></div>'
     + '<div id="bri-man"' + (man ? '' : ' hidden') + '><div class="field"><label for="b-man">Brilho agora</label><select id="b-man" name="manual">' + briPct(b.manual) + '</select></div>'
-    + '<p class="hint">Fica neste valor, sem seguir o horário, até escolher «Automático».</p></div>'
+    + '<p class="hint hint-x">Fica neste valor, sem seguir o horário, até escolher «Automático».</p></div>'
     + '<p class="hint" style="margin-top:12px">Nota: por agora a plataforma só guarda estas definições. Ainda não as aplica ao painel LED; até estar ligado ao controlador, ajuste o brilho na NovaLCT.</p>'
     + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form>');
 }
@@ -7013,7 +7014,7 @@ function cropPrev(id) {
 }
 function resModal(id) {
   const s = screens.find(x=>x.id === id); if (!s) return;
-  modal('<form data-form="res" data-id="' + id + '" novalidate><div class="modal-h"><h2>Resolução, tipo e equipamento do ecrã</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p class="muted" style="margin-bottom:14px">' + esc(s.venue) + ' · ' + esc(s.spot) + '</p><div class="field"><label for="rs-type">Tipo de ecrã</label><select id="rs-type" name="type">' + typeNames.map((t, i)=>'<option value="' + i + '"' + (t === s.type ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' + '<div class="field"><label for="rs-equip">Equipamento do ecrã</label><select id="rs-equip" name="equip"><option value=""' + (!s.equip ? ' selected' : '') + '>Por definir</option><option value="windows"' + (s.equip === 'windows' ? ' selected' : '') + '>PC Windows</option><option value="android"' + (s.equip === 'android' ? ' selected' : '') + '>Caixa Android</option></select><p class="hint" style="margin-top:6px">Só os «PC Windows» têm o botão «Reiniciar PC…». Numa caixa Android ou por definir, o botão não aparece.</p></div>' + resField(s.res) + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form>');
+  modal('<form data-form="res" data-id="' + id + '" novalidate><div class="modal-h"><h2>Resolução, tipo e equipamento do ecrã</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p class="muted" style="margin-bottom:14px">' + esc(s.venue) + ' · ' + esc(s.spot) + '</p><div class="field"><label for="rs-type">Tipo de ecrã</label><select id="rs-type" name="type">' + typeNames.map((t, i)=>'<option value="' + i + '"' + (t === s.type ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' + '<div class="field"><label for="rs-equip">Equipamento do ecrã</label><select id="rs-equip" name="equip"><option value=""' + (!s.equip ? ' selected' : '') + '>Por definir</option><option value="windows"' + (s.equip === 'windows' ? ' selected' : '') + '>PC Windows</option><option value="android"' + (s.equip === 'android' ? ' selected' : '') + '>Caixa Android</option></select><p class="hint hint-x" style="margin-top:6px">Só os «PC Windows» têm o botão «Reiniciar PC…». Numa caixa Android ou por definir, o botão não aparece.</p></div>' + resField(s.res) + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form>');
 }
 
 /* ---------- relatórios ---------- */
@@ -7847,6 +7848,7 @@ function modal(html) {
   root.innerHTML = '<div class="overlay" data-a="backdrop"><div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>';
   const d = root.querySelector('.modal'), h = d && d.querySelector('h2');
   if (h) {h.id = 'dlg-title'; d.setAttribute('aria-labelledby', 'dlg-title');}
+  Array.prototype.forEach.call(root.querySelectorAll('form'), hintsInit);
   const f = d && (d.querySelector('input:not([type=hidden]):not([type=file]):not([disabled]):not([type=checkbox]):not([type=number])') || d.querySelector('.modal-f .btn.primary') || d.querySelector('button'));
   if (f) try {f.focus({preventScroll:true});} catch (e) {/* sem ação */}
 }
