@@ -1897,6 +1897,40 @@ iframe.prev-media {
   color: var(--muted);
   font-size: 13px;
 }
+.hx-lab {
+  display: flex;
+  align-items: center;
+}
+.hx-i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 10px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font:
+    italic 600 10px/1 Georgia,
+    serif;
+  flex: none;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.15s;
+}
+.hx-i:hover,
+.hx-i:focus-visible {
+  opacity: 0.85;
+}
+.hx-i[aria-expanded="true"] {
+  opacity: 1;
+}
+.hint-x.hx-off {
+  display: none;
+}
 .err {
   color: var(--bad);
   font-weight: 600;
@@ -6285,7 +6319,7 @@ function secField(c) {
   const k = secKey(c), idx = SECTORS.findIndex(x=>secKey({sector:x}) === k), other = k !== '' && idx < 0;
   return '<div class="field"><label for="c-sector">Tipo de negócio (opcional)</label><select id="c-sector" name="sectorSel" data-a-change="sec-change"><option value="">Sem tipo definido</option>' + SECTORS.map(x=>'<option value="' + esc(x) + '"' + (idx > -1 && SECTORS[idx] === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '<option value="__other"' + (other ? ' selected' : '') + '>Outro (escrever)…</option></select>'
     + '<input id="c-sector-o" name="sectorOther" maxlength="40" value="' + (other ? esc(c.sector) : '') + '" placeholder="Escreva o tipo de negócio" aria-label="Outro tipo de negócio" style="margin-top:6px;' + (other ? '' : 'display:none') + '">'
-    + '<span class="hint">Campanhas do mesmo tipo de negócio não passam seguidas no ecrã, sempre que for possível. Sem tipo, a campanha entra na ordem normal.</span></div>';
+    + '<span class="hint hint-x">Campanhas do mesmo tipo de negócio não passam seguidas no ecrã, sempre que for possível. Sem tipo, a campanha entra na ordem normal.</span></div>';
 }
 /* posição partilhada no loop: campanhas com o mesmo grupo ocupam uma só posição e alternam, uma por volta */
 function shareField(c) {
@@ -6296,7 +6330,7 @@ function shareField(c) {
   return '<div class="field"><label for="c-share">Partilhar a posição no loop (opcional)</label><select id="c-share" name="shareWith"><option value="">Não partilha: tem a sua própria posição</option>'
     + others.map(x=>'<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>Partilha com «' + esc(x.name) + '»' + (x.client ? ' · ' + esc(x.client) : '') + '</option>').join('') + '</select>'
     + (mates.length ? '<span class="hint">Neste grupo: ' + [c.name || 'esta campanha'].concat(mates.map(x=>x.name)).map(esc).join(', ') + '. Para juntar mais campanhas, abra cada uma e escolha uma do grupo.</span>' : '')
-    + '<span class="hint">As campanhas que partilham a posição ocupam um só lugar no loop e passam à vez, uma por volta. Cada uma mantém os seus vídeos, horas e relatório.<details class="more-hint"><summary>Ver como funciona</summary>A 1.ª campanha passa na primeira volta, a 2.ª na segunda, e assim por diante. Cada uma passa menos vezes por minuto: com 4 campanhas no grupo, cada uma passa 4 vezes menos. Se isso não chegar para o mínimo pedido, aparece um aviso no ecrã.</details></span></div>';
+    + '<span class="hint hint-x">As campanhas que partilham a posição ocupam um só lugar no loop e passam à vez, uma por volta. Cada uma mantém os seus vídeos, horas e relatório.<details class="more-hint"><summary>Ver como funciona</summary>A 1.ª campanha passa na primeira volta, a 2.ª na segunda, e assim por diante. Cada uma passa menos vezes por minuto: com 4 campanhas no grupo, cada uma passa 4 vezes menos. Se isso não chegar para o mínimo pedido, aparece um aviso no ecrã.</details></span></div>';
 }
 /* liga ou desliga a campanha de um grupo de posição partilhada e limpa grupos que ficaram só com uma */
 function applyShare(c, sw) {
@@ -6323,17 +6357,32 @@ function campModal(id) {
   modal('<form data-form="campaign" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? (ro ? 'Campanha' : 'Editar campanha') : 'Nova campanha') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><fieldset class="fs"' + (ro ? ' disabled' : '') + '><div class="modal-b">'
     + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours"></div></div>'
     + pauseNote(ex) + secField(c)
-    + '<div class="field"><label for="c-sales">E-mail do comercial (opcional)</label><input id="c-sales" name="sales" type="email" inputmode="email" autocomplete="off" list="c-sales-l" value="' + esc(c.sales || '') + '" placeholder="Ex.: comercial@enif.pt"><datalist id="c-sales-l">' + (function() {const seen = {}, out = []; campaigns.forEach(function(x) {const m = String(x.sales || '').trim().toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(m) + '"></option>');}}); users.filter(function(u) {return u.active;}).forEach(function(u) {const m = String(u.email || '').toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(u.email) + '"></option>');}}); return out.join('');})() + '</datalist><span class="hint">No fim da campanha envio-lhe automaticamente o relatório final, com as imagens dos conteúdos, para poder mostrá-lo ao cliente.</span></div>' + mailStatusLine(ex)
+    + '<div class="field"><label for="c-sales">E-mail do comercial (opcional)</label><input id="c-sales" name="sales" type="email" inputmode="email" autocomplete="off" list="c-sales-l" value="' + esc(c.sales || '') + '" placeholder="Ex.: comercial@enif.pt"><datalist id="c-sales-l">' + (function() {const seen = {}, out = []; campaigns.forEach(function(x) {const m = String(x.sales || '').trim().toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(m) + '"></option>');}}); users.filter(function(u) {return u.active;}).forEach(function(u) {const m = String(u.email || '').toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(u.email) + '"></option>');}}); return out.join('');})() + '</datalist><span class="hint hint-x">No fim da campanha envio-lhe automaticamente o relatório final, com as imagens dos conteúdos, para poder mostrá-lo ao cliente.</span></div>' + mailStatusLine(ex)
     + '<div class="field"><span class="lab">Onde passa</span><div class="checks">' + venues.map(v=>'<label><input type="checkbox" name="venue" value="' + esc(v) + '"' + (c.venues.indexOf(v) > -1 ? ' checked' : '') + '>' + esc(v) + '</label>').join('') + '</div></div>'
     + '<div class="grid2"><div class="field"><label for="c-start">Início</label><input id="c-start" type="date" name="start" value="' + iso(c.start) + '"></div><div class="field" id="c-end-box"><span class="lab-row"><label for="c-end">Fim</label><button type="button" class="linklike noend-btn" data-a="noend" id="c-noend-btn">' + (c.noEnd ? 'Definir fim' : 'Sem fim') + '</button></span>' + (c.noEnd ? '<div class="noend-box" id="c-end-open">Sem fim: passa até ser terminada.</div><input id="c-end" type="date" name="end" value="' + iso(addDays(today, 14)) + '" hidden>' : '<input id="c-end" type="date" name="end" value="' + iso(c.end) + '">') + '<input type="hidden" name="noend" id="c-noend" value="' + (c.noEnd ? '1' : '') + '"></div></div>'
-    + '<div class="field"><span class="lab">Horas em que passa</span><div class="iv-camp" id="c-ivs">' + ivBox('h0', 'h1', civs(c), '', '', '') + '</div><span class="hint" id="c-iv-hint">Pode ter até 3 intervalos no mesmo dia, por exemplo 7h–10h e 19h–22h. Se dois se sobrepuserem, junto-os num só.</span></div>'
-    + '<div class="grid2"><div class="field"><label for="c-dur">Duração do vídeo (segundos)</label><input id="c-dur" type="number" name="dur" min="3" max="60" step="1" value="' + c.dur + '"></div><div class="field"><label for="c-mod">Modalidade de passagem (mínimo)</label><select id="c-mod" name="mod" data-a-change="mod-change">' + modOpts(c.ppm) + '</select><input id="c-ppm" type="number" name="ppm" min="0.2" max="12" step="any" value="' + c.ppm + '" aria-label="Passagens por minuto (mínimo)" style="margin-top:6px;' + (modIdx(c.ppm) < 0 ? '' : 'display:none') + '"></div></div><p class="hint" id="ppm-hint" style="margin:-6px 0 14px">' + ppmHint(c.ppm, c.dur) + '</p><div class="grid2"><div class="field"><label for="c-pri">Prioridade</label><select id="c-pri" name="priority">' + ['Alta', 'Normal'].map(p=>'<option' + (p === c.priority ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div></div><p class="hint" style="margin:-6px 0 14px"><b>Alta:</b> a plataforma garante as passagens por minuto que definiu acima, repetindo a campanha no loop as vezes que forem precisas (as outras passam menos vezes). <b>Normal:</b> passa 1 vez por volta; se o loop for longo, pode ficar abaixo do mínimo e aparece um aviso.</p>'
+    + '<div class="field"><span class="lab">Horas em que passa</span><div class="iv-camp" id="c-ivs">' + ivBox('h0', 'h1', civs(c), '', '', '') + '</div><span class="hint hint-x" id="c-iv-hint">Pode ter até 3 intervalos no mesmo dia, por exemplo 7h–10h e 19h–22h. Se dois se sobrepuserem, junto-os num só.</span></div>'
+    + '<div class="grid2"><div class="field"><label for="c-dur">Duração do vídeo (segundos)</label><input id="c-dur" type="number" name="dur" min="3" max="60" step="1" value="' + c.dur + '"></div><div class="field"><label for="c-mod">Modalidade de passagem (mínimo)</label><select id="c-mod" name="mod" data-a-change="mod-change">' + modOpts(c.ppm) + '</select><input id="c-ppm" type="number" name="ppm" min="0.2" max="12" step="any" value="' + c.ppm + '" aria-label="Passagens por minuto (mínimo)" style="margin-top:6px;' + (modIdx(c.ppm) < 0 ? '' : 'display:none') + '"></div></div><p class="hint hint-x" id="ppm-hint" style="margin:-6px 0 14px">' + ppmHint(c.ppm, c.dur) + '</p><div class="grid2"><div class="field"><label for="c-pri">Prioridade</label><select id="c-pri" name="priority">' + ['Alta', 'Normal'].map(p=>'<option' + (p === c.priority ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div></div><p class="hint hint-x" style="margin:-6px 0 14px"><b>Alta:</b> a plataforma garante as passagens por minuto que definiu acima, repetindo a campanha no loop as vezes que forem precisas (as outras passam menos vezes). <b>Normal:</b> passa 1 vez por volta; se o loop for longo, pode ficar abaixo do mínimo e aparece um aviso.</p>'
     + shareField(c) + itemsField(c) + '<div id="asp-hint"></div>'
     + (ro ? '' : '<div class="ai-box"><button type="button" class="btn sm" data-a="ai-window">' + ic('spark') + 'Sugerir horário com IA</button><span class="hint" id="ai-msg">A IA escolhe a janela com mais passagem de pessoas, mantendo a mesma duração.</span></div>')
     + '<p class="err" id="form-err" role="alert"></p>' + campHist(ex) + '</div></fieldset>'
     + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && can('campanhas.gerir') ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '">Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
   const i = $('#c-name'); if (i && !ro)i.focus();
   aspectHint();
+  hintsInit($('#modal-root form[data-form="campaign"]'));
+}
+/* cada explicação do formulário fica escondida; ao lado do título do campo há um «i» discreto que a abre */
+function hintsInit(f) {
+  if (!f || f.querySelector('fieldset[disabled]')) return;
+  let n = 0;
+  Array.prototype.forEach.call(f.querySelectorAll('.hint-x'), function(h) {
+    let box = h.closest('.field'), lab = null;
+    if (!box) {const pv = h.previousElementSibling; box = pv && pv.classList.contains('grid2') ? pv.querySelector('.field:last-child') : pv;}
+    if (box)lab = box.querySelector('label, .lab');
+    if (!lab || lab.querySelector('[data-a=hint-one]')) return;
+    if (!h.id)h.id = 'hx-' + (++n);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hx-i'; b.setAttribute('data-a', 'hint-one'); b.setAttribute('data-h', h.id); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'Ver explicação'); b.title = 'Ver explicação'; b.textContent = 'i';
+    lab.classList.add('hx-lab'); lab.appendChild(b); h.classList.add('hx-off');
+  });
 }
 
 /* proporção dos vídeos vs. ecrãs */
@@ -7305,8 +7354,8 @@ function mailStatusLine(c) {
   const avLine = av ? '<br>Aviso de fim de campanha: ' + mailPill(mailStatus(av)) + ' · ' + esc(av.to) + ' · ' + esc(mailWhen(av.events[0].t)) + ' <button type="button" class="linklike" data-a="mail-detail" data-id="' + av.id + '">Ver comprovativo</button>'
     : (c.end >= today ? '<br>Aviso de fim de campanha: será enviado a ' + esc(c.sales) + ' ' + (n <= END_WARN ? 'em breve' : 'uma semana antes do fim (' + esc(dFull.format(addDays(c.end, -END_WARN))) + ')') + '.' : '');
   const e = emailLog.find(x=>x.camp === c.id && x.kind !== 'aviso');
-  if (c.noEnd) return '<p class="hint" id="c-mail-st" style="margin:-4px 0 14px">Campanha sem data de fim: o relatório final e o aviso de fim só são enviados quando definir o fim.</p>';
-  if (!e) return '<p class="hint" id="c-mail-st" style="margin:-4px 0 14px">Relatório final: será enviado a ' + esc(c.sales) + ' na manhã a seguir ao fim da campanha (' + esc(dFull.format(addDays(c.end, 1))) + ').' + avLine + '</p>';
+  if (c.noEnd) return '<p class="hint hint-x" id="c-mail-st" style="margin:-4px 0 14px">Campanha sem data de fim: o relatório final e o aviso de fim só são enviados quando definir o fim.</p>';
+  if (!e) return '<p class="hint hint-x" id="c-mail-st" style="margin:-4px 0 14px">Relatório final: será enviado a ' + esc(c.sales) + ' na manhã a seguir ao fim da campanha (' + esc(dFull.format(addDays(c.end, 1))) + ').' + avLine + '</p>';
   return '<p class="hint" id="c-mail-st" style="margin:-4px 0 14px">Último envio do relatório final: ' + mailPill(mailStatus(e)) + ' · ' + esc(e.to) + ' · ' + esc(mailWhen(e.events[0].t)) + ' <button type="button" class="linklike" data-a="mail-detail" data-id="' + e.id + '">Ver comprovativo</button>' + avLine + '</p>';
 }
 function mailSection() {
@@ -8080,6 +8129,11 @@ function upAllSync(g) {
 const upAllLabel = x=>{const ok = screens.filter(z=>fitOf(x, z).ok), ch = x.screens || screens.map(z=>z.id); return ok.length && ok.every(z=>ch.indexOf(z.id) > -1) ? 'Desmarcar todos' : 'Marcar todos';};
 document.addEventListener('change', function(e) {const g = e.target.closest && e.target.closest('[data-up]'); if (g && /^us/.test(e.target.name || ''))upAllSync(g);});
 const actions = {
+  'hint-one':function(t) {
+    const h = document.getElementById(t.getAttribute('data-h')); if (!h) return;
+    const on = h.classList.toggle('hx-off') === false;
+    t.setAttribute('aria-label', on ? 'Ocultar explicação' : 'Ver explicação'); t.title = on ? 'Ocultar explicação' : 'Ver explicação'; t.setAttribute('aria-expanded', on ? 'true' : 'false');
+  },
   'pick-more':function(t) {
     const pk = t.parentNode.querySelector('.picker'); if (!pk) return;
     const on = pk.classList.toggle('all'), n = +t.dataset.n;
