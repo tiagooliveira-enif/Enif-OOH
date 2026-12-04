@@ -142,7 +142,7 @@ body {
 <script>
 (function() {
 'use strict';
-const VERSION = '23';
+const VERSION = '24';
 const Q = new URLSearchParams(location.search);
 const ls = function(k, v) {try {if (v === undefined) {const x = localStorage.getItem(k); return (x === null || x === undefined) ? null : x;} if (v === null)localStorage.removeItem(k); else localStorage.setItem(k, v);} catch (e) {return null;}};
 const code = Q.get('code') || ls('enif.code'), key = Q.get('key') || ls('enif.key');
@@ -198,7 +198,7 @@ async function heartbeat() {
     if (r.reload !== null && r.reload !== undefined && rl !== null && +rl !== r.reload) {ls('enif.reload', String(r.reload)); recarrega('pedido'); return;}
     const pr = r.proof || null;
     if ((pr ? pr.id : null) !== (PROOF ? PROOF.id : null)) {
-      if (pr)refresh().then(function() {setProof(pr);}); else setProof(null);
+      if (pr)startProof(pr); else setProof(null);
     }
     (r.cmds || []).forEach(function(c) {
       if (c.id > acks)acks = c.id;
@@ -229,6 +229,18 @@ async function sendSnap(req) {
   } catch (e) {/* sem ação: o servidor desiste ao fim de 45 s */} finally {snapBusy = false;}
 }
 /* ---------- comprovativo: só passam 1 ou 2 conteúdos, o resto (spot incluído) fica em pausa ---------- */
+/* arranque rápido: busca só a lista (não espera pela descarga dos outros ficheiros), garante primeiro os do comprovativo (até 4 s; se demorar mais passa a ver-se
+   a partir da rede e a cache enche em paralelo) e só depois arranca */
+let proofPending = null;
+async function startProof(pr) {
+  if (proofPending === pr.id) return; proofPending = pr.id;
+  try {
+    const miss = !PL || pr.files.some(function(f) {return !PL.files[f];});
+    if (miss)await fetchPlaylist();
+    if (PL && cache)await Promise.race([Promise.all(pr.files.map(fetchFile)), new Promise(function(r) {setTimeout(r, 4000);})]);
+    setProof(pr);
+  } finally {proofPending = null;}
+}
 function setProof(p) {
   const prev = PROOF ? PROOF.id : null;
   PROOF = p ? {id:p.id, files:p.files, until:Date.now() + (p.until - p.serverTime)} : null;
@@ -283,18 +295,26 @@ function ensureFiles() {
   if (!ensuring)ensuring = ensureFilesRun().then(function() {ensuring = null;}, function() {ensuring = null;});
   return ensuring;
 }
+const inflight = {};
+/* garante um ficheiro na cache; se já houver uma descarga dele a decorrer, espera por ela (nunca descarrega duas vezes) */
+function fetchFile(id) {
+  const f = PL && PL.files[id]; if (!f) return Promise.resolve(false);
+  const k = cacheKey(id, f); if (inflight[id]) return inflight[id];
+  inflight[id] = (async function() {
+    try {
+      if (cache && await cache.match(k)) {have[id] = k; return true;}            // confirma mesmo que está guardado (o navegador pode apagar a cache sem avisar)
+      delete have[id];
+      const r = await fetch(mediaUrl(id)); if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (cache) {await cache.put(k, r); have[id] = k; stats.cached = Object.keys(have).length;}
+      return true;
+    } catch (e) {stats.err = 'transferência ' + id + ': ' + e.message; return false;} finally {delete inflight[id];}
+  })();
+  return inflight[id];
+}
 async function ensureFilesRun() {
   if (!PL) return;
   const ids = Object.keys(PL.files);
-  for (let i = 0; i < ids.length; i++) {
-    const id = ids[i], f = PL.files[id], k = cacheKey(id, f);
-    if (have[id] === k) continue;
-    try {
-      if (cache && await cache.match(k)) {have[id] = k; continue;}
-      const r = await fetch(mediaUrl(id)); if (!r.ok) throw new Error('HTTP ' + r.status);
-      if (cache) {await cache.put(k, r); have[id] = k; stats.cached = Object.keys(have).length;}
-    } catch (e) {stats.err = 'transferência ' + id + ': ' + e.message;}
-  }
+  for (let i = 0; i < ids.length; i++)await fetchFile(ids[i]);
   if (cache) { // apaga só o que já não é usado, e só depois de a lista nova estar completa
     const allOk = ids.every(function(i) {return have[i] === cacheKey(i, PL.files[i]);});
     if (allOk) {
@@ -305,18 +325,21 @@ async function ensureFilesRun() {
   stats.cached = Object.keys(have).length;
 }
 async function refresh() {
+  if (await fetchPlaylist())await ensureFiles(); else if (PL)await ensureFiles();
+}
+async function fetchPlaylist() {
   try {
     const r = await fetch('/api/player/playlist?code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key));
-    if (r.status === 401) {stats.err = 'código/chave inválidos'; return;}
+    if (r.status === 401) {stats.err = 'código/chave inválidos'; return false;}
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json(); stats.net = 'ok'; stats.err = '';
-    if (j.playerVersion !== VERSION) {recarrega('atualização'); return;}
-    const rl = ls('enif.reload'); if (rl !== null && +rl !== j.reload) {ls('enif.reload', String(j.reload)); recarrega('pedido'); return;}
+    if (j.playerVersion !== VERSION) {recarrega('atualização'); return false;}
+    const rl = ls('enif.reload'); if (rl !== null && +rl !== j.reload) {ls('enif.reload', String(j.reload)); recarrega('pedido'); return false;}
     ls('enif.reload', String(j.reload));
     if (typeof j.generated === 'number')skew = j.generated - Date.now();
     PL = j; ls('enif.playlist', JSON.stringify(j)); applyArea();
-  } catch (e) {stats.net = 'sem ligação'; if (!PL) {try {PL = JSON.parse(ls('enif.playlist') || 'null');} catch (x) {PL = null;}}}
-  await ensureFiles();
+    return true;
+  } catch (e) {stats.net = 'sem ligação'; if (!PL) {try {PL = JSON.parse(ls('enif.playlist') || 'null');} catch (x) {PL = null;}} return false;}
 }
 /* ---------- reprodução ---------- */
 const dimsOf = function(r) {const m = /(\d+)\s*[×x]\s*(\d+)/.exec(r || ''); return m && +m[1] > 0 && +m[2] > 0 ? {w:+m[1], h:+m[2]} : null;};
@@ -470,6 +493,9 @@ setInterval(drawDbg, 1000);
   /* sinal de vida e envio das passagens começam já: não esperam pela descarga dos vídeos (num ecrã novo pode demorar muitos minutos) */
   setInterval(refresh, REFRESH); setInterval(heartbeat, HB); setInterval(flush, FLUSH);
   heartbeat();
+  try {                                                                           // canal aberto: o servidor avisa na hora (comprovativo, atualizar agora…); sem ele continua a valer o sinal de vida de 10 s
+    if (window.EventSource) {const es = new EventSource('/api/player/events?code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key)); es.onmessage = function() {heartbeat();};}
+  } catch (e) {/* sem ação */}
   await refresh();
   // vigilante: se nada mudar durante 10 minutos, recarrega a página (sem nunca ficar preto: arranca da lista guardada)
   setInterval(function() {if (PL && Date.now() - lastFrameAt > 600e3)recarrega('preso');}, 60000);

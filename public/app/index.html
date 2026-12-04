@@ -8191,6 +8191,17 @@ function upAllSync(g) {
 }
 const upAllLabel = x=>{const ok = screens.filter(z=>fitOf(x, z).ok), ch = x.screens || screens.map(z=>z.id); return ok.length && ok.every(z=>ch.indexOf(z.id) > -1) ? 'Desmarcar todos' : 'Marcar todos';};
 document.addEventListener('change', function(e) {const g = e.target.closest && e.target.closest('[data-up]'); if (g && /^us/.test(e.target.name || ''))upAllSync(g);});
+var prepT = 0;
+document.addEventListener('change', function(e) {
+  const f = e.target.closest && e.target.closest('form[data-form="proof"]');
+  if (!f || e.target.name !== 'file') return;
+  clearTimeout(prepT);
+  prepT = setTimeout(function() {
+    const ids = Array.from(f.querySelectorAll('input[name="file"]:checked')).map(function(x) {return x.value;});
+    if (!ids.length || ids.length > 2) return;
+    api('POST', '/api/screens/' + encodeURIComponent(f.dataset.id) + '/proof/prep', {files: ids}).catch(function() {});
+  }, 400);
+});
 const actions = {
   'hint-one':function(t) {
     const h = document.getElementById(t.getAttribute('data-h')); if (!h) return;

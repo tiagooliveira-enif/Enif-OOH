@@ -14,7 +14,7 @@ const TZ = process.env.TZ_NAME || 'Europe/Lisbon';
 const MAX_UPLOAD = (+process.env.MAX_UPLOAD_MB || 6144) * 1048576;
 const ONLINE_MS = 150 * 1000;            // sem sinal de vida há mais de 2,5 min = offline
 const IDLE_MS = Math.round((+process.env.IDLE_MIN || 15) * 60000);   // a sessão termina se ninguém usar a página durante este tempo
-const PLAYER_VERSION = '23';              // mudar para obrigar os players a recarregar
+const PLAYER_VERSION = '24';              // mudar para obrigar os players a recarregar
 const MEDIA = path.join(DATA, 'media');
 fs.mkdirSync(MEDIA, { recursive: true });
 
@@ -486,6 +486,20 @@ function healthOf(sc) {
 /* comprovativo: o ecrã repõe só 1 ou 2 conteúdos (que servem ao ecrã), no máximo 2 minutos, para filmar o vídeo de prova.
    Tudo o resto pausa (spot da Enif incluído). As passagens do comprovativo não são guardadas, por isso não entram nos relatórios. */
 const PROOF_MAX = 120;
+/* canal aberto com cada player (Server-Sent Events): o servidor «acorda-o» na hora (comprovativo, ver agora, atualizar agora…) em vez de esperar pelo próximo sinal de vida (10 s).
+   Se o canal falhar, o player continua a funcionar como antes, pelo sinal de vida. */
+const KICKS = new Map();
+function kick(id) { const set = KICKS.get(id); if (set) set.forEach(r => { try { r.write('data: kick\n\n'); } catch (e) { /* sem ação */ } }); }
+function openEvents(req, res, u) {
+  const s = screenAuth(u.searchParams.get('code'), u.searchParams.get('key')); if (!s) throw new HttpError(401, 'Código ou chave inválidos');
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.write('retry: 3000\n\n');
+  let set = KICKS.get(s.id); if (!set) { set = new Set(); KICKS.set(s.id, set); }
+  while (set.size >= 3) { const o = set.values().next().value; set.delete(o); try { o.end(); } catch (e) { /* sem ação */ } }   // no máximo 3 canais por ecrã (o mais antigo sai)
+  set.add(res);
+  const ka = setInterval(() => { try { res.write(': \n\n'); } catch (e) { /* sem ação */ } }, 25000);
+  req.on('close', () => { clearInterval(ka); set.delete(res); if (!set.size) KICKS.delete(s.id); });
+}
 const fileNames = ids => ids.map(id => { const f = contentAny(id); return f ? f.name : id; }).join(' e ');
 function proofEnd(id, who, manual) {
   const r = q1('SELECT * FROM proofs WHERE screen=?', id); if (!r) return;
@@ -843,6 +857,7 @@ function playlistFor(scr) {
   const camps = docs('campaigns'), ctx = sharedCtx();
   const now = S.lisbonNow(TZ), days = {}, used = {}, proof = proofView(proofRow(scr.id));
   if (proof) proof.files.forEach(f => { used[f] = 1; });
+  const prep = getDoc('settings', 'prep-' + scr.id); if (prep && prep.until > Date.now()) prep.files.forEach(f => { used[f] = 1; });          // escolhidos na janela do comprovativo: já vêm para o PC
   [now.date, S.addDay(now.date, 1)].forEach(d => {
     days[d] = S.dayLoops(scr, camps, d, ctx, now.date);
     Object.values(days[d]).forEach(l => { if (l) l.seq.concat(l.spot5 ? [l.spot5] : []).forEach(e => (e.spot ? e.files : e.items).forEach(f => { used[f] = 1; })); });
@@ -1512,7 +1527,7 @@ const router = async (req, res) => {
     if (v && v.state === 'wait' && now - v.at < 40000) return send(res, 200, { ok: true, req: v.req });      // já há um pedido a caminho
     v = { req: now, at: now, state: 'wait' }; SNAP.set(scr.id, v);
     run('DELETE FROM cmds WHERE screen=? AND kind=?', scr.id, 'snap');
-    run('INSERT INTO cmds(screen,kind,ts) VALUES(?,?,?)', scr.id, 'snap', now);
+    run('INSERT INTO cmds(screen,kind,ts) VALUES(?,?,?)', scr.id, 'snap', now); kick(scr.id);
     return send(res, 200, { ok: true, req: v.req });
   }
   if ((r = /^\/api\/screens\/([\w.-]+)\/restart-pc$/.exec(p)) && m === 'POST') {          // reiniciar o PC do ecrã (Windows): o PC vê o pedido na consulta rápida (3 s)
@@ -1528,7 +1543,7 @@ const router = async (req, res) => {
     if (r[2] === 'test') need(user, 'ecras.gerir'); else if (!A.can(user, 'ecras.gerir') && !A.can(user, 'playlist.gerir')) throw new HttpError(403, 'Não tem permissão para esta ação.');
     const sc = getDoc('screens', r[1]); if (!sc) throw new HttpError(404, 'Ecrã não existe');
     run('DELETE FROM cmds WHERE screen=? AND kind=?', sc.id, r[2]);
-    run('INSERT INTO cmds(screen,kind,ts) VALUES(?,?,?)', sc.id, r[2], Date.now());
+    run('INSERT INTO cmds(screen,kind,ts) VALUES(?,?,?)', sc.id, r[2], Date.now()); kick(sc.id);
     audit(user, r[2] === 'test' ? 'Teste no ecrã' : 'Atualizar agora no ecrã', sc.id + ' · ' + sc.venue);
     return send(res, 200, { ok: true });
   }
@@ -1544,14 +1559,26 @@ const router = async (req, res) => {
     const secs = Math.min(PROOF_MAX, Math.max(10, Math.round(+b.secs) || PROOF_MAX));
     run('INSERT INTO proofs(screen,files,t0,secs,who) VALUES(?,?,?,?,?)', sc.id, JSON.stringify(files), Date.now(), secs, user.name);
     audit(user, 'Comprovativo iniciado', fileNames(files) + ' · ' + sc.id + ' · ' + secs + ' s');
+    kick(sc.id);
     return send(res, 200, { ok: true, proof: proofView(proofRow(sc.id)) });
+  }
+  if ((r = /^\/api\/screens\/([\w.-]+)\/proof\/prep$/.exec(p)) && m === 'POST') {    // ao escolher os conteúdos na janela, o ecrã já os vai buscar (para o comprovativo arrancar logo)
+    const user = needUser(req, u); need(user, 'playlist.gerir');
+    const sc = getDoc('screens', r[1]); if (!sc) throw new HttpError(404, 'Ecrã não existe');
+    const b = await readJson(req), files = Array.isArray(b.files) ? [...new Set(b.files.map(String))] : [];
+    if (files.length < 1 || files.length > 2) throw bad('Escolha 1 ou 2 conteúdos.');
+    files.forEach(id => { const f = getDoc('contents', id); if (!f || f.ready === false || !S.okFor(f, sc) || !q1('SELECT 1 FROM files WHERE id=?', id)) throw bad('Um dos conteúdos não serve a este ecrã.'); });
+    putDoc('settings', 'prep-' + sc.id, { files, until: Date.now() + 10 * 60000 });
+    run('DELETE FROM cmds WHERE screen=? AND kind=?', sc.id, 'sync'); run('INSERT INTO cmds(screen,kind,ts) VALUES(?,?,?)', sc.id, 'sync', Date.now()); kick(sc.id);
+    return send(res, 200, { ok: true });
   }
   if ((r = /^\/api\/screens\/([\w.-]+)\/proof\/stop$/.exec(p)) && m === 'POST') {
     const user = needUser(req, u); need(user, 'playlist.gerir');
     if (!getDoc('screens', r[1])) throw new HttpError(404, 'Ecrã não existe');
-    proofEnd(r[1], user, true);
+    proofEnd(r[1], user, true); kick(r[1]);
     return send(res, 200, { ok: true });
   }
+  if (m === 'GET' && p === '/api/player/events') return openEvents(req, res, u);
   if (p.startsWith('/api/player/')) return playerApi(req, res, u, m === 'POST' ? await readJson(req, 5e6) : {});
   if (m === 'GET' && (r = /^\/media\/(\w+)$/.exec(p))) return media(req, res, u, r[1]);
   if (m === 'GET' && (p.startsWith('/player') || p.startsWith('/app'))) return serveStatic(res, p.replace(/^\//, ''));
