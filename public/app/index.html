@@ -3813,6 +3813,9 @@ button.avatar {
     animation: none;
   }
 }
+.pr-q {
+  margin: 0 0 8px;
+}
 .pr-files {
   max-height: 240px;
   overflow-y: auto;
@@ -5014,7 +5017,7 @@ function proofModal(id) {
   if (s.status === 'offline' || s.status === 'fora' || s.status === 'novo') {toast('O ecrã não está online. Só se pode gravar com o ecrã ligado.'); return;}
   if (!proofFiles(s).fs.length) {toast('Não há conteúdos na biblioteca que sirvam neste ecrã.'); return;}
   modal('<form data-form="proof" data-id="' + id + '" novalidate><div class="modal-h"><div><h2>Gravar comprovativo</h2><p class="muted">' + esc(s.venue) + ' · ' + esc(s.spot) + ' · ' + esc(s.res || '') + '</p></div><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
-    + '<div class="field"><span class="lab">Conteúdos a repor (1 ou 2)</span><div id="pr-files" class="pr-files">' + proofFiles(s).html + '</div><span class="hint">Aparecem todos os conteúdos da biblioteca que passam neste ecrã. Os que não servem (outra resolução ou proporção) não aparecem.</span></div>'
+    + '<div class="field"><span class="lab">Conteúdos a repor (1 ou 2)</span><input type="search" id="pr-q" class="pr-q" placeholder="Pesquisar conteúdo pelo nome" autocomplete="off" aria-label="Pesquisar conteúdo pelo nome"><div id="pr-files" class="pr-files">' + proofFiles(s).html + '</div><p class="hint" id="pr-none" hidden>Nenhum conteúdo com esse nome.</p><span class="hint">Aparecem todos os conteúdos da biblioteca que passam neste ecrã. Os que não servem (outra resolução ou proporção) não aparecem.</span></div>'
     + '<div class="field"><label for="pr-secs">Durante quanto tempo (máximo 2 minutos)</label><select id="pr-secs" name="secs"><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="90">1 minuto e 30</option><option value="120" selected>2 minutos</option></select></div>'
     + '<div class="pl-warn">' + ic('alert') + '<span>Enquanto grava, o ecrã passa <b>só</b> o que escolher. Todo o resto pausa, incluindo o spot da Enif, e volta ao normal sozinho no fim do tempo (ou ao carregar em «Terminar já»). <b>Estas passagens não contam nos relatórios.</b></span></div>'
     + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Começar a gravar</button></div></form>');
@@ -6527,6 +6530,7 @@ const MANUAL = {
   {h:'Gravar comprovativo', need:'playlist.gerir', steps:[
    ['Abra o ecrã e carregue em «Gravar comprovativo»', 'Serve para repor um vídeo de comprovativo no ecrã.'],
    ['Escolha 1 ou 2 conteúdos e a duração', 'A lista mostra todos os conteúdos da biblioteca que passam neste ecrã (os de outra resolução não aparecem). Duração de 30, 60, 90 ou 120 segundos (máximo 2 minutos).'],
+   ['Procure o conteúdo pelo nome', 'Se a lista for grande, escreva parte do nome em «Pesquisar conteúdo pelo nome»: a lista fica só com o que corresponde (sem contar maiúsculas nem acentos). O que já marcou continua marcado, por isso pode pesquisar um, marcá-lo, e pesquisar o outro.'],
    ['Comece', 'Enquanto grava, o ecrã passa só esses conteúdos; o resto da playlist e o spot da Enif ficam em pausa. Termina sozinho, ou carregue em «Terminar» na barra do ecrã.'],
    ['Relatórios', 'Estas passagens não contam nos relatórios e ficam registadas no histórico.']]},
   {h:'Ficha técnica do ecrã (PDF)', need:'ecras.ver', steps:[
@@ -8715,6 +8719,11 @@ document.addEventListener('input', function(e) {
   if (id === 'q') {state.q = e.target.value; state.limit = 10; drawScreenList();}
   else if (id === 'cq') {state.cq = e.target.value; const r = $('#camp-rows'), n = $('#cq-n'); if (r)r.innerHTML = campRows(); const mg = $('#mgrid'); if (mg)mg.innerHTML = monthGrid(); if (n)n.textContent = campHint(); const cr = $('#cq-res-w'); if (cr)cr.innerHTML = campResults();}
   else if (id === 'c-ppm' || id === 'c-dur') {const h = $('#ppm-hint'), p = $('#c-ppm'), d = $('#c-dur'); if (h && p && d)h.textContent = ppmHint(parseFloat(p.value), parseFloat(d.value)); if (id === 'c-dur') {const dv = parseInt(d.value, 10); document.querySelectorAll('input[name^="cis_"]').forEach(function(x) {if (dv > 0) {x.max = dv; x.placeholder = dv;}});}}
+  else if (id === 'pr-q') {
+    const q = normQ(e.target.value); let n = 0;
+    document.querySelectorAll('#pr-files .row-check').forEach(function(l) {const on = !q || normQ(l.textContent).indexOf(q) > -1; l.hidden = !on; if (on)n++;});
+    const m = $('#pr-none'); if (m)m.hidden = n > 0;
+  }
   else if (id === 'cp-q') {
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll('#modal-root .vgroup').forEach(function(g) {
