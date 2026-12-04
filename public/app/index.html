@@ -6465,7 +6465,6 @@ function aspectHint() {
   el.innerHTML = out.join('');
 }
 document.addEventListener('change', function(e) {if (e.target.name === 'venue' || e.target.name === 'ci' || (e.target.closest && e.target.closest('form[data-form="campaign"]') && /^(start|end|h0|h1|dur|priority|shareWith)$/.test(e.target.name || '')))aspectHint();});
-document.addEventListener('change', function(e) {if (e.target.name === 'venue' || e.target.name === 'ci' || (e.target.closest && e.target.closest('form[data-form="campaign"]') && /^(start|end|h0|h1|dur|priority|shareWith)$/.test(e.target.name || '')))aspectHint();});
 document.addEventListener('click', function(e) {if (e.target.closest && e.target.closest('#c-noend-btn'))setTimeout(aspectHint, 0);});
 
 /* ---------- armazenamento ---------- */
@@ -8028,13 +8027,13 @@ function diffOps() {
   extraOps.forEach(function(o) {ops.push(o);});
   return {ops:ops, cur:cur};
 }
-let saving = false, saveTimer = null, offlineSave = false;
+let saving = false, saveTimer = null, offlineSave = false, editSeq = 0;   // editSeq conta as gravações: uma resposta de estado pedida antes de uma gravação é antiga e não pode sobrepor-se
 function queueSave() {if (!state.user) return; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 0);}
 async function saveNow() {
   if (!state.user) return;
   if (saving) {clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); return;}
   const d = diffOps(); if (!d.ops.length) return;
-  saving = true;
+  saving = true; editSeq++;
   const mine = extraOps.slice();
   try {
     await api('POST', '/api/sync', {ops:d.ops});
@@ -8096,9 +8095,13 @@ async function poll(force) {
   tick();
   if (!force && hasPending()) {if (offlineSave)queueSave(); return;}
   polling = true;
+  const seq0 = editSeq;
   try {
     const st = await api('GET', '/api/state'), sig = sigOf(st);
-    if (force || sig !== lastSig) {lastSig = sig; applyState(st); if (force || !typing())render();}
+    // se entretanto houve alterações (a guardar, por guardar ou já guardadas), esta resposta é de antes delas: usá-la apagava o que acabou de ser guardado
+    const stale = saving || editSeq !== seq0 || hasPending();
+    if (stale) {if (force && !typing())render();}
+    else if (force || sig !== lastSig) {lastSig = sig; applyState(st); if (force || !typing())render();}
   } catch (e) {/* sem ação */}
   polling = false;
 }
