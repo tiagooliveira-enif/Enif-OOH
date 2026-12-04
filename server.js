@@ -620,7 +620,7 @@ function screenViews(withKeys) {
     const worst = Object.keys(g.scr).sort((a, b) => g.scr[b] - g.scr[a])[0], nScr = Object.keys(g.scr).length;
     const part = v => '«' + v.name + '» ' + (v.scr.size === 1 ? 'falhou ' + v.n + ' vezes' : 'falhou em ' + v.scr.size + ' ecrãs (' + v.n + ' vezes)');
     const detail = (c ? 'Na campanha ' : 'No ') + nm + ', o vídeo ' + vids.slice(0, 3).map(part).join('; o vídeo ') + (vids.length > 3 ? ' e mais ' + (vids.length - 3) : '') + ' nas últimas 24 h' + (nScr === 1 ? ' (ecrã ' + worst + ')' : '') + '. Veja a qualidade do vídeo em Conteúdos.';
-    alerts.push({ id: key, sev: 'warn', screen: worst, camp: c ? cid : undefined, title: 'Vídeo a falhar', detail, time: fmtHM(g.last) });
+    alerts.push({ id: key, sev: 'warn', screen: worst, camp: c ? cid : undefined, title: 'Vídeo a falhar', detail, time: fmtHM(g.last), nScr });
   });
   underList().forEach(u => {
     if (resolved.has(u.id)) return;
@@ -787,7 +787,7 @@ async function alertMailTick(send) {
   const now = Date.now(), cur = importantAlerts(!!send), curIds = new Set(cur.map(a => a.id)); let sent = 0;
   const mail = async (kind, subject, text) => { const to = admins.filter(u => wantsMail(u, kind)).map(mailTo); for (const addr of to) { try { await go(addr, subject, text); } catch (e) { console.error('E-mail de alerta falhou:', e.message); return false; } } return true; };   // sem destinatários também conta como tratado
   for (const b of batchesOf(cur.filter(a => !q1('SELECT 1 FROM alert_mail WHERE id=?', a.id)))) {
-    if (q1('SELECT COUNT(*) n FROM alert_mail WHERE ts>?', now - 864e5).n >= MAIL_DAILY_MAX) break;
+    if (q1('SELECT COUNT(DISTINCT ts) n FROM alert_mail WHERE ts>?', now - 864e5).n >= MAIL_DAILY_MAX) break;
     const a = b[0], one = b.length === 1, t = grpOf(a.id), title = one ? a.title : GRP_T[t](b.length);
     const where = a.screen ? ' (ecrã ' + a.screen + ')' : '';
     const subject = '[Enif DOOH] ' + title + (one && a.screen ? ': ' + a.screen : ''), text = one ? a.title + where + '\n\n' + a.detail + '\n\nAbra a plataforma para ver e resolver.\n\nEnif DOOH' : title + '\n\n' + grpLines(b) + '\n\nAbra a plataforma para ver e resolver, ecrã a ecrã.\n\nEnif DOOH';
@@ -835,7 +835,7 @@ async function alertPushTick(send) {
     const tell = async (kind, payload) => { for (const u of admins.filter(x => wantsPush(x, kind))) { try { sent += await go(u, payload); } catch (e) { console.error('Aviso push falhou:', e.message); } } };
     for (const b of batchesOf(cur.filter(a => !q1('SELECT 1 FROM alert_push WHERE id=?', a.id)))) {
       const a = b[0], one = b.length === 1, t = grpOf(a.id), title = one ? a.title : GRP_T[t](b.length);
-      const cap = q1('SELECT COUNT(*) n FROM alert_push WHERE ts>?', now - 864e5).n >= MAIL_DAILY_MAX;
+      const cap = q1('SELECT COUNT(DISTINCT ts) n FROM alert_push WHERE ts>?', now - 864e5).n >= MAIL_DAILY_MAX;
       b.forEach(x => run('INSERT INTO alert_push(id,ts,title,screen) VALUES(?,?,?,?)', x.id, now, x.title, x.screen || null));
       if (first || cap) continue;                                                  // na primeira vez só regista o que já estava aberto (não avisa tudo de uma vez)
       await tell(mailKind(a), { title: title + (one && a.screen ? ' · ' + a.screen : ''), body: one ? String(a.detail || '').slice(0, 300) : b.map(x => x.screen || x.title).join(', ').slice(0, 300), tag: one ? 'al-' + a.id : 'al-grp-' + t, url: '/app/' });

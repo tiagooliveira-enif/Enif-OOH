@@ -5300,8 +5300,33 @@ const GRP = {
   under:{ti:n=>n + ' campanhas abaixo do contratado', tx:'Carregue para ver campanha a campanha.', by:'camp', btn:'Escolher campanha'}
 };
 const grpType = a=>{const m = /^(off|fail|rb|disk|vf|under)-/.exec(a.id || ''); return m ? m[1] : '';};
+/* um ecrã sem ligação já explica as campanhas «abaixo do contratado» desse ecrã; falhas de reprodução de um ecrã já explicam os vídeos a falhar só nele.
+   Esses avisos juntam-se ao do ecrã («Afeta 3 campanhas: …») em vez de aparecerem à parte. */
+function absorbedOf(a) {
+  const t = grpType(a); if (t !== 'off' && t !== 'fail') return [];
+  return alerts.filter(function(x) {
+    if (x.screen !== a.screen) return false;
+    return t === 'off' ? (grpType(x) === 'under' && /sem sinal/.test(x.detail || '')) : (grpType(x) === 'vf' && x.nScr === 1);
+  });
+}
+function shownAlerts() {
+  const gone = {};
+  alerts.forEach(function(a) {absorbedOf(a).forEach(function(x) {gone[x.id] = 1;});});
+  return alerts.filter(a=>!gone[a.id]).map(function(a) {
+    const ab = absorbedOf(a); if (!ab.length) return a;
+    const names = ab.map(x=>{const c = x.camp ? campById(x.camp) : null; return c ? '«' + c.name + '»' : '';}).filter(Boolean);
+    return Object.assign({}, a, {detail:a.detail + ' ' + (grpType(a) === 'off' ? 'Afeta ' : 'Campanhas com vídeos a falhar neste ecrã: ') + (grpType(a) === 'off' ? ab.length + (ab.length === 1 ? ' campanha' : ' campanhas') + (names.length ? ': ' + names.join(', ') : '') : names.join(', ')) + '.'});
+  });
+}
+/* resolver um aviso resolve também os que ele absorveu (as campanhas «abaixo do contratado» por causa desse ecrã) */
+function resolveAlerts(list) {
+  const ids = {};
+  list.forEach(function(a) {ids[a.id] = 1; absorbedOf(a).forEach(function(x) {ids[x.id] = 1;});});
+  Object.keys(ids).forEach(function(id) {extraOps.push({op:'del', coll:'alerts', id:id});});
+  alerts = alerts.filter(a=>!ids[a.id]);
+}
 function alertGroups() {
-  const by = {}, out = [];
+  const by = {}, out = [], alerts = shownAlerts();
   alerts.forEach(function(a) {const t = grpType(a); if (t)(by[t] = by[t] || []).push(a);});
   alerts.forEach(function(a) {
     const t = grpType(a), g = t && by[t].length > 1 ? by[t] : null;
@@ -5313,7 +5338,7 @@ function alertGroups() {
   return out;
 }
 function alertGrpModal(t) {
-  const g = alerts.filter(a=>grpType(a) === t), def = GRP[t]; if (!def) return;
+  const g = shownAlerts().filter(a=>grpType(a) === t), def = GRP[t]; if (!def) return;
   if (!g.length) {closeModal(); return;}
   const cSee = can('ecras.ver'), cRes = can('alertas.resolver');
   const rows = g.map(function(a) {
@@ -5626,17 +5651,17 @@ function viewDash() {
   const fora = screens.filter(s=>s.status === 'fora').length;
   const act = campaigns.filter(c=>statusOf(c) === 'Ativa').length;
   const sched = campaigns.filter(c=>statusOf(c) === 'Agendada').length;
-  const crit = alerts.filter(a=>a.sev === 'bad').length;
+  const crit = shownAlerts().filter(a=>a.sev === 'bad').length;
   const G = allIssues();
   const impr = dashImpr();
   const kpis = '<div class="kpis">'
     + '<div class="card kpi"><div class="label">Ecrãs online</div><div class="val">' + online + ' <small>/ ' + total + '</small></div><div class="note">' + (att ? att + ' a precisar de atenção' : 'Tudo a funcionar') + '</div></div>'
     + '<div class="card kpi"><div class="label">Campanhas ativas</div><div class="val">' + act + '</div><div class="note">' + sched + ' agendada' + (sched === 1 ? '' : 's') + '</div></div>'
-    + '<div class="card kpi' + (alerts.length + G.length ? ' alert' : '') + '"><div class="label">Alertas abertos</div><div class="val">' + (alerts.length + G.length) + '</div><div class="note">' + (crit ? crit + ' crítico' + (crit === 1 ? '' : 's') : 'Nenhum crítico') + '</div></div>'
+    + '<div class="card kpi' + (shownAlerts().length + G.length ? ' alert' : '') + '"><div class="label">Alertas abertos</div><div class="val">' + (shownAlerts().length + G.length) + '</div><div class="note">' + (crit ? crit + ' crítico' + (crit === 1 ? '' : 's') : 'Nenhum crítico') + '</div></div>'
     + '<div class="card kpi"><div class="label">Visualizações estimadas hoje</div><div class="val">' + (isNil(impr) ? '—' : fmt.format(impr)) + '</div><div class="note">Até às ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div></div>'
     + '</div>';
   const cSee = can('ecras.ver'), cRes = can('alertas.resolver'), cCamp = can('campanhas.gerir');
-  const alReal = alerts.length ? alertGroups().map(function(x) {
+  const alReal = shownAlerts().length ? alertGroups().map(function(x) {
     if (x.grp) {
       const gi = x.sev === 'bad' ? 'off' : 'alert';
       return '<div class="item" data-a="alert-grp" data-t="' + x.type + '" style="cursor:pointer"><span class="ico ' + x.sev + '">' + ic(gi, '') + '</span><div class="grow"><div class="title">' + esc(x.title) + '</div><div class="muted">' + esc(x.detail) + '</div><div class="acts"><button class="btn sm" data-a="alert-grp" data-t="' + x.type + '">' + GRP[x.type].btn + ' (' + x.items.length + ')</button>' + (cRes ? '<button class="btn sm ghost" data-a="grp-resolve" data-t="' + x.type + '">' + ic('check') + 'Marcar tudo como resolvido</button>' : '') + '</div></div><span class="muted mono">' + x.time + '</span></div>';
@@ -6540,7 +6565,7 @@ const MANUAL = {
    ['Perceba o aviso «abaixo do contratado»', 'Quando uma campanha passa menos de 90 % das passagens previstas nas últimas 24 h, aparece um alerta com a causa principal (por exemplo, um ecrã sem sinal). Carregue em «Ver campanha» ou «Ver ecrã». Um ecrã sem internet não conta: continua a passar e guarda as passagens, e só depois de voltar e as enviar é que a plataforma faz a conta e, se ficou mesmo abaixo, avisa. Este aviso é só interno: não aparece nos relatórios.', 'campanhas.ver'],
    ['Receba os avisos importantes por e-mail', 'O administrador recebe um e-mail quando um ecrã fica sem ligação há 15 minutos ou mais, uma campanha fica quase sem passagens, o disco está quase cheio ou a cópia de segurança falha, e outro quando o problema se resolve. Às segundas-feiras às 8h recebe também um resumo da semana (ecrãs, alertas, campanhas, disco e cópias). Escolha em «Notificações > Preferências» (coluna E-mail).', 'admin'],
    ['Receba avisos no computador, mesmo com a página fechada', 'Em «Notificações > Preferências», em «Avisos com a página fechada», carregue em «Ativar neste computador» e permita as notificações no browser. Os avisos importantes (ecrã sem ligação, campanha abaixo do contratado, disco e cópia de segurança) passam a aparecer no ecrã do computador, mesmo sem sessão iniciada e sem a Enif aberta; o browser só tem de estar a correr (pode estar minimizado). Ative em cada computador onde os quer receber; «Desativar» retira-o. Se desligar «Computador» num tipo de aviso, esse tipo deixa de chegar. Só o administrador recebe estes avisos.', 'admin'],
-   ['Avisos agrupados', 'Quando 2 ou mais ecrãs (ou campanhas) têm o mesmo problema (por exemplo, vários ecrãs sem ligação por um corte de luz, ou vários vídeos a falhar) aparece um só aviso, como «3 ecrãs sem ligação». Carregue nele (ou em «Escolher ecrã») para abrir a lista: cada linha tem «Ver ecrã» (ou «Ver campanha») e «Resolvido», para tratar um a um. Com um só ecrã o aviso aparece normal. Os e-mails e os avisos no computador seguem a mesma regra: uma só mensagem em vez de uma por ecrã.'],
+   ['Avisos agrupados', 'Quando 2 ou mais ecrãs (ou campanhas) têm o mesmo problema (por exemplo, vários ecrãs sem ligação por um corte de luz, ou vários vídeos a falhar) aparece um só aviso, como «3 ecrãs sem ligação». Carregue nele (ou em «Escolher ecrã») para abrir a lista: cada linha tem «Ver ecrã» (ou «Ver campanha») e «Resolvido», para tratar um a um. Com um só ecrã o aviso aparece normal. O aviso de um ecrã sem ligação diz quantas campanhas afeta (e já não surgem à parte como «abaixo do contratado»); o de falhas de reprodução diz as campanhas com vídeos a falhar nesse ecrã. Ao resolver o aviso, resolvem-se também esses avisos. Os e-mails e os avisos no computador seguem a mesma regra: uma só mensagem em vez de uma por ecrã.'],
    ['Dê o alerta como resolvido', 'Depois de tratar do problema, carregue em «Marcar como resolvido» para o alerta sair da lista.', 'alertas.resolver'],
    ['Confira o que está no ar', 'Em «A reproduzir agora» vê o que passa neste momento. «Por campanha» mostra cada campanha e em quantos ecrãs passa; «Por ecrã» mostra cada ecrã num cartão, com a bolinha de estado (verde, amarela ou vermelha) e o número de campanhas que estão a passar. Os ecrãs com problema vêm primeiro: sem ligação, por emparelhar e nada a passar agora. Com 6 ou mais ecrãs abre sozinho em «Por ecrã», e pode mudar quando quiser.'],
    ['Veja o Calendário', 'O cartão «Calendário» lê só os eventos com a palavra definida (por exemplo «SPOTS DIGITAIS»). Quando faltam 48 horas exatas para um evento aparece «Verificar Evento». Carregue em + para ver os detalhes e em «Lida» para o aviso desaparecer.'],
@@ -8286,15 +8311,15 @@ const actions = {
   'alert-grp':function(t, e) {if (e && e.target.closest('[data-a="grp-resolve"]')) return; alertGrpModal(t.dataset.t);},
   'grp-resolve':function(t, e) {
     if (!guard('alertas.resolver')) return; if (e)e.stopPropagation();
-    const ty = t.dataset.t; alerts.filter(a=>grpType(a) === ty).forEach(a=>extraOps.push({op:'del', coll:'alerts', id:a.id})); alerts = alerts.filter(a=>grpType(a) !== ty);
+    const ty = t.dataset.t; resolveAlerts(shownAlerts().filter(a=>grpType(a) === ty));
     toast('Avisos marcados como resolvidos.'); render();
   },
   'grp-resolve-one':function(t) {
     if (!guard('alertas.resolver')) return;
-    extraOps.push({op:'del', coll:'alerts', id:t.dataset.id}); alerts = alerts.filter(a=>a.id !== t.dataset.id);
+    resolveAlerts(alerts.filter(a=>a.id === t.dataset.id));
     toast('Aviso marcado como resolvido.'); render(); alertGrpModal(t.dataset.t);
   },
-  'resolve-alert':function(t) {if (!guard('alertas.resolver')) return; extraOps.push({op:'del', coll:'alerts', id:t.dataset.id}); alerts = alerts.filter(a=>a.id !== t.dataset.id); toast('Alerta marcado como resolvido.'); render();},
+  'resolve-alert':function(t) {if (!guard('alertas.resolver')) return; resolveAlerts(alerts.filter(a=>a.id === t.dataset.id)); toast('Alerta marcado como resolvido.'); render();},
   'resolve-screen':function(t) {if (!guard('alertas.resolver')) return; alerts.filter(a=>a.screen === t.dataset.id).forEach(a=>extraOps.push({op:'del', coll:'alerts', id:a.id})); alerts = alerts.filter(a=>a.screen !== t.dataset.id); closeModal(); toast('Alertas do ecrã resolvidos.'); render();},
   health:function(t) {api('GET', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/saude').then(function(h) {healthCache[t.dataset.id] = h; healthModal(t.dataset.id, h);}).catch(function(e) {toast('Não foi possível carregar a saúde do ecrã: ' + e.message);});},
   fails:function(t) {api('GET', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/falhas').then(function(j) {failsState[t.dataset.id] = j; reopenScreen(t.dataset.id);}).catch(function(e) {toast('Não foi possível carregar as falhas: ' + e.message);});},
