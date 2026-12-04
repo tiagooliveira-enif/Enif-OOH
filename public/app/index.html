@@ -1810,6 +1810,9 @@ iframe.prev-media {
     inset 0 1px 0 var(--hi);
   animation: pop 0.22s ease-out;
 }
+.modal.still {
+  animation: none;
+}
 @keyframes pop {
   from {
     opacity: 0;
@@ -5872,7 +5875,7 @@ function failsHtml(s) {
 function reopenScreen(id) {
   const o = $('.overlay'), st = o ? o.scrollTop : 0;
   screenModal(id);
-  const n = $('.overlay'); if (n)n.scrollTop = st;
+  const n = $('.overlay'); if (n) {n.scrollTop = st; const m = n.querySelector('.modal'); if (m)m.classList.add('still');}   // reabrir para atualizar não repete a animação de entrada (era isso que piscava)
 }
 /* ---------- pré-visualização do ecrã ---------- */
 let pv = null, pvTimer = null;
@@ -8712,10 +8715,16 @@ function applyTheme(m) {
   document.querySelectorAll('[data-a="theme"]').forEach(function(b) {b.setAttribute('aria-pressed', String(b.dataset.m === m));});
 }
 setInterval(function() {if (state.user)checkNotifs();}, NSEC);
+var proofPollAt = 0;
 setInterval(function() {
   screens.forEach(function(s) {
     if (!s.proof) return;
-    if (!proofOf(s)) {poll(true).then(function() {if ($('.overlay'))reopenScreen(s.id);}); return;}
+    if (!proofOf(s)) {
+      if (Date.now() < s.proof.localUntil + 1500 || Date.now() - proofPollAt < 4000) return;   // dá 1,5 s ao servidor para terminar e não insiste
+      proofPollAt = Date.now();
+      poll(true).then(function() {if ($('.overlay .proof-bar'))reopenScreen(s.id);});         // só refaz o painel se ele ainda mostra a barra do comprovativo
+      return;
+    }
     const left = Math.max(0, Math.ceil((s.proof.localUntil - Date.now()) / 1000));
     document.querySelectorAll('.proof-cd[data-id="' + s.id + '"]').forEach(function(e) {e.textContent = fmtMS(left);});
   });

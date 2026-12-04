@@ -112,7 +112,9 @@ function serveStatic(res, rel) {
   let p = f; if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
   if (!fs.existsSync(p)) throw new HttpError(404, 'Não encontrado');
   res.cspKey = p;
-  send(res, 200, fs.readFileSync(p), MIME[path.extname(p)] || 'application/octet-stream');
+  const stt = fs.statSync(p), tag = 'W/"' + stt.size.toString(36) + '-' + Math.round(stt.mtimeMs).toString(36) + '"';       // a página (846 KB) só volta a ser descarregada quando muda; senão o servidor responde 304 em 1 ms
+  if (res.req && res.req.headers['if-none-match'] === tag) {res.writeHead(304, { ETag: tag, 'Cache-Control': 'no-cache' }); res.end(); return;}
+  send(res, 200, fs.readFileSync(p), MIME[path.extname(p)] || 'application/octet-stream', { ETag: tag, 'Cache-Control': 'no-cache' });
 }
 
 /* ---------- autenticação ---------- */

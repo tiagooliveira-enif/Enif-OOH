@@ -207,6 +207,14 @@ async function main() {
 
   // ---- player
   const key = (await call('GET', '/api/state', undefined, adm)).j.screens[0].playerKey;
+  {
+    const g1 = await fetch(base + '/app/'), tag = g1.headers.get('etag');
+    ok('a página traz ETag e continua a ser revalidada (no-cache)', g1.status === 200 && !!tag && /no-cache/.test(g1.headers.get('cache-control')));
+    const g2 = await fetch(base + '/app/', { headers: { 'If-None-Match': tag } });
+    ok('segunda visita sem alterações: 304 sem corpo', g2.status === 304 && (await g2.text()) === '');
+    ok('etiqueta diferente: descarrega outra vez', (await fetch(base + '/app/', { headers: { 'If-None-Match': 'W/"x"' } })).status === 200);
+    ok('a API continua sem cache', /no-store/.test((await fetch(base + '/api/status')).headers.get('cache-control')));
+  }
   ok('playlist exige a chave', (await call('GET', '/api/player/playlist?code=ECR-001&key=errada')).s === 401);
   r = await call('GET', '/api/player/playlist?code=ECR-001&key=' + key);
   const hNow = S.lisbonNow('Europe/Lisbon').h, loop = r.j.days[today][hNow];
