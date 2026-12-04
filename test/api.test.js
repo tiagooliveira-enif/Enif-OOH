@@ -215,6 +215,7 @@ async function main() {
     ok('etiqueta diferente: descarrega outra vez', (await fetch(base + '/app/', { headers: { 'If-None-Match': 'W/"x"' } })).status === 200);
     ok('a API continua sem cache', /no-store/.test((await fetch(base + '/api/status')).headers.get('cache-control')));
   }
+  ok('passagens com índice por tempo e por ecrã (o painel pergunta «últimas 24 h» sem ler a tabela toda)', db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='index' AND name IN ('plays_ts','plays_scr_ts')").get().n === 2);
   ok('playlist exige a chave', (await call('GET', '/api/player/playlist?code=ECR-001&key=errada')).s === 401);
   r = await call('GET', '/api/player/playlist?code=ECR-001&key=' + key);
   const hNow = S.lisbonNow('Europe/Lisbon').h, loop = r.j.days[today][hNow];

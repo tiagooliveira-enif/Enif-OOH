@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS live(screen TEXT PRIMARY KEY, first_seen INTEGER, las
 CREATE TABLE IF NOT EXISTS boots(screen TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(screen,ts));
 CREATE TABLE IF NOT EXISTS beats(screen TEXT NOT NULL, minute INTEGER NOT NULL, PRIMARY KEY(screen,minute));
 CREATE TABLE IF NOT EXISTS plays(pid TEXT PRIMARY KEY, screen TEXT, camp TEXT, file TEXT, ts INTEGER, day TEXT, hour INTEGER, dur REAL, ok INTEGER);
+CREATE INDEX IF NOT EXISTS plays_ts ON plays(ts);                                -- o painel pergunta «nas últimas 24 h» sem índice lia a tabela toda (com 3 milhões de passagens: 2,3 s por pedido)
+CREATE INDEX IF NOT EXISTS plays_scr_ts ON plays(screen,ts);
 CREATE INDEX IF NOT EXISTS plays_rep ON plays(day,screen,camp,file,hour,ok,dur);   -- cobre a soma dos Relatórios (sem ir à tabela) e as consultas por dia
 DROP INDEX IF EXISTS plays_day;
 CREATE TABLE IF NOT EXISTS plays_agg(screen TEXT, camp TEXT, file TEXT, day TEXT, hour INTEGER, n INTEGER, bad INTEGER, sec REAL, PRIMARY KEY(day,screen,camp,file,hour)) WITHOUT ROWID;   -- totais por hora: os Relatórios somam esta tabela (pequena), não milhões de passagens
