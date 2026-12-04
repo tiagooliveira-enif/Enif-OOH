@@ -211,6 +211,7 @@ function cleanScreen(o, id, old) {
     fit: FITS.indexOf(o.fit) > -1 ? o.fit : ((old && old.fit) || 'caber'),
     area: AREAS.indexOf(o.area) > -1 ? o.area : ((old && old.area) || 'inteiro'),
     bri: cleanBri(o.bri, old && old.bri),
+    fewAck: old && Array.isArray(old.fewAck) ? old.fewAck : undefined,                       // só o servidor escreve: campanhas que já aceitaram a vaga extra
     align: ALIGNS.indexOf(o.align) > -1 ? o.align : ((old && old.align) || 'centro'),
     crop: null
   };
@@ -242,7 +243,7 @@ function cleanCampaign(o, id, old) {
     sector: optStr(o.sector, 40), sales: optStr(o.sales, 160).toLowerCase(),
     start: o.start, end: o.noEnd ? NO_END : o.end, noEnd: !!o.noEnd, h0: num(o.h0, 0, 23, 'Hora de início'), h1: num(o.h1, 1, 24, 'Hora de fim'), ivs: null,
     ppm: num(o.ppm, 0.2, 12, 'Passagens por minuto'), dur: Math.round(num(isNil(o.dur) ? 10 : o.dur, 3, 60, 'Duração')),
-    priority: o.priority === 'Alta' ? 'Alta' : 'Normal', share: null, manual: !!o.manual, color: Math.round(num(isNil(o.color) ? 1 : o.color, 1, 6, 'Cor')), items: [],
+    priority: o.priority === 'Alta' ? 'Alta' : 'Normal', share: null, manual: !!o.manual, autoVaga: !!o.autoVaga, color: Math.round(num(isNil(o.color) ? 1 : o.color, 1, 6, 'Cor')), items: [],
     pauses: []
   };
   if (!isNil(o.share) && o.share !== '') {
@@ -286,6 +287,8 @@ function cleanCampaign(o, id, old) {
   });
   // campos que só o servidor escreve (avisos e relatório final já enviados ao comercial)
   ['warnFor', 'salesSentAt', 'salesSentFor', 'salesTries', 'salesTryAt', 'salesTryFor'].forEach(k => { if (old && !isNil(old[k])) out[k] = old[k]; });
+  // «aumentar uma vaga»: o dia em que já foi feito só o servidor escreve; muda a data de início ou desliga a opção e pode voltar a acontecer
+  if (old && !isNil(old.autoDone) && out.autoVaga && old.start === out.start) out.autoDone = old.autoDone;
   return out;
 }
 function cleanUserDoc(o, id, old) {
@@ -333,7 +336,7 @@ function checkContentScreens(cand, screenIds) {
 /* ---------- sincronização (alterações vindas da interface) ---------- */
 const PL_FIELDS = ['order', 'limit', 'draft'];
 /* campos que mudaram; «share» é opcional e some do documento quando a campanha deixa de partilhar a posição */
-const dv = (o, k) => (k === 'area' && isNil(o[k]) ? 'inteiro' : (k === 'align' && isNil(o[k]) ? 'centro' : k === 'crop' && isNil(o[k]) ? null : (k === 'noEnd' ? !!o[k] : o[k])));
+const dv = (o, k) => (k === 'area' && isNil(o[k]) ? 'inteiro' : (k === 'align' && isNil(o[k]) ? 'centro' : k === 'crop' && isNil(o[k]) ? null : (k === 'noEnd' || k === 'autoVaga' ? !!o[k] : o[k])));
 const diffKeys = (n, old, skip) => Object.keys(n).filter(k => (skip || []).indexOf(k) < 0 && !same(dv(n, k), dv(old, k))).concat(!('share' in n) && !isNil(old.share) ? ['share'] : [], !('gmin' in n) && !isNil(old.gmin) ? ['gmin'] : []);
 function applyOp(user, op) {
   if (!op || typeof op !== 'object') throw bad('Pedido inválido.');
@@ -593,6 +596,10 @@ function screenViews(withKeys) {
   underList().forEach(u => {
     if (resolved.has(u.id)) return;
     alerts.push({ id: u.id, sev: 'warn', screen: u.screen, camp: u.camp, title: u.title, detail: 'Passou ' + u.pct + ' % das passagens previstas nas últimas 24 h (cerca de ' + u.miss + ' em falta). Principal causa: ' + u.cause + '. Não aparece nos relatórios.', time: fmtHM(Date.now()) });
+  });
+  ((getDoc('settings', 'autovagas') || {}).list || []).forEach(a => {            // aviso geral (não é de um ecrã): fica até ser resolvido
+    if (resolved.has(a.id) || ln.date > S.addDay(a.day, 30)) return;
+    alerts.push({ id: a.id, sev: 'warn', screen: null, title: a.title, detail: a.detail, time: fmtHM(a.t) });
   });
   return { screens: list, alerts };
 }
@@ -1222,6 +1229,7 @@ async function tick(force) {
     }
     const cr = getDoc('settings', 'cleanrun');
     if (!cr || cr.day !== today) { cleanSweep(today); putDoc('settings', 'cleanrun', { day: today }); }
+    try { autoVagaTick(today); } catch (e) { console.error('Aumentar vaga:', e.message); }
     await alertMailTick();
     await alertPushTick();
     await weeklyMailTick();
@@ -1557,6 +1565,38 @@ const server = http.createServer((req, res) => {
 // só existem as prioridades Alta e Normal: as campanhas antigas com «Baixa» passam a Normal
 for (const c of docs('campaigns')) { if (c.priority !== 'Alta' && c.priority !== 'Normal') { c.priority = 'Normal'; putDoc('campaigns', c.id, c); } }
 
+/* «aumentar uma vaga automaticamente»: no dia em que a campanha passa a contar, se um dos seus ecrãs já não tem vaga, o limite desse ecrã sobe uma posição
+   (relativa ao limite desse dia, no máximo +1 por campanha, nunca acima de 99) e fica assim. Uma só notificação para todos os ecrãs. */
+const VAGA_MAX = 99;
+function autoVagaTick(todayArg) {
+  const today = todayArg || S.lisbonNow(TZ).date, all = docs('campaigns'), ctx = sharedCtx(), done = [];
+  for (const c0 of all) {
+    if (!c0.autoVaga || c0.autoDone || c0.start > today || c0.end < today || !(c0.items || []).length) continue;
+    const ch = [];
+    for (const sc0 of docs('screens')) {
+      if (!(c0.venues || []).includes(sc0.venue)) continue;
+      const sc = getDoc('screens', sc0.id); if (!sc || sc.limit >= VAGA_MAX) continue;
+      const camps = docs('campaigns'), list = S.playlistOf(sc, camps, ctx, today);
+      let over = false;
+      for (let h = 0; h < 24 && !over; h++) { if (!S.screenOn(sc, h)) continue; const L = S.loopFrom(list, sc.limit, today, h, sc, ctx); if (L.demand > sc.limit && L.all.some(x => x.id === c0.id)) over = true; }
+      if (!over) continue;
+      const from = sc.limit; sc.limit = from + 1;
+      sc.fewAck = Array.from(new Set((sc.fewAck || []).concat(c0.id)));
+      putDoc('screens', sc.id, sc); ch.push({ id: sc.id, from, to: sc.limit });
+    }
+    const cur = getDoc('campaigns', c0.id); if (cur) { cur.autoDone = today; putDoc('campaigns', c0.id, cur); }
+    if (ch.length) done.push({ name: c0.name, ch });
+  }
+  if (!done.length) return 0;
+  const doc = getDoc('settings', 'autovagas') || { list: [] };
+  done.forEach(d => {
+    audit('sistema', 'Aumentou uma vaga automaticamente', d.name + ': ' + d.ch.map(x => x.id + ' ' + x.from + '→' + x.to).join(', '));
+    doc.list.push({ id: 'av-' + today + '-' + uid(4), day: today, t: Date.now(), title: 'Vagas aumentadas automaticamente', detail: '«' + d.name + '» entrou: ' + d.ch.map(x => x.id + ' (' + x.from + ' → ' + x.to + ' vagas)').join(', ') + '. As campanhas passam menos vezes por minuto nestes ecrãs.' });
+  });
+  doc.list = doc.list.slice(-50); putDoc('settings', 'autovagas', doc);
+  return done.length;
+}
+
 /* vídeos carregados antes desta funcionalidade: lê a qualidade em segundo plano, uma vez */
 async function qBackfill() {
   for (const c of docs('contents')) {
@@ -1579,4 +1619,4 @@ if (require.main === module) {
   });
 }
 const underReset = () => { underCache = { at: 0, list: [] }; };
-module.exports = { weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
+module.exports = { autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };

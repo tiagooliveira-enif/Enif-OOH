@@ -1897,6 +1897,10 @@ iframe.prev-media {
   color: var(--muted);
   font-size: 13px;
 }
+.vaga-l {
+  margin: 6px 0;
+  padding-left: 18px;
+}
 .hx-lab {
   display: flex;
   align-items: center;
@@ -5040,7 +5044,8 @@ function screenIssues(s, draft, all) {
     let best = null;
     ds.forEach(function(d) {const L = loopS(s, list, lim, d, h); if (!best || L.demand > best.L.demand)best = {L:L, d:d};});
     const L = best.L; let kind = null, ids = [];
-    if (L.demand > lim) {kind = 'limit'; ids = L.all.map(c=>c.id);}
+    const pend = L.all.filter(c=>c.autoVaga && !c.autoDone).length;   /* campanhas que já aceitaram uma vaga extra no dia de entrada */
+    if (L.demand > lim + pend) {kind = 'limit'; ids = L.all.map(c=>c.id);}
     else if (slowOf(L).length || slowG(L).length) {kind = 'ppm'; ids = L.loop.map(c=>c.id);}
     else if (secPairs(L).length) {kind = 'sec'; ids = L.loop.map(c=>c.id);}
     else if (adjOf(L).length) {kind = 'adj'; ids = L.loop.map(c=>c.id);}
@@ -5057,7 +5062,7 @@ function screenIssues(s, draft, all) {
   out.forEach(function(i) {
     i.ik = 'iss-' + s.id + '-' + i.kind + '-' + i.h0 + '-' + i.h1 + '-' + i.ids.slice().sort().join('+');
     i.canIgn = i.kind === 'ppm' || i.kind === 'adj' || i.kind === 'full';
-    i.ign = i.canIgn && !!state.dismissed[i.ik];
+    i.ign = i.canIgn && (!!state.dismissed[i.ik] || (i.kind === 'ppm' && (s.fewAck || []).some(id=>i.ids.indexOf(id) > -1)));   // quem aceitou a vaga extra já sabe que passa menos vezes por minuto
   });
   return all ? out : out.filter(i=>!i.ign);
 }
@@ -6362,7 +6367,7 @@ function campModal(id) {
     + '<div class="grid2"><div class="field"><label for="c-start">Início</label><input id="c-start" type="date" name="start" value="' + iso(c.start) + '"></div><div class="field" id="c-end-box"><span class="lab-row"><label for="c-end">Fim</label><button type="button" class="linklike noend-btn" data-a="noend" id="c-noend-btn">' + (c.noEnd ? 'Definir fim' : 'Sem fim') + '</button></span>' + (c.noEnd ? '<div class="noend-box" id="c-end-open">Sem fim: passa até ser terminada.</div><input id="c-end" type="date" name="end" value="' + iso(addDays(today, 14)) + '" hidden>' : '<input id="c-end" type="date" name="end" value="' + iso(c.end) + '">') + '<input type="hidden" name="noend" id="c-noend" value="' + (c.noEnd ? '1' : '') + '"></div></div>'
     + '<div class="field"><span class="lab">Horas em que passa</span><div class="iv-camp" id="c-ivs">' + ivBox('h0', 'h1', civs(c), '', '', '') + '</div><span class="hint hint-x" id="c-iv-hint">Pode ter até 3 intervalos no mesmo dia, por exemplo 7h–10h e 19h–22h. Se dois se sobrepuserem, junto-os num só.</span></div>'
     + '<div class="grid2"><div class="field"><label for="c-dur">Duração do vídeo (segundos)</label><input id="c-dur" type="number" name="dur" min="3" max="60" step="1" value="' + c.dur + '"></div><div class="field"><label for="c-mod">Modalidade de passagem (mínimo)</label><select id="c-mod" name="mod" data-a-change="mod-change">' + modOpts(c.ppm) + '</select><input id="c-ppm" type="number" name="ppm" min="0.2" max="12" step="any" value="' + c.ppm + '" aria-label="Passagens por minuto (mínimo)" style="margin-top:6px;' + (modIdx(c.ppm) < 0 ? '' : 'display:none') + '"></div></div><p class="hint hint-x" id="ppm-hint" style="margin:-6px 0 14px">' + ppmHint(c.ppm, c.dur) + '</p><div class="grid2"><div class="field"><label for="c-pri">Prioridade</label><select id="c-pri" name="priority">' + ['Alta', 'Normal'].map(p=>'<option' + (p === c.priority ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div></div><p class="hint hint-x" style="margin:-6px 0 14px"><b>Alta:</b> a plataforma garante as passagens por minuto que definiu acima, repetindo a campanha no loop as vezes que forem precisas (as outras passam menos vezes). <b>Normal:</b> passa 1 vez por volta; se o loop for longo, pode ficar abaixo do mínimo e aparece um aviso.</p>'
-    + shareField(c) + itemsField(c) + '<div id="asp-hint"></div>'
+    + shareField(c) + itemsField(c) + '<div id="asp-hint"></div><div class="field" id="auto-box" hidden><label class="row-check"><input type="checkbox" name="autoVaga"' + (c.autoVaga ? ' checked' : '') + '><span>Se no dia em que a campanha entra já não houver vaga, aumentar uma vaga a estes ecrãs automaticamente</span></label><p class="hint" id="auto-note" style="margin:4px 0 0"></p></div>'
     + (ro ? '' : '<div class="ai-box"><button type="button" class="btn sm" data-a="ai-window">' + ic('spark') + 'Sugerir horário com IA</button><span class="hint" id="ai-msg">A IA escolhe a janela com mais passagem de pessoas, mantendo a mesma duração.</span></div>')
     + '<p class="err" id="form-err" role="alert"></p>' + campHist(ex) + '</div></fieldset>'
     + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && can('campanhas.gerir') ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '">Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
@@ -6387,6 +6392,40 @@ function hintsInit(f) {
 }
 
 /* proporção dos vídeos vs. ecrãs */
+/* falta de vaga: só conta as campanhas que passam ao mesmo tempo (datas, horas e posições partilhadas) */
+function vagaProbe(f) {
+  const fd = new FormData(f), vs = fd.getAll('venue'), sv = fd.get('start'), noEnd = fd.get('noend') === '1';
+  if (!vs.length || !sv) return null;
+  const s0 = parseISO(sv); let e0 = noEnd ? addDays(s0, 400) : (fd.get('end') ? parseISO(fd.get('end')) : null);
+  if (!e0 || e0 < s0) return null;
+  if (dayDiff(e0, s0) > 400)e0 = addDays(s0, 400);
+  const h1s = fd.getAll('h1'), rawIv = fd.getAll('h0').map((v, q)=>[+v, +h1s[q]]);
+  if (!rawIv.length || rawIv.some(v=>!(v[1] > v[0]))) return null;
+  const mg = mergeIvs(rawIv).list, id = f.dataset.id || '', ex = id ? campById(id) : null, swv = fd.get('shareWith'), sw = swv ? campById(String(swv)) : null;
+  const dur = Math.round(parseFloat(String(fd.get('dur')).replace(',', '.'))) || 10;
+  const tmp = {id:id || '__nova', start:s0, end:e0, h0:mg[0][0], h1:mg[mg.length - 1][1], ivs:mg.length > 1 ? mg : null, pauses:ex ? ex.pauses : []};
+  const out = [];
+  screens.filter(x=>vs.indexOf(x.venue) > -1 && x.status !== 'novo').forEach(function(s) {
+    const base = playlistOf(s, false).filter(c=>c.id !== id), pts = [s0];
+    base.forEach(function(c) {[c.start, addDays(c.end, 1)].forEach(function(d) {if (d > s0 && d <= e0 && !pts.some(x=>dayDiff(x, d) === 0))pts.push(d);});});
+    pts.sort((a, b)=>a - b);
+    const seg = []; let peak = 0, cyc = 0, hmin = 24, hmax = 0;
+    pts.forEach(function(d, k) {
+      if (pausedOn(tmp, d)) return;
+      const dEnd = k + 1 < pts.length ? addDays(pts[k + 1], -1) : e0; let hit = false;
+      for (let h = 0; h < 24; h++) {
+        if (!screenOn(s, h) || !inIvs(civs(tmp), h)) continue;
+        const all = base.filter(c=>onAt(c, d, h, s));
+        if (sw && all.indexOf(sw) > -1) continue;
+        const dem = slotsOf(all, s.limit).demand + 1;
+        if (dem > s.limit) {hit = true; hmin = Math.min(hmin, h); hmax = Math.max(hmax, h + 1); if (dem > peak) {peak = dem; cyc = loopS(s, base, s.limit, d, h).cycle;}}
+      }
+      if (hit) {const last = seg[seg.length - 1]; if (last && dayDiff(d, last[1]) <= 1)last[1] = dEnd; else seg.push([d, dEnd]);}
+    });
+    if (seg.length)out.push({s:s, seg:seg, h0:hmin, h1:hmax, peak:peak, cyc:cyc, dur:dur});
+  });
+  return out;
+}
 function aspectHint() {
   const f = $('#modal-root form[data-form="campaign"]'), el = $('#asp-hint'); if (!f || !el) return;
   const vs = Array.prototype.map.call(f.querySelectorAll('input[name="venue"]:checked'), i=>i.value);
@@ -6403,9 +6442,22 @@ function aspectHint() {
       if (e2.length)out.push(I('<b>Ajuste automático.</b> A proporção de «' + esc(c.name) + '» (' + esc(c.res) + ') foi corrigida (diferença de ' + Math.max.apply(null, e2.map(x=>fitOf(c, x).px)) + ' px no máximo) em: ' + e2.map(x=>esc(x.id) + ' (' + esc(x.res) + ')').join(', ') + '.'));
     });
   }
+  const vp = vagaProbe(f), box = $('#auto-box'), note = $('#auto-note'), ck = f.querySelector('input[name=autoVaga]');
+  if (vp && vp.length) {
+    const rg = x=>x.seg.map(g=>dayDiff(g[1], g[0]) === 0 ? dShort.format(g[0]) : (g[1] >= addDays(g[0], 399) ? 'a partir de ' + dShort.format(g[0]) : 'de ' + dShort.format(g[0]) + ' a ' + dShort.format(g[1]))).join(' e ');
+    out.push(W('<b>Sem vaga em ' + vp.length + (vp.length === 1 ? ' ecrã' : ' ecrãs') + '.</b> Nestes períodos o limite de campanhas já está ocupado e uma ficaria de fora:<ul class="vaga-l">' + vp.map(x=>'<li><b>' + esc(x.s.id) + ' · ' + esc(x.s.venue) + ', ' + esc(x.s.spot) + '</b>: ' + rg(x) + ', das ' + x.h0 + 'h às ' + x.h1 + 'h (limite de ' + x.s.limit + (x.s.limit === 1 ? ' posição' : ' posições') + ')</li>').join('') + '</ul>Se alguma das campanhas atuais terminar antes, este aviso desaparece sozinho.'));
+    const w = vp.map(x=>x.cyc ? x.cyc + ' s → ' + (x.cyc + x.dur) + ' s' : '').filter(Boolean)[0];
+    if (box)box.hidden = false;
+    if (note)note.innerHTML = 'No dia em que entrar, se continuar sem vaga, o limite desses ecrãs sobe uma posição e fica assim' + (w ? '. Com uma posição a mais o loop passa a durar cerca de mais ' + vp[0].dur + ' s (por exemplo ' + w + ')' : '') + ' e as campanhas passam menos vezes por minuto. Ao aceitar, não volto a avisar que passam menos vezes por minuto nesses ecrãs por este motivo. Recebe uma só notificação para todos os ecrãs.';
+  } else if (box) {
+    box.hidden = !(ck && ck.checked);
+    if (note && ck && ck.checked)note.textContent = 'Neste momento há vaga em todos os ecrãs. Se deixar de haver até ao dia de entrada, o limite sobe uma posição.';
+  }
   el.innerHTML = out.join('');
 }
-document.addEventListener('change', function(e) {if (e.target.name === 'venue' || e.target.name === 'ci')aspectHint();});
+document.addEventListener('change', function(e) {if (e.target.name === 'venue' || e.target.name === 'ci' || (e.target.closest && e.target.closest('form[data-form="campaign"]') && /^(start|end|h0|h1|dur|priority|shareWith)$/.test(e.target.name || '')))aspectHint();});
+document.addEventListener('change', function(e) {if (e.target.name === 'venue' || e.target.name === 'ci' || (e.target.closest && e.target.closest('form[data-form="campaign"]') && /^(start|end|h0|h1|dur|priority|shareWith)$/.test(e.target.name || '')))aspectHint();});
+document.addEventListener('click', function(e) {if (e.target.closest && e.target.closest('#c-noend-btn'))setTimeout(aspectHint, 0);});
 
 /* ---------- armazenamento ---------- */
 const DISK_TOTAL = 80 * 1073741824;   // espaço do servidor (plano contratado)
@@ -7905,7 +7957,7 @@ function setArr(a, b) {a.length = 0; b.forEach(function(x) {a.push(x);});}
 const sleep = ms=>new Promise(function(r) {setTimeout(r, ms);});
 
 const SCR_KEYS = ['venue', 'city', 'spot', 'type', 'res', 'equip', 'limit', 'order', 'draft', 'loc', 'on', 'off', 'onT', 'offT', 'fit', 'area', 'bri', 'crop', 'align'];
-const CMP_KEYS = ['name', 'client', 'noEnd', 'venues', 'sector', 'sales', 'start', 'end', 'h0', 'h1', 'ivs', 'ppm', 'dur', 'priority', 'share', 'gmin', 'manual', 'color', 'items', 'pauses'];
+const CMP_KEYS = ['name', 'client', 'noEnd', 'venues', 'sector', 'sales', 'start', 'end', 'h0', 'h1', 'ivs', 'ppm', 'dur', 'priority', 'share', 'gmin', 'manual', 'color', 'items', 'pauses', 'autoVaga'];
 const USR_KEYS = ['name', 'email', 'admin', 'perms', 'until', 'active', 'mfa', 'photo', 'notif', 'ui'];
 const emptyBase = ()=>({screens:{}, campaigns:{}, folders:{}, contents:{}, users:{}});
 let base = emptyBase();
@@ -9030,7 +9082,7 @@ document.addEventListener('submit', function(e) {
   if (!(ppm >= 0.2 && ppm <= 12)) {err.textContent = 'Passagens por minuto: indique um valor entre 0,2 (1 a cada 5 minutos) e 12.'; return;}
   const ri = readItems(fd, h0, h1, parseISO(sv), parseISO(ev), cvl, dur);
   if (ri.err) {err.textContent = ri.err; return;}
-  const data = {name:name, client:client || 'Sem cliente', venues:vs, start:parseISO(sv), end:parseISO(ev), noEnd:noEnd, h0:h0, h1:h1, ivs:cvl.length > 1 ? cvl : null, ppm:ppm, dur:dur, priority:fd.get('priority'), items:ri.items, manual:ri.manual, sales:sales, sector:sector};
+  const data = {name:name, client:client || 'Sem cliente', venues:vs, start:parseISO(sv), end:parseISO(ev), noEnd:noEnd, h0:h0, h1:h1, ivs:cvl.length > 1 ? cvl : null, ppm:ppm, dur:dur, priority:fd.get('priority'), items:ri.items, manual:ri.manual, sales:sales, sector:sector, autoVaga:!isNil(fd.get('autoVaga'))};
   let c;
   if (f.dataset.id) {c = campById(f.dataset.id); Object.assign(c, data);}
   else {c = Object.assign({id:'C' + Date.now().toString(36), color:campaigns.length % 6 + 1}, data); campaigns.push(c);}
