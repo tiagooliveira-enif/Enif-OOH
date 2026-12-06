@@ -8,7 +8,7 @@ if len(sys.argv) < 2:        # cada largura (computador e telemóvel) começa co
     raise SystemExit(max(subprocess.call([sys.executable, __file__, w]) for w in ('1280', '390')))
 W = int(sys.argv[1])
 data = tempfile.mkdtemp(); port = 8772 if W > 800 else 8773
-env = dict(os.environ, DATA_DIR=data, ADMIN_NAME='T', ADMIN_EMAIL='t@x.pt', ADMIN_PASS='segredo12', PORT=str(port), CONFIG_FILE=data + '/none.json')
+env = dict(os.environ, ENIF_DISK_MIN_FREE='0.0001', DATA_DIR=data, ADMIN_NAME='T', ADMIN_EMAIL='t@x.pt', ADMIN_PASS='segredo12', PORT=str(port), CONFIG_FILE=data + '/none.json')
 B = 'http://127.0.0.1:%d' % port
 def start():
     p = subprocess.Popen(['node', '--disable-warning=ExperimentalWarning', 'server.js'], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); time.sleep(1.5); return p

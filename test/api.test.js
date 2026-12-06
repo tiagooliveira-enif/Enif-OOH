@@ -307,6 +307,7 @@ async function main() {
       ok('conversão: à 3.ª falha o vídeo é convertido', (await autoSafeTick()) === 1);
       const row = db.prepare('SELECT * FROM files WHERE id=?').get(cv.j.id), cdoc = JSON.parse(db.prepare('SELECT json FROM docs WHERE id=?').get(cv.j.id).json);
       ok('conversão: o ficheiro em uso é o novo (mp4, tamanho mudou) e o conteúdo fica marcado', row.mime === 'video/mp4' && row.size !== sizeBefore && cdoc.safe > 0);
+      ok('conversão: o tamanho mostrado continua em texto (ex. «12 MB») e guarda o do original', typeof cdoc.size === 'string' && /B$/.test(cdoc.size) && cdoc.bytes === row.size && typeof cdoc.origSize === 'string');
       ok('conversão: o original fica guardado', fs.existsSync(path.join(tmp, 'media-orig', cv.j.id)) && fs.statSync(path.join(tmp, 'media-orig', cv.j.id)).size === sizeBefore);
       const pc = require('../lib/media'), pr = await pc.probe(path.join(tmp, 'media', cv.j.id), 'Vídeo');
       ok('conversão: sem som, H.264 High e a mesma duração', pr.q && pr.q.codec === 'h264' && /high/i.test(pr.q.profile) && Math.abs(pr.secs - 2) < 0.6);
@@ -319,11 +320,22 @@ async function main() {
         ok('cópia de segurança: leva o vídeo convertido e o original', fs.statSync(path.join(bk, 'media', cv.j.id)).size === row.size && fs.statSync(path.join(bk, 'media-orig', cv.j.id)).size === sizeBefore);
         const r1 = await call('POST', '/api/contents/original', { id: cv.j.id }, top);
         const row2 = db.prepare('SELECT * FROM files WHERE id=?').get(cv.j.id), d2 = JSON.parse(db.prepare('SELECT json FROM docs WHERE id=?').get(cv.j.id).json);
-        ok('voltar ao original: ficheiro, tamanho e tipo do original; não volta a converter', r1.s === 200 && row2.size === sizeBefore && row2.mime === 'video/mp4' && fs.statSync(path.join(tmp, 'media', cv.j.id)).size === sizeBefore && !d2.safe && d2.safeTry > 0);
+        ok('voltar ao original: ficheiro, tamanho e tipo do original; não volta a converter', r1.s === 200 && row2.size === sizeBefore && row2.mime === 'video/mp4' && fs.statSync(path.join(tmp, 'media', cv.j.id)).size === sizeBefore && !d2.safe && d2.safeTry > 0 && typeof d2.size === 'string' && d2.bytes === sizeBefore);
         ok('voltar ao original: só em vídeos convertidos', (await call('POST', '/api/contents/original', { id: cv.j.id }, top)).s === 400);
         ok('voltar ao original: exige permissão de gerir conteúdos', (await call('POST', '/api/contents/original', { id: cv.j.id }, tpl2)).s === 403);
       }
       db.prepare('DELETE FROM plays WHERE screen=?').run('ECR-CV');              // limpa: não polui os testes seguintes
+    }
+    // disco do servidor quase cheio: aparece no Painel/sino (aviso geral, sem ecrã), pode ser resolvido, e desaparece quando há espaço
+    {
+      process.env.ENIF_DISK_MIN_FREE = '0.9999';
+      const sd = (await call('GET', '/api/state', undefined, top)).j.alerts.find(a => a.title === 'Disco do servidor quase cheio');
+      ok('disco do servidor: aviso no Painel, geral e com o espaço livre', !!sd && !sd.screen && /^srvdisk-/.test(sd.id) && /GB livres/.test(sd.detail));
+      ok('disco do servidor: resolver esconde-o', (await sync(top, [{ op: 'del', coll: 'alerts', id: sd.id }])).s === 200 && !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Disco do servidor quase cheio'));
+      db.prepare('DELETE FROM resolved WHERE id=?').run(sd.id);
+      process.env.ENIF_DISK_MIN_FREE = '0.0001';               // limite muito baixo = há espaço de sobra, qualquer que seja o disco desta máquina
+      ok('disco do servidor: com espaço livre não há aviso', !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Disco do servidor quase cheio'));
+      delete process.env.ENIF_DISK_MIN_FREE;
     }
     // vários ecrãs com o mesmo vídeo a falhar na mesma campanha: um só aviso (não um por ecrã)
     {

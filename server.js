@@ -565,6 +565,14 @@ function underList() {
   return list;
 }
 const FAIL_WIN_H = 2;   // janela do aviso «Falhas de reprodução» (horas)
+/* disco do servidor quase cheio (menos de 10 % livre): aparece no Painel e no sino, e vai por e-mail e aviso no computador */
+function srvDiskAlert(date) {
+  try {
+    const d = fs.statfsSync(DATA), min = Number(process.env.ENIF_DISK_MIN_FREE) || 0.1;
+    if (Number(d.bavail) / Number(d.blocks) >= min) return null;
+    return { id: 'srvdisk-' + date, sev: 'warn', screen: null, title: 'Disco do servidor quase cheio', detail: 'Só restam ' + Math.round(Number(d.bavail) * Number(d.bsize) / 1073741824) + ' GB livres no servidor. Apague conteúdos que já não usa ou aumente o disco.' };
+  } catch (e) { return null; }
+}
 function screenViews(withKeys) {
   const now = Date.now(), ln = S.lisbonNow(TZ), hourF = ln.h + ln.m / 60;
   const today = q('SELECT screen, SUM(ok) good, COUNT(*) total FROM plays WHERE ts>=? GROUP BY screen', now - FAIL_WIN_H * 3600000);     // falhas: só as últimas 2 h (o dia todo mantinha o aviso horas depois de o problema passar)
@@ -628,6 +636,7 @@ function screenViews(withKeys) {
     if (resolved.has(u.id)) return;
     alerts.push({ id: u.id, sev: 'warn', screen: u.screen, camp: u.camp, title: u.title, detail: 'Passou ' + u.pct + ' % das passagens previstas nas últimas 24 h (cerca de ' + u.miss + ' em falta). Principal causa: ' + u.cause + '. Não aparece nos relatórios.', time: fmtHM(Date.now()) });
   });
+  { const sd = srvDiskAlert(ln.date); if (sd && !resolved.has(sd.id)) alerts.push(Object.assign(sd, { time: fmtHM(Date.now()) })); }
   ((getDoc('settings', 'autovagas') || {}).list || []).forEach(a => {            // aviso geral (não é de um ecrã): fica até ser resolvido
     if (resolved.has(a.id) || ln.date > S.addDay(a.day, 30)) return;
     alerts.push({ id: a.id, sev: 'warn', screen: null, title: a.title, detail: a.detail, time: fmtHM(a.t) });
@@ -726,7 +735,7 @@ function importantAlerts0() {
     else if (/^disk-/.test(a.id) || /^av-/.test(a.id)) out.push(a);                       // vagas aumentadas automaticamente: também por e-mail e aviso no computador
     else if (/^under-/.test(a.id)) { const m = /Passou (\d+) %/.exec(a.detail || ''); if (m && +m[1] <= 10 && !/sem sinal/.test(a.detail || '')) out.push(a); }   // se a causa é o ecrã sem sinal, já há o aviso do ecrã
   });
-  try { const d = fs.statfsSync(DATA); if (Number(d.bavail) / Number(d.blocks) < 0.1 && !q1('SELECT 1 FROM resolved WHERE id=?', 'srvdisk-' + ln.date)) out.push({ id: 'srvdisk-' + ln.date, title: 'Disco do servidor quase cheio', detail: 'Só restam ' + Math.round(Number(d.bavail) * Number(d.bsize) / 1073741824) + ' GB livres no servidor. Apague conteúdos que já não usa ou aumente o disco.' }); } catch (e) { /* sem informação */ }
+  { const a = srvDiskAlert(ln.date); if (a && !q1('SELECT 1 FROM resolved WHERE id=?', a.id)) out.push({ id: a.id, title: a.title, detail: a.detail }); }
   const bf = getDoc('settings', 'backupfail');
   if (bf && bf.day === ln.date) out.push({ id: 'backup-' + ln.date, title: 'Cópia de segurança falhou', detail: String(bf.msg || 'A cópia automática desta madrugada não foi feita.') });
   return out;
@@ -1419,7 +1428,7 @@ const router = async (req, res) => {
     const dest = path.join(MEDIA, path.basename(f.id)), tmp = dest + '.part';
     fs.copyFileSync(keep, tmp); fs.renameSync(tmp, dest);
     run('UPDATE files SET mime=?, size=? WHERE id=?', f.safeMime || 'video/mp4', fs.statSync(dest).size, f.id);
-    f.safe = 0; f.safeTry = Date.now(); f.size = f.safeSize || f.size; delete f.safeMime; delete f.safeSize; putDoc('contents', f.id, f);   // fica marcado: não volta a converter sozinho
+    f.safe = 0; f.safeTry = Date.now(); f.size = f.origSize || f.size; f.bytes = f.origBytes || f.bytes; delete f.safeMime; delete f.origSize; delete f.origBytes; putDoc('contents', f.id, f);   // fica marcado: não volta a converter sozinho
     audit(user, 'Voltou ao original de um vídeo convertido', f.name, ipOf(req));
     return send(res, 200, { ok: true });
   }
@@ -1701,7 +1710,7 @@ async function autoSafeTick(todayArg) {
       fs.renameSync(tmp, src);                                                              // o ficheiro em uso passa a ser o convertido (mesmo id)
       const n = fs.statSync(src).size;
       run('UPDATE files SET mime=?, size=? WHERE id=?', 'video/mp4', n, r.file);
-      const cur = getDoc('contents', c.id) || c; cur.safe = Date.now(); cur.safeMime = fl.mime; cur.safeSize = fl.size; cur.size = n; if (after.q) cur.q = after.q; putDoc('contents', c.id, cur);
+      const cur = getDoc('contents', c.id) || c; cur.safe = Date.now(); cur.safeMime = fl.mime; cur.origSize = c.size; cur.origBytes = c.bytes || fl.size; cur.size = sizeTxt(n); cur.bytes = n; if (after.q) cur.q = after.q; putDoc('contents', c.id, cur);
       const today = todayArg || S.lisbonNow(TZ).date, doc = getDoc('settings', 'autovagas') || { list: [] };
       audit('sistema', 'Converteu um vídeo automaticamente', c.name + ' (' + Math.round(fl.size / 1e5) / 10 + ' → ' + Math.round(n / 1e5) / 10 + ' MB)');
       doc.list.push({ id: 'av-' + today + '-' + uid(4), day: today, t: Date.now(), title: 'Vídeo convertido automaticamente', detail: '«' + c.name + '» falhava ao arrancar nos ecrãs. Foi convertido para um formato mais compatível (sem som); o original ficou guardado. Os ecrãs descarregam a versão nova sozinhos.' });
