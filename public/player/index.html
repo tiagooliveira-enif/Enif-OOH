@@ -142,7 +142,7 @@ body {
 <script>
 (function() {
 'use strict';
-const VERSION = '25';
+const VERSION = '26';
 const Q = new URLSearchParams(location.search);
 const ls = function(k, v) {try {if (v === undefined) {const x = localStorage.getItem(k); return (x === null || x === undefined) ? null : x;} if (v === null)localStorage.removeItem(k); else localStorage.setItem(k, v);} catch (e) {return null;}};
 const code = Q.get('code') || ls('enif.code'), key = Q.get('key') || ls('enif.key');
@@ -384,7 +384,12 @@ async function playOne(c, id, secs) {
       v.onplaying = function() {swapIn(v);};
       v.onended = function() {end(true);}; v.onerror = function() {end(false, 'o vídeo não abriu (ficheiro com erro)');};
       setTimeout(function() {end(false, 'demorou mais do dobro da duração');}, Math.max(20, (f.dur || 10) * 2 + 10) * 1000);
-      setTimeout(function() {if (!v.parentNode)end(false, 'não arrancou em 8 segundos');}, 8000);                    // não arrancou: passa ao seguinte (fica o último quadro)
+      setTimeout(function() {      // não arrancou em 8 s: tenta uma segunda vez (o descodificador das caixas fracas às vezes só demora a acordar); o último quadro mantém-se
+        if (v.parentNode || fin) return;
+        try {v.pause(); v.removeAttribute('src'); v.load(); v.src = s.url; const p2 = v.play(); if (p2 && p2.catch)p2.catch(function() {/* sem ação */});} catch (e) {/* sem ação */}
+        stats.retries = (stats.retries || 0) + 1;
+        setTimeout(function() {if (!v.parentNode)end(false, 'não arrancou em 8 segundos (nem à segunda tentativa)');}, 8000);
+      }, 8000);
       const pr = v.play(); if (pr && pr.catch)pr.catch(function() {end(false, 'o browser bloqueou a reprodução');});
     });
     if (!v.parentNode) {try {v.removeAttribute('src'); v.load();} catch (e) {/* sem ação */}}
