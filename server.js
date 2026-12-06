@@ -1257,7 +1257,11 @@ function backupNow(auto) {
   db.exec('PRAGMA wal_checkpoint(PASSIVE)');
   db.prepare('VACUUM INTO ?').run(file);
   const md = path.join(BACKUPS, 'media'); fs.mkdirSync(md, { recursive: true });
-  let copied = 0; fs.readdirSync(MEDIA).forEach(f => { const to = path.join(md, f); if (!fs.existsSync(to)) { fs.copyFileSync(path.join(MEDIA, f), to + '.part'); fs.renameSync(to + '.part', to); copied++; } });
+  let copied = 0;
+  const copyDir = (from, to) => { fs.mkdirSync(to, { recursive: true }); fs.readdirSync(from).forEach(f => {   // copia o que falta ou mudou de tamanho (vídeo convertido)
+    const a = path.join(from, f), b = path.join(to, f); if (f.endsWith('.novo') || !fs.statSync(a).isFile()) return;
+    if (!fs.existsSync(b) || fs.statSync(b).size !== fs.statSync(a).size) { fs.copyFileSync(a, b + '.part'); fs.renameSync(b + '.part', b); copied++; } }); };
+  copyDir(MEDIA, md); copyDir(MEDIA_ORIG, path.join(BACKUPS, 'media-orig'));
   const old = Date.now() - 30 * 864e5;                                                    // mantém 30 dias
   fs.readdirSync(BACKUPS).forEach(n => { if (/^enif-.*\.db$/.test(n) && fs.statSync(path.join(BACKUPS, n)).mtimeMs < old) fs.unlinkSync(path.join(BACKUPS, n)); });
   fs.readdirSync(REPORTS).forEach(() => { });                                              // os PDF enviados ficam sempre (são comprovativo)
@@ -1406,6 +1410,17 @@ const router = async (req, res) => {
     if (!f || f.gone) throw bad('Este conteúdo já não está na reciclagem.');
     const o = Object.assign({}, f); delete o.del; o.keep = S.lisbonNow(TZ).date;
     putDoc('contents', f.id, o); delDoc('bin', f.id); audit(user, 'Restaurou da reciclagem', f.name, ipOf(req));
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/contents/original' && m === 'POST') {                  // volta ao ficheiro original de um vídeo convertido automaticamente
+    const user = needUser(req, u); need(user, 'conteudos.gerir'); const b = await readJson(req), f = getDoc('contents', String(b.id || ''));
+    const keep = f && path.join(MEDIA_ORIG, path.basename(f.id));
+    if (!f || !f.safe || !fs.existsSync(keep)) throw bad('Este vídeo não foi convertido automaticamente ou o original já não existe.');
+    const dest = path.join(MEDIA, path.basename(f.id)), tmp = dest + '.part';
+    fs.copyFileSync(keep, tmp); fs.renameSync(tmp, dest);
+    run('UPDATE files SET mime=?, size=? WHERE id=?', f.safeMime || 'video/mp4', fs.statSync(dest).size, f.id);
+    f.safe = 0; f.safeTry = Date.now(); f.size = f.safeSize || f.size; delete f.safeMime; delete f.safeSize; putDoc('contents', f.id, f);   // fica marcado: não volta a converter sozinho
+    audit(user, 'Voltou ao original de um vídeo convertido', f.name, ipOf(req));
     return send(res, 200, { ok: true });
   }
   if (p === '/api/contents/delete' && m === 'POST') {
@@ -1686,7 +1701,7 @@ async function autoSafeTick(todayArg) {
       fs.renameSync(tmp, src);                                                              // o ficheiro em uso passa a ser o convertido (mesmo id)
       const n = fs.statSync(src).size;
       run('UPDATE files SET mime=?, size=? WHERE id=?', 'video/mp4', n, r.file);
-      const cur = getDoc('contents', c.id) || c; cur.safe = Date.now(); cur.size = n; if (after.q) cur.q = after.q; putDoc('contents', c.id, cur);
+      const cur = getDoc('contents', c.id) || c; cur.safe = Date.now(); cur.safeMime = fl.mime; cur.safeSize = fl.size; cur.size = n; if (after.q) cur.q = after.q; putDoc('contents', c.id, cur);
       const today = todayArg || S.lisbonNow(TZ).date, doc = getDoc('settings', 'autovagas') || { list: [] };
       audit('sistema', 'Converteu um vídeo automaticamente', c.name + ' (' + Math.round(fl.size / 1e5) / 10 + ' → ' + Math.round(n / 1e5) / 10 + ' MB)');
       doc.list.push({ id: 'av-' + today + '-' + uid(4), day: today, t: Date.now(), title: 'Vídeo convertido automaticamente', detail: '«' + c.name + '» falhava ao arrancar nos ecrãs. Foi convertido para um formato mais compatível (sem som); o original ficou guardado. Os ecrãs descarregam a versão nova sozinhos.' });

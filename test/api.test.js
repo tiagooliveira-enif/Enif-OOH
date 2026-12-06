@@ -313,6 +313,16 @@ async function main() {
       ok('conversão: aparece o aviso «Vídeo convertido automaticamente»', (await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Vídeo convertido automaticamente' && /conv\.mp4/.test(a.detail)));
       await failC(5, 'não arrancou em 8 segundos (nem à segunda tentativa)');
       ok('conversão: só se tenta uma vez por vídeo', (await autoSafeTick()) === 0);
+      {
+        const { backupNow } = require('../server'); backupNow(false);
+        const bk = path.join(tmp, 'backups');
+        ok('cópia de segurança: leva o vídeo convertido e o original', fs.statSync(path.join(bk, 'media', cv.j.id)).size === row.size && fs.statSync(path.join(bk, 'media-orig', cv.j.id)).size === sizeBefore);
+        const r1 = await call('POST', '/api/contents/original', { id: cv.j.id }, top);
+        const row2 = db.prepare('SELECT * FROM files WHERE id=?').get(cv.j.id), d2 = JSON.parse(db.prepare('SELECT json FROM docs WHERE id=?').get(cv.j.id).json);
+        ok('voltar ao original: ficheiro, tamanho e tipo do original; não volta a converter', r1.s === 200 && row2.size === sizeBefore && row2.mime === 'video/mp4' && fs.statSync(path.join(tmp, 'media', cv.j.id)).size === sizeBefore && !d2.safe && d2.safeTry > 0);
+        ok('voltar ao original: só em vídeos convertidos', (await call('POST', '/api/contents/original', { id: cv.j.id }, top)).s === 400);
+        ok('voltar ao original: exige permissão de gerir conteúdos', (await call('POST', '/api/contents/original', { id: cv.j.id }, tpl2)).s === 403);
+      }
       db.prepare('DELETE FROM plays WHERE screen=?').run('ECR-CV');              // limpa: não polui os testes seguintes
     }
     // vários ecrãs com o mesmo vídeo a falhar na mesma campanha: um só aviso (não um por ecrã)
