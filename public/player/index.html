@@ -487,6 +487,7 @@ setInterval(drawDbg, 1000);
 (async function() {
   try {if ('serviceWorker' in navigator)navigator.serviceWorker.register('/player/sw.js', {scope:'/player/'});} catch (e) {/* sem ação */}
   await openCache();
+  try {if (navigator.storage && navigator.storage.persist)navigator.storage.persist();} catch (e) {/* sem ação */}   // pede ao navegador para não apagar a cache de vídeos quando falta espaço
   PL = null; try {PL = JSON.parse(ls('enif.playlist') || 'null');} catch (e) {/* sem ação */} applyArea();
   if (PL && cache) {Object.keys(PL.files).forEach(function(id) {have[id] = cacheKey(id, PL.files[id]);});}   // arranca já com o que tinha guardado, sem esperar pela rede
   loop();
