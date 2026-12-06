@@ -293,6 +293,28 @@ async function main() {
     ok('vídeo com aviso ignorado deixa de dar alerta', !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Vídeo a falhar'));
     ok('ignorar fica no registo de auditoria', db.prepare("SELECT COUNT(*) n FROM audit WHERE what LIKE '%aviso de qualidade%'").get().n >= 1);
     ok('voltar a avisar', (await sync(top, [op('contents', vq.j.id, { qIgn: false }, ['qIgn'])])).s === 200 && !(await call('GET', '/api/state', undefined, top)).j.contents.find(c => c.id === vq.j.id).qIgn);
+    // conversão automática: 3 falhas «não arrancou» em 24 h → o servidor converte o vídeo (original fica guardado); só uma vez por vídeo
+    {
+      const { autoSafeTick } = require('../server');
+      const cv = await up(top, 'conv.mp4', 'video/mp4', fs.readFileSync(vf));
+      const sizeBefore = db.prepare('SELECT size FROM files WHERE id=?').get(cv.j.id).size;
+      const insC = db.prepare('INSERT INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok,why) VALUES(?,?,?,?,?,?,?,?,?,?)'); let kC = 0;
+      const failC = async (n, why) => { for (let i = 0; i < n; i++) insC.run('cvx' + (kC++) + Math.random().toString(36).slice(2), 'ECR-CV', 'C1', cv.j.id, Date.now(), '2026-01-01', 10, 0, 0, why); };
+      await failC(5, 'erro');
+      await failC(2, 'não arrancou em 8 segundos (nem à segunda tentativa)');
+      ok('conversão: 2 falhas «não arrancou» (e outras falhas) não convertem', (await autoSafeTick()) === 0 && !(db.prepare('SELECT json FROM docs WHERE id=?').get(cv.j.id).json.includes('"safe"')));
+      await failC(1, 'não arrancou em 8 segundos (nem à segunda tentativa)');
+      ok('conversão: à 3.ª falha o vídeo é convertido', (await autoSafeTick()) === 1);
+      const row = db.prepare('SELECT * FROM files WHERE id=?').get(cv.j.id), cdoc = JSON.parse(db.prepare('SELECT json FROM docs WHERE id=?').get(cv.j.id).json);
+      ok('conversão: o ficheiro em uso é o novo (mp4, tamanho mudou) e o conteúdo fica marcado', row.mime === 'video/mp4' && row.size !== sizeBefore && cdoc.safe > 0);
+      ok('conversão: o original fica guardado', fs.existsSync(path.join(tmp, 'media-orig', cv.j.id)) && fs.statSync(path.join(tmp, 'media-orig', cv.j.id)).size === sizeBefore);
+      const pc = require('../lib/media'), pr = await pc.probe(path.join(tmp, 'media', cv.j.id), 'Vídeo');
+      ok('conversão: sem som, H.264 High e a mesma duração', pr.q && pr.q.codec === 'h264' && /high/i.test(pr.q.profile) && Math.abs(pr.secs - 2) < 0.6);
+      ok('conversão: aparece o aviso «Vídeo convertido automaticamente»', (await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Vídeo convertido automaticamente' && /conv\.mp4/.test(a.detail)));
+      await failC(5, 'não arrancou em 8 segundos (nem à segunda tentativa)');
+      ok('conversão: só se tenta uma vez por vídeo', (await autoSafeTick()) === 0);
+      db.prepare('DELETE FROM plays WHERE screen=?').run('ECR-CV');              // limpa: não polui os testes seguintes
+    }
     // vários ecrãs com o mesmo vídeo a falhar na mesma campanha: um só aviso (não um por ecrã)
     {
       const ids2 = ['ECR-VM1', 'ECR-VM2'], nowV = Date.now();

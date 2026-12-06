@@ -142,7 +142,7 @@ body {
 <script>
 (function() {
 'use strict';
-const VERSION = '26';
+const VERSION = '27';
 const Q = new URLSearchParams(location.search);
 const ls = function(k, v) {try {if (v === undefined) {const x = localStorage.getItem(k); return (x === null || x === undefined) ? null : x;} if (v === null)localStorage.removeItem(k); else localStorage.setItem(k, v);} catch (e) {return null;}};
 const code = Q.get('code') || ls('enif.code'), key = Q.get('key') || ls('enif.key');
@@ -286,7 +286,7 @@ function showTest() {
   setTimeout(function() {if (Date.now() >= testUntil)t.style.display = 'none';}, 30500);
 }
 /* ---------- playlist e ficheiros em cache ---------- */
-const mediaUrl = function(id) {return '/media/' + id + '?code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key);};
+const mediaUrl = function(id) {return '/media/' + id + '?code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key) + '&v=' + ((PL && PL.files[id] && PL.files[id].size) || 0);};   // &v= (tamanho): se o ficheiro for convertido, o browser não reaproveita a cópia antiga
 const cacheKey = function(id, f) {return '/cache/' + id + '/' + (f.size || 0);};
 async function openCache() {try {if (window.caches)cache = await caches.open('enif-media-v1');} catch (e) {cache = null;}}
 /* uma só descarga de cada vez: se a anterior ainda decorre (ecrã novo, muitos vídeos), as novas chamadas esperam por ela em vez de descarregar tudo outra vez */

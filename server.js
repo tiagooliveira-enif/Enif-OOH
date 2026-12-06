@@ -14,9 +14,11 @@ const TZ = process.env.TZ_NAME || 'Europe/Lisbon';
 const MAX_UPLOAD = (+process.env.MAX_UPLOAD_MB || 6144) * 1048576;
 const ONLINE_MS = 150 * 1000;            // sem sinal de vida há mais de 2,5 min = offline
 const IDLE_MS = Math.round((+process.env.IDLE_MIN || 15) * 60000);   // a sessão termina se ninguém usar a página durante este tempo
-const PLAYER_VERSION = '26';              // mudar para obrigar os players a recarregar
+const PLAYER_VERSION = '27';              // mudar para obrigar os players a recarregar
 const MEDIA = path.join(DATA, 'media');
 fs.mkdirSync(MEDIA, { recursive: true });
+const MEDIA_ORIG = path.join(DATA, 'media-orig');          // originais dos vídeos convertidos automaticamente (fora da pasta dos ficheiros em uso)
+fs.mkdirSync(MEDIA_ORIG, { recursive: true });
 
 const db = new DatabaseSync(path.join(DATA, 'enif-data.db'));
 db.exec(`
@@ -681,6 +683,7 @@ function contentExpiry(f, camps, today, cfg) {                 // data de caduci
 /* apaga de vez um conteúdo da reciclagem: o ficheiro sai do disco e fica só o registo (nome, tipo…) para os relatórios das campanhas já terminadas */
 function eraseFromBin(f) {
   try { fs.unlinkSync(path.join(MEDIA, path.basename(f.id))); } catch (e) { /* sem ação */ }
+  try { fs.unlinkSync(path.join(MEDIA_ORIG, path.basename(f.id))); } catch (e) { /* sem ação */ }
   run('DELETE FROM files WHERE id=?', f.id);
   putDoc('bin', f.id, { id: f.id, name: f.name, type: f.type, res: f.res, dur: f.dur, size: f.size, del: f.del, gone: true });
 }
@@ -1273,6 +1276,7 @@ async function tick(force) {
     const cr = getDoc('settings', 'cleanrun');
     if (!cr || cr.day !== today) { cleanSweep(today); putDoc('settings', 'cleanrun', { day: today }); }
     try { autoVagaTick(today); } catch (e) { console.error('Aumentar vaga:', e.message); }
+    autoSafeTick(today).catch(e => console.error('Conversão automática:', e.message));
     await alertMailTick();
     await alertPushTick();
     await weeklyMailTick();
@@ -1653,6 +1657,46 @@ function autoVagaTick(todayArg) {
   return done.length;
 }
 
+/* vídeos que não arrancam (3 falhas «não arrancou» em 24 h, mesmo à segunda tentativa): o servidor converte-os sozinho, um de cada vez.
+   O original fica guardado em media-orig; só se tenta uma vez por vídeo (se continuar a falhar, o aviso «Vídeo a falhar» continua). */
+let safeBusy = false;
+async function autoSafeTick(todayArg) {
+  if (safeBusy) return 0;
+  safeBusy = true;
+  try {
+    if (!(await M.ffAvailable())) return 0;
+    const rows = q("SELECT file, COUNT(*) n FROM plays WHERE ok=0 AND ts>=? AND why LIKE 'não arrancou%' GROUP BY file HAVING n>=3", Date.now() - 864e5);
+    let done = 0;
+    for (const r of rows) {
+      const c = getDoc('contents', r.file), fl = q1('SELECT * FROM files WHERE id=?', r.file);
+      if (!c || c.type !== 'Vídeo' || c.safe || c.safeTry || !fl) continue;
+      const src = path.join(MEDIA, path.basename(r.file)), tmp = path.join(MEDIA_ORIG, path.basename(r.file) + '.novo');
+      if (!fs.existsSync(src)) continue;
+      c.safeTry = Date.now(); putDoc('contents', c.id, c);                                  // marca já: nunca fica em ciclo se a conversão falhar
+      const before = await M.probe(src, 'Vídeo');
+      let ok = false;
+      try { ok = await M.makeSafe(src, tmp); } catch (e) { ok = false; }
+      const after = ok ? await M.probe(tmp, 'Vídeo') : {};
+      if (!ok || !(after.secs > 0) || (before.secs > 0 && Math.abs(after.secs - before.secs) > 1.5)) {
+        try { fs.unlinkSync(tmp); } catch (e) { /* sem ação */ }
+        audit('sistema', 'Conversão automática falhou', c.name); continue;
+      }
+      const keep = path.join(MEDIA_ORIG, path.basename(r.file));
+      if (!fs.existsSync(keep)) fs.copyFileSync(src, keep);
+      fs.renameSync(tmp, src);                                                              // o ficheiro em uso passa a ser o convertido (mesmo id)
+      const n = fs.statSync(src).size;
+      run('UPDATE files SET mime=?, size=? WHERE id=?', 'video/mp4', n, r.file);
+      const cur = getDoc('contents', c.id) || c; cur.safe = Date.now(); cur.size = n; if (after.q) cur.q = after.q; putDoc('contents', c.id, cur);
+      const today = todayArg || S.lisbonNow(TZ).date, doc = getDoc('settings', 'autovagas') || { list: [] };
+      audit('sistema', 'Converteu um vídeo automaticamente', c.name + ' (' + Math.round(fl.size / 1e5) / 10 + ' → ' + Math.round(n / 1e5) / 10 + ' MB)');
+      doc.list.push({ id: 'av-' + today + '-' + uid(4), day: today, t: Date.now(), title: 'Vídeo convertido automaticamente', detail: '«' + c.name + '» falhava ao arrancar nos ecrãs. Foi convertido para um formato mais compatível (sem som); o original ficou guardado. Os ecrãs descarregam a versão nova sozinhos.' });
+      doc.list = doc.list.slice(-50); putDoc('settings', 'autovagas', doc);
+      done++;
+    }
+    return done;
+  } finally { safeBusy = false; }
+}
+
 /* vídeos carregados antes desta funcionalidade: lê a qualidade em segundo plano, uma vez */
 async function qBackfill() {
   for (const c of docs('contents')) {
@@ -1675,4 +1719,4 @@ if (require.main === module) {
   });
 }
 const underReset = () => { underCache = { at: 0, list: [] }; };
-module.exports = { autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
+module.exports = { autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
