@@ -33,6 +33,7 @@ body {
   background: #fff;
 }
 #stage img,
+#stage canvas,
 #stage video {
   position: absolute;
   inset: 0;
@@ -142,7 +143,7 @@ body {
 <script>
 (function() {
 'use strict';
-const VERSION = '28';
+const VERSION = '29';
 const Q = new URLSearchParams(location.search);
 const ls = function(k, v) {try {if (v === undefined) {const x = localStorage.getItem(k); return (x === null || x === undefined) ? null : x;} if (v === null)localStorage.removeItem(k); else localStorage.setItem(k, v);} catch (e) {return null;}};
 const code = Q.get('code') || ls('enif.code'), key = Q.get('key') || ls('enif.key');
@@ -161,6 +162,19 @@ if (!code || !key) {$('#setup').style.display = 'grid';
   return;
 }
 if (Q.get('code') && Q.get('key')) {ls('enif.code', code); ls('enif.key', key);}
+/* «vídeo único» (só se o endereço levar &reuse=1; &reuse=0 desliga): usa sempre o mesmo elemento de vídeo em vez de criar e destruir um por passagem, para as caixas Android não acumularem descodificadores presos */
+if (Q.get('reuse') === '0' || Q.get('reuse') === '1')ls('enif.reuse', Q.get('reuse'));
+const REUSE = ls('enif.reuse') === '1'; let VID = null;
+function getVid() {if (!VID) {VID = document.createElement('video'); VID.muted = true; VID.playsInline = true;} return VID;}
+/* guarda o último quadro do vídeo único num canvas por cima, para não haver um instante vazio quando o ficheiro muda */
+function coverLast(v) {
+  try {
+    if (v.parentNode !== stage || v.readyState < 2 || !v.videoWidth) return;
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.drawImage(v, 0, 0, c.width, c.height);
+    try {const px = g.getImageData(c.width >> 1, c.height >> 1, 1, 1).data; if (px[0] + px[1] + px[2] + px[3] < 24) return;} catch (e) {/* sem ação */}   // quadro preto/vazio: não serve de cobertura
+    c.style.objectFit = v.style.objectFit; c.style.objectPosition = v.style.objectPosition; stage.appendChild(c);
+  } catch (e) {/* sem ação: sem cobertura, só pode haver um instante vazio */}
+}
 try {counter = JSON.parse(ls('enif.counter') || '{}');} catch (e) {counter = {};}
 
 /* ---------- hora em Lisboa ---------- */
@@ -380,9 +394,9 @@ async function srcFor(id, f) {
 }
 /* o conteúdo novo só substitui o anterior quando já está a mostrar imagem: nunca há um instante preto */
 function swapIn(el) {
-  const old = Array.prototype.slice.call(stage.children);
-  stage.appendChild(el);
-  setTimeout(function() {old.forEach(function(n) {if (n.parentNode === stage) {if (n.tagName === 'VIDEO') {try {n.pause(); n.removeAttribute('src'); n.load();} catch (e) {/* sem ação */}}stage.removeChild(n);}});}, 120);
+  const old = Array.prototype.slice.call(stage.children).filter(function(n) {return n !== el;});
+  const stay = el.parentNode === stage; if (!stay)stage.appendChild(el);      // o vídeo único já no ecrã não é mexido (mudá-lo de sítio pára-o)
+  setTimeout(function() {old.forEach(function(n) {if (n.parentNode === stage) {if (n.tagName === 'VIDEO' && n !== VID) {try {n.pause(); n.removeAttribute('src'); n.load();} catch (e) {/* sem ação */}}stage.removeChild(n);}});}, stay ? 450 : 120);   // com o vídeo único a cobertura espera mais, até o primeiro quadro novo estar mesmo desenhado
   $('#brand').style.display = 'none';
 }
 async function playOne(c, id, secs) {
@@ -394,22 +408,24 @@ async function playOne(c, id, secs) {
   }
   cur = {c:c, f:id}; const t0 = Date.now(), srcMs = t0 - tSrc, fm = fitMode(f); let ok = true, aborted = false, why = ''; lastFrameAt = Date.now();
   if (f.type === 'Vídeo') {
-    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.style.objectFit = fm; v.style.objectPosition = alignPos(); v.src = s.url;
+    const v = REUSE ? getVid() : document.createElement('video'); v.muted = true; v.playsInline = true; v.style.objectFit = fm; v.style.objectPosition = alignPos();
+    if (REUSE) {coverLast(v); try {v.pause(); v.removeAttribute('src'); v.load();} catch (e) {/* sem ação */}}
+    v.src = s.url;
     await new Promise(function(done) {
-      let fin = false; const end = function(good, w) {if (fin) return; fin = true; ok = good; if (!good)why = (w || '') + vDiag(v, s, srcMs); done();};
+      let fin = false, started = false; const end = function(good, w) {if (fin) return; fin = true; ok = good; if (!good)why = (w || '') + vDiag(v, s, srcMs); done();};
       cancelFn = function() {aborted = true; cancelFn = null; end(true);};
-      v.onplaying = function() {swapIn(v);};
+      v.onplaying = function() {started = true; swapIn(v);};
       v.onended = function() {end(true);}; v.onerror = function() {end(false, 'o vídeo não abriu (ficheiro com erro)');};
       setTimeout(function() {end(false, 'demorou mais do dobro da duração');}, Math.max(20, (f.dur || 10) * 2 + 10) * 1000);
       setTimeout(function() {      // não arrancou em 8 s: tenta uma segunda vez (o descodificador das caixas fracas às vezes só demora a acordar); o último quadro mantém-se
-        if (v.parentNode || fin) return;
+        if (started || fin) return;
         try {v.pause(); v.removeAttribute('src'); v.load(); v.src = s.url; const p2 = v.play(); if (p2 && p2.catch)p2.catch(function() {/* sem ação */});} catch (e) {/* sem ação */}
         stats.retries = (stats.retries || 0) + 1;
-        setTimeout(function() {if (!v.parentNode)end(false, 'não arrancou em 8 segundos (nem à segunda tentativa)');}, 8000);
+        setTimeout(function() {if (!started)end(false, 'não arrancou em 8 segundos (nem à segunda tentativa)');}, 8000);
       }, 8000);
       const pr = v.play(); if (pr && pr.catch)pr.catch(function() {end(false, 'o browser bloqueou a reprodução');});
     });
-    if (!v.parentNode) {try {v.removeAttribute('src'); v.load();} catch (e) {/* sem ação */}}
+    if (!v.parentNode && !REUSE) {try {v.removeAttribute('src'); v.load();} catch (e) {/* sem ação */}}
   } else if (f.type === 'HTML5') {
     const fr = document.createElement('iframe'); fr.setAttribute('sandbox', 'allow-scripts'); fr.src = s.url; swapIn(fr);
     await waitMs(Math.max(1, secs || f.dur || 10) * 1000);
@@ -497,7 +513,7 @@ function clearAll() {while (stage.firstChild) {const n = stage.firstChild; if (n
 function loopTxt() {
   try {const l = hourEntry().e; if (!l || !l.seq) return '-'; return l.seq.map(function(e, i) {return (i === (idx - 1 + l.seq.length) % l.seq.length ? '▶' : '') + String(e.n || e.c).slice(0, 14) + (e.items && e.items.length > 1 ? '(' + e.items.length + ')' : '');}).join(' · ');} catch (e) {return '?';}
 }
-function drawDbg() {dbg.textContent = 'Enif DOOH player ' + VERSION + '\necrã ' + code + '\nrede ' + stats.net + '\npassagens ' + stats.plays + ' (falhas ' + stats.fails + ')\npor enviar ' + queue.length + '\nficheiros em cache ' + stats.cached + (PL && PL.files ? ' de ' + Object.keys(PL.files).length : '') + '\nhora ' + String(lisbon().h).padStart(2, '0') + ':' + String(lisbon().m).padStart(2, '0') + (Math.abs(skew) > 60000 ? ' (relógio do PC desfasado ' + Math.round(skew / 60000) + ' min, corrigido)' : '') + '\nvolta: ' + loopTxt() + '\na passar ' + (cur.c || '-') + ' / ' + (cur.f || '-') + (stats.err ? '\n' + stats.err : '') + (stats.beatErr ? '\n' + stats.beatErr : '') + (stats.sendErr ? '\n' + stats.sendErr : '') + '\nsinal enviado ' + (stats.beatAt ? Math.round((Date.now() - stats.beatAt) / 1000) + ' s atrás' : 'nunca'); try {localStorage.setItem('enif.dbg', JSON.stringify({t:Date.now(), s:dbg.textContent}));} catch (e) {/* sem ação */}}
+function drawDbg() {dbg.textContent = 'Enif DOOH player ' + VERSION + (REUSE ? ' (vídeo único)' : '') + '\necrã ' + code + '\nrede ' + stats.net + '\npassagens ' + stats.plays + ' (falhas ' + stats.fails + ')\npor enviar ' + queue.length + '\nficheiros em cache ' + stats.cached + (PL && PL.files ? ' de ' + Object.keys(PL.files).length : '') + '\nhora ' + String(lisbon().h).padStart(2, '0') + ':' + String(lisbon().m).padStart(2, '0') + (Math.abs(skew) > 60000 ? ' (relógio do PC desfasado ' + Math.round(skew / 60000) + ' min, corrigido)' : '') + '\nvolta: ' + loopTxt() + '\na passar ' + (cur.c || '-') + ' / ' + (cur.f || '-') + (stats.err ? '\n' + stats.err : '') + (stats.beatErr ? '\n' + stats.beatErr : '') + (stats.sendErr ? '\n' + stats.sendErr : '') + '\nsinal enviado ' + (stats.beatAt ? Math.round((Date.now() - stats.beatAt) / 1000) + ' s atrás' : 'nunca'); try {localStorage.setItem('enif.dbg', JSON.stringify({t:Date.now(), s:dbg.textContent}));} catch (e) {/* sem ação */}}
 document.addEventListener('keydown', function(e) {if (e.key === 'd' || e.key === 'D') {
     /* o estado abre numa janelinha à parte, no ecrã principal (o canto 40,40 é sempre do principal); se o navegador não deixar, mostra por cima do vídeo como antes */
     let w = null; try {w = window.open('estado.html', 'enif-estado', 'popup=yes,left=40,top=40,width=560,height=460');} catch (er) {/* sem ação */}
