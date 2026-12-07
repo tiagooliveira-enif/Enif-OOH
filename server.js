@@ -14,7 +14,7 @@ const TZ = process.env.TZ_NAME || 'Europe/Lisbon';
 const MAX_UPLOAD = (+process.env.MAX_UPLOAD_MB || 6144) * 1048576;
 const ONLINE_MS = 150 * 1000;            // sem sinal de vida há mais de 2,5 min = offline
 const IDLE_MS = Math.round((+process.env.IDLE_MIN || 15) * 60000);   // a sessão termina se ninguém usar a página durante este tempo
-const PLAYER_VERSION = '27';              // mudar para obrigar os players a recarregar
+const PLAYER_VERSION = '28';              // mudar para obrigar os players a recarregar
 const MEDIA = path.join(DATA, 'media');
 fs.mkdirSync(MEDIA, { recursive: true });
 const MEDIA_ORIG = path.join(DATA, 'media-orig');          // originais dos vídeos convertidos automaticamente (fora da pasta dos ficheiros em uso)
@@ -936,7 +936,7 @@ function playerApi(req, res, u, body) {
     const prev = q1('SELECT boot,sys_ts,pc_ack FROM live WHERE screen=?', s.id), sysFresh = prev && prev.sys_ts && now - prev.sys_ts < 20 * 60000;   // com o disco real do Windows, o do browser fica de parte
     if (dk && sysFresh) dk = null;
     const boot = +body.boot > 1e12 && +body.boot <= now + 60000 ? Math.round(+body.boot) : null;
-    if (boot && (!prev || prev.boot !== boot)) run('INSERT OR IGNORE INTO boots(screen,ts,kind,why) VALUES(?,?,?,?)', s.id, boot, 'player', ['pedido', 'atualização', 'preso', '3h'].includes(body.bootWhy) ? body.bootWhy : (prev && prev.pc_ack && boot > prev.pc_ack && boot - prev.pc_ack < 10 * 60000 ? 'plataforma' : ''));
+    if (boot && (!prev || prev.boot !== boot)) run('INSERT OR IGNORE INTO boots(screen,ts,kind,why) VALUES(?,?,?,?)', s.id, boot, 'player', ['pedido', 'atualização', 'preso', '3h', 'falhas'].includes(body.bootWhy) ? body.bootWhy : (prev && prev.pc_ack && boot > prev.pc_ack && boot - prev.pc_ack < 10 * 60000 ? 'plataforma' : ''));
     run(`INSERT INTO live(screen,first_seen,last_seen,now_c,now_f,ver,queue,w,h,disk_free,disk_total,boot,miss) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(screen) DO UPDATE SET first_seen=COALESCE(first_seen,excluded.first_seen), last_seen=excluded.last_seen, now_c=excluded.now_c, now_f=excluded.now_f, ver=excluded.ver, queue=excluded.queue, w=excluded.w, h=excluded.h,
          disk_free=COALESCE(excluded.disk_free,disk_free), disk_total=COALESCE(excluded.disk_total,disk_total), boot=COALESCE(excluded.boot,boot), miss=excluded.miss`,
@@ -985,7 +985,7 @@ function playerApi(req, res, u, body) {
         if (!x || !x.pid) return;
         if (x.c === '__proof') { got.push(x.pid); return; }                          // comprovativo: confirma a receção mas não conta nos relatórios
         const ts = Math.min(+x.ts || Date.now(), Date.now() + 60000), ln = S.lisbonNow(TZ, new Date(ts));
-        const r = run('INSERT OR IGNORE INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok,why) VALUES(?,?,?,?,?,?,?,?,?,?)', String(x.pid).slice(0, 80), s.id, String(x.c || '').slice(0, 80), String(x.f || '').slice(0, 80), ts, ln.date, ln.h, +x.dur || 0, x.ok ? 1 : 0, x.ok ? null : String(x.why || '').slice(0, 60) || null);
+        const r = run('INSERT OR IGNORE INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok,why) VALUES(?,?,?,?,?,?,?,?,?,?)', String(x.pid).slice(0, 80), s.id, String(x.c || '').slice(0, 80), String(x.f || '').slice(0, 80), ts, ln.date, ln.h, +x.dur || 0, x.ok ? 1 : 0, x.ok ? null : String(x.why || '').slice(0, 140) || null);
         if (Number(r.changes)) run('INSERT INTO plays_agg(screen,camp,file,day,hour,n,bad,sec) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(day,screen,camp,file,hour) DO UPDATE SET n=n+excluded.n, bad=bad+excluded.bad, sec=sec+excluded.sec', s.id, String(x.c || '').slice(0, 80), String(x.f || '').slice(0, 80), ln.date, ln.h, x.ok ? 1 : 0, x.ok ? 0 : 1, x.ok ? (+x.dur || 0) : 0);
         saved += Number(r.changes); got.push(x.pid);
       });

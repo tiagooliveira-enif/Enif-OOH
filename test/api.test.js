@@ -356,10 +356,11 @@ async function main() {
     await hb({ miss: 0 });
     ok('sem ficheiros em falta, o aviso desaparece', !(await call('GET', '/api/state', undefined, top)).j.screens[0].miss);
     ok('2 reinícios sem motivo não fazem alerta', !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Reinícios a mais'));
-    await hb({ boot: Date.now() - 5000, bootWhy: '' }); await hb({ boot: Date.now() - 4000, bootWhy: 'preso' }); await hb({ boot: Date.now() - 3000, bootWhy: '3h' }); await hb({ boot: Date.now() - 2000, bootWhy: 'pedido' });
+    await hb({ boot: Date.now() - 5000, bootWhy: '' }); await hb({ boot: Date.now() - 4000, bootWhy: 'preso' }); await hb({ boot: Date.now() - 3000, bootWhy: '3h' }); await hb({ boot: Date.now() - 2000, bootWhy: 'pedido' }); await hb({ boot: Date.now() - 1500, bootWhy: 'falhas' });
+    ok('o reinício automático por falhas seguidas fica guardado com o motivo «falhas»', (await call('GET', '/api/screens/ECR-001/saude', undefined, top)).j.boots.some(b => b.why === 'falhas'));
     const nb0 = (await call('GET', '/api/state', undefined, top)).j.alerts.filter(a => a.title === 'Reinícios a mais').length;
     await hb({ boot: Date.now() - 1000, bootWhy: '' });
-    ok('3 reinícios sem motivo fazem o alerta «Reinícios a mais» (pedidos e das 3h não contam)', nb0 === 0 && (await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Reinícios a mais' && /3 vezes/.test(a.detail)));
+    ok('3 reinícios sem motivo fazem o alerta «Reinícios a mais» (pedidos, das 3h e por falhas seguidas não contam)', nb0 === 0 && (await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Reinícios a mais' && /3 vezes/.test(a.detail)));
     ok('o resumo semanal traz a saúde dos ecrãs', /SAÚDE DOS ECRÃS \(7 dias\): 1 com sinais/.test(weeklyText()) && /reinício\(s\) sem motivo/.test(weeklyText()));
     db.prepare("DELETE FROM boots WHERE screen='ECR-001' AND why IS NOT NULL AND why IN ('','preso')").run();
     db.prepare("DELETE FROM plays WHERE pid LIKE 'vf%'").run(); db.prepare('DELETE FROM plays_agg WHERE file=?').run(vq.j.id);   // as falhas de teste não contam para o resto
@@ -542,6 +543,10 @@ async function main() {
     const fl = (await call('GET', '/api/screens/ECR-001/falhas', undefined, top)).j;
     ok('lista de falhas mostra o motivo', fl.total >= 1 && fl.rows[0].why === 'o vídeo não abriu (ficheiro com erro)');
     db.prepare('DELETE FROM plays WHERE pid=?').run('falha-1');
+    const longWhy = 'não arrancou em 8 segundos (nem à segunda tentativa) · no PC 12ms · rede ok · rs0 ns2';
+    await call('POST', '/api/player/plays', { code: 'ECR-001', key, plays: [{ pid: 'falha-2', c: 'C1', f: pA.j.id, ts: Date.now(), dur: 0, ok: 0, why: longWhy }] });
+    ok('o pormenor da falha (cache, rede, estado do vídeo) chega inteiro ao servidor', (await call('GET', '/api/screens/ECR-001/falhas', undefined, top)).j.rows.some(x => x.why === longWhy));
+    db.prepare('DELETE FROM plays WHERE pid=?').run('falha-2');
     r = await call('POST', '/api/player/plays', { code: 'ECR-001', key, plays: [{ pid: 'prova-1', c: '__proof', f: pA.j.id, ts: Date.now(), dur: 10, ok: 1 }] });
     ok('passagens do comprovativo são confirmadas mas não contam', r.j.received.includes('prova-1') && r.j.saved === 0 && db.prepare('SELECT COUNT(*) n FROM plays').get().n === n0);
     ok('terminar exige permissão', (await stop(tvwP)).s === 403);
