@@ -4671,6 +4671,8 @@ function securityHtml(tab) {
     + secItem(true, 'Recuperação da palavra-passe só para o administrador', 'O código é enviado para o e-mail de recuperação. Os outros pedem ao administrador.', 'Ativo')
     + secItem(tfa, 'Verificação em dois passos', state.smtpReady ? 'Além da palavra-passe, pede um código enviado por e-mail.' : 'Precisa do envio de e-mail configurado no servidor (ficheiro enif-config.json).', tfa ? 'Ligada' : (state.smtpReady ? 'Recomendado' : 'Falta o e-mail'))
     + secItem(backups.length > 0, 'Cópias de segurança', backups.length ? 'Última cópia ' + bkAgo() + ' (' + backups[0].mb + '\u00A0MB). Automáticas todas as noites, às 03h30.' : 'Ainda não há cópias. A primeira é feita esta noite, ou já com «Fazer cópia agora».', backups.length ? 'Ativo' : 'Por fazer')
+    + (state.extBackup ? secItem(!state.extBackup.stale, 'Cópia externa (Backblaze)', 'Última a ' + mailWhen(state.extBackup.t) + '. Cifrada e fora do servidor; se passar de 36\u00A0horas sem correr, avisamos aqui e por e-mail.', state.extBackup.stale ? 'Parada' : 'Ativa')
+      : secItem(false, 'Cópia externa (Backblaze)', 'Ainda não está configurada. Sem ela, se este servidor se perder, as cópias perdem-se com ele.', 'Por fazer'))
     + secItem(location.protocol === 'https:', 'Ligação segura (HTTPS)', location.protocol === 'https:' ? 'A ligação a esta página é cifrada, com certificado automático.' : 'Obrigatória antes de abrir à internet. Faz-se na fase do servidor.', location.protocol === 'https:' ? 'Ativo' : 'Por fazer')
     + secItem(true, 'Teste de segurança', 'Feito em 23/11/2026: acessos sem sessão, permissões, ficheiros fora das pastas, injeções e limites; Mozilla Observatory sem falhas e SSL Labs A+. Um teste feito por terceiros só será preciso se o acesso passar a ser aberto a clientes ou ao público.', 'Feito');
   const rec = me.recovery || me.email;
@@ -4681,8 +4683,10 @@ function securityHtml(tab) {
     + (tfa ? devicesHtml() : '')
     + '</div></div>';
   const bk = '<div class="card"><div class="card-h"><h2>' + ic('download') + 'Cópias de segurança</h2><button class="btn sm" data-a="backup-now">Fazer cópia agora</button></div><div class="card-b">'
+    + (state.extBackup ? '<div class="item"><div class="grow"><div class="title">Cópia externa (Backblaze)</div><div class="muted">Última a ' + esc(mailWhen(state.extBackup.t)) + ' · cifrada, fora do servidor</div></div>' + (state.extBackup.stale ? '<span class="pill warn dot">Parada há ' + (state.extBackup.hours >= 48 ? Math.floor(state.extBackup.hours / 24) + '\u00A0dias' : state.extBackup.hours + '\u00A0horas') + '</span>' : '<span class="pill ok dot">Em dia</span>') + '</div>'
+      : '<div class="item"><div class="grow"><div class="title">Cópia externa (Backblaze)</div><div class="muted">Ainda não está configurada.</div></div><span class="pill warn dot">Por fazer</span></div>')
     + backups.slice(0, 5).map(b=>'<div class="item"><div class="grow"><div class="title">' + esc(mailWhen(b.t)) + '</div><div class="muted">' + b.mb + '\u00A0MB · ' + (b.auto ? 'automática' : 'feita pelo administrador') + '</div></div><span class="pill ok dot">Concluída</span></div>').join('')
-    + '<p class="hint">Todas as noites, às 03h30, e sempre que carregar em «Fazer cópia agora». Mantemos as cópias dos últimos 30 dias. Ficam neste servidor: guarde também uma cópia fora dele (disco externo ou outro servidor) e teste a recuperação de vez em quando.</p></div></div>';
+    + '<p class="hint">Todas as noites, às 03h30, e sempre que carregar em «Fazer cópia agora». Mantemos as cópias dos últimos 30 dias. A cópia externa (Backblaze, cifrada) corre depois de cada cópia do servidor: se passar de 36\u00A0horas sem correr, o selo fica amarelo e aparece um aviso no Painel e no sino. Teste a recuperação de vez em quando.</p></div></div>';
   const au = '<div class="card"><div class="card-h"><h2>' + ic('eye') + 'Registo de auditoria</h2><span class="hint">quem fez o quê · só o administrador vê</span><button class="btn sm" data-a="audit-csv">' + ic('download') + 'Descarregar</button></div><div class="scroll-x" style="margin-top:8px"><table class="tbl"><thead><tr><th>Data e hora</th><th>Quem</th><th>O quê</th></tr></thead><tbody>'
     + auditLog.slice(0, 30).map(a=>'<tr><td>' + esc(mailWhen(a.t)) + '</td><td>' + esc(a.who) + '</td><td>' + esc(a.what) + (a.detail ? ' <span class="muted">· ' + esc(a.detail) + '</span>' : '') + '</td></tr>').join('')
     + '</tbody></table></div><p class="hint" style="margin-top:8px">Mostra as últimas 30 ações. Ninguém, nem o administrador, pode editar ou apagar este registo.</p></div>';
@@ -8137,7 +8141,7 @@ function applyState(st) {
   }));
   setArr(contents, st.contents.map(function(f) {if (f.type === 'Imagem')f.url = '/media/' + f.id + '?t=' + tk; else if (f.type === 'Vídeo' || f.type === 'HTML5')f.src = '/media/' + f.id + '?t=' + tk; return f;}));
   state.fichas = st.fichas || {};
-  state.devices = st.devices || []; state.smtpReady = !!st.smtpReady; state.serverDisk = st.serverDisk || null; state.backupDisk = st.backupDisk || null;
+  state.devices = st.devices || []; state.smtpReady = !!st.smtpReady; state.serverDisk = st.serverDisk || null; state.extBackup = st.extBackup || null; state.backupDisk = st.backupDisk || null;
   setArr(auditLog, (st.auditLog || [])); setArr(backups, (st.backups || [])); setArr(emailLog, (st.emailLog || []));
   setArr(folders, st.folders);
   setArr(bin, st.bin || []); state.clean = st.clean || state.clean;

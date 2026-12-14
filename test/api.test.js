@@ -337,6 +337,21 @@ async function main() {
       ok('disco do servidor: com espaço livre não há aviso', !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Disco do servidor quase cheio'));
       delete process.env.ENIF_DISK_MIN_FREE;
     }
+    // cópia externa (Backblaze): sem ficheiro não avisa; em dia fica verde; mais de 36 h parada avisa no Painel e pode ser resolvida
+    {
+      const f = path.join(tmp, 'ultima-copia-externa'), alertX = async () => (await call('GET', '/api/state', undefined, top)).j;
+      ok('cópia externa: sem ficheiro (não configurada) não há aviso nem estado', (j => j.extBackup === null && !j.alerts.some(a => /^extbk-/.test(a.id)))(await alertX()));
+      fs.writeFileSync(f, new Date(Date.now() - 5 * 3600000).toISOString() + '\n');
+      ok('cópia externa: de há 5 h está em dia e não avisa', (j => j.extBackup && !j.extBackup.stale && j.extBackup.hours === 5 && !j.alerts.some(a => /^extbk-/.test(a.id)))(await alertX()));
+      fs.writeFileSync(f, new Date(Date.now() - 60 * 3600000).toISOString() + '\n');
+      const xj = await alertX(), xa = xj.alerts.find(a => /^extbk-/.test(a.id));
+      ok('cópia externa: parada há 60 h avisa (aviso geral, sem ecrã, em dias)', !!xa && !xa.screen && xj.extBackup.stale && /há 2 dias/.test(xa.detail) && xa.title === 'Cópia de segurança externa parada');
+      ok('cópia externa: resolver esconde o aviso', (await sync(top, [{ op: 'del', coll: 'alerts', id: xa.id }])).s === 200 && !(await alertX()).alerts.some(a => /^extbk-/.test(a.id)));
+      db.prepare('DELETE FROM resolved WHERE id=?').run(xa.id);
+      fs.writeFileSync(f, 'lixo\n');
+      ok('cópia externa: ficheiro ilegível não rebenta nem avisa', (await alertX()).extBackup === null);
+      fs.unlinkSync(f);
+    }
     // vários ecrãs com o mesmo vídeo a falhar na mesma campanha: um só aviso (não um por ecrã)
     {
       const ids2 = ['ECR-VM1', 'ECR-VM2'], nowV = Date.now();

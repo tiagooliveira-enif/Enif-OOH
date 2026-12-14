@@ -573,6 +573,19 @@ function srvDiskAlert(date) {
     return { id: 'srvdisk-' + date, sev: 'warn', screen: null, title: 'Disco do servidor quase cheio', detail: 'Só restam ' + Math.round(Number(d.bavail) * Number(d.bsize) / 1073741824) + '\u00A0GB livres no servidor. Apague conteúdos que já não usa ou aumente o disco.' };
   } catch (e) { return null; }
 }
+/* cópia externa (Backblaze): o script do servidor grava a data em «ultima-copia-externa» depois de cada envio com sucesso.
+   Mais de 36 h sem correr = parada (aviso no Painel, no sino e por e-mail). Sem ficheiro: ainda não está configurada (a app diz-o, não dá aviso). */
+const EXT_STALE_H = 36;
+function extBackup() {
+  try {
+    const t = Date.parse(fs.readFileSync(path.join(DATA, 'ultima-copia-externa'), 'utf8').trim()); if (!t) return null;
+    const h = (Date.now() - t) / 3600000; return { t, hours: Math.floor(h), stale: h > EXT_STALE_H };
+  } catch (e) { return null; }
+}
+function extBackupAlert(date) {
+  const e = extBackup(); if (!e || !e.stale) return null;
+  return { id: 'extbk-' + date, sev: 'warn', screen: null, title: 'Cópia de segurança externa parada', detail: 'A última cópia para o Backblaze foi há ' + (e.hours >= 48 ? Math.floor(e.hours / 24) + '\u00A0dias' : e.hours + '\u00A0horas') + '. As cópias deste servidor continuam todas as noites. Veja o e-mail de falha ou o estado da conta no Backblaze.' };
+}
 function screenViews(withKeys) {
   const now = Date.now(), ln = S.lisbonNow(TZ), hourF = ln.h + ln.m / 60;
   const today = q('SELECT screen, SUM(ok) good, COUNT(*) total FROM plays WHERE ts>=? GROUP BY screen', now - FAIL_WIN_H * 3600000);     // falhas: só as últimas 2 h (o dia todo mantinha o aviso horas depois de o problema passar)
@@ -637,6 +650,7 @@ function screenViews(withKeys) {
     alerts.push({ id: u.id, sev: 'warn', screen: u.screen, camp: u.camp, title: u.title, detail: 'Passou ' + u.pct + ' % das passagens previstas nas últimas 24 h (cerca de ' + u.miss + ' em falta). Principal causa: ' + u.cause + '. Não aparece nos relatórios.', time: fmtHM(Date.now()) });
   });
   { const sd = srvDiskAlert(ln.date); if (sd && !resolved.has(sd.id)) alerts.push(Object.assign(sd, { time: fmtHM(Date.now()) })); }
+  { const xa = extBackupAlert(ln.date); if (xa && !resolved.has(xa.id)) alerts.push(Object.assign(xa, { time: fmtHM(Date.now()) })); }
   ((getDoc('settings', 'autovagas') || {}).list || []).forEach(a => {            // aviso geral (não é de um ecrã): fica até ser resolvido
     if (resolved.has(a.id) || ln.date > S.addDay(a.day, 30)) return;
     alerts.push({ id: a.id, sev: 'warn', screen: null, title: a.title, detail: a.detail, time: fmtHM(a.t) });
@@ -736,6 +750,7 @@ function importantAlerts0() {
     else if (/^under-/.test(a.id)) { const m = /Passou (\d+) %/.exec(a.detail || ''); if (m && +m[1] <= 10 && !/sem sinal/.test(a.detail || '')) out.push(a); }   // se a causa é o ecrã sem sinal, já há o aviso do ecrã
   });
   { const a = srvDiskAlert(ln.date); if (a && !q1('SELECT 1 FROM resolved WHERE id=?', a.id)) out.push({ id: a.id, title: a.title, detail: a.detail }); }
+  { const a = extBackupAlert(ln.date); if (a && !q1('SELECT 1 FROM resolved WHERE id=?', a.id)) out.push({ id: a.id, title: a.title, detail: a.detail }); }
   const bf = getDoc('settings', 'backupfail');
   if (bf && bf.day === ln.date) out.push({ id: 'backup-' + ln.date, title: 'Cópia de segurança falhou', detail: String(bf.msg || 'A cópia automática desta madrugada não foi feita.') });
   return out;
@@ -879,6 +894,7 @@ function buildState(user) {
     st.auditLog = q('SELECT ts,who,ip,what,detail FROM audit ORDER BY id DESC LIMIT 300').map(a => ({ t: a.ts, who: a.who, what: a.what, detail: a.detail }));
     st.backups = backupList(10); st.emailLog = emailList();
   }
+  st.extBackup = extBackup();
   try { const d = fs.statfsSync(DATA); st.serverDisk = { free: Number(d.bavail) * Number(d.bsize), total: Number(d.blocks) * Number(d.bsize) }; } catch (e) { /* sem informação */ }
   try {
     if (fs.statSync(DATA).dev !== fs.statSync(BACKUPS).dev) { const b = fs.statfsSync(BACKUPS); st.backupDisk = { free: Number(b.bavail) * Number(b.bsize), total: Number(b.blocks) * Number(b.bsize) }; }
