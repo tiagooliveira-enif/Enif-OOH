@@ -1049,7 +1049,7 @@ async function upload(req, res, u) {
   const secs0 = got.secs || Math.round((+u.searchParams.get('secs') || 0) * 10) / 10;
   const dur = type === 'Imagem' ? 10 : (secs0 > 0 ? secs0 : 10);
   const q = got.q || null, qIgn = u.searchParams.get('qign') === '1';
-  const doc = { id, name, type, res: resTxt, dur: type === 'Imagem' ? '' : Math.round(dur) + '\u00A0s', secs: dur, size: sizeTxt(n), bytes: n, folder, ready: true, house: wantHouse, up: Date.now() };
+  const doc = { id, name, type, res: resTxt, dur: type === 'Imagem' ? '' : Math.round(dur) + ' s', secs: dur, size: sizeTxt(n), bytes: n, folder, ready: true, house: wantHouse, up: Date.now() };
   if (q) doc.q = q; if (qIgn) doc.qIgn = true;
   try { doc.screens = checkContentScreens(doc, screenIds); } catch (e) { drop(); throw e; }
   db.exec('BEGIN');
