@@ -3000,6 +3000,7 @@ button.avatar {
 }
 .pl-slot {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .pv-wrap {
   display: flex;
@@ -5080,7 +5081,7 @@ function issueText(i) {
   if (i.kind === 'limit') return when + ' passam ' + i.L.all.length + ' campanhas' + (i.L.demand < i.L.all.length ? ' em ' + i.L.demand + ' posições' : '') + ' (' + names(i.ids) + ') e o limite é ' + i.limit + '. Ficam de fora: ' + names(i.L.out.map(c=>c.id)) + '.';
   if (i.kind === 'ppm') {
     const slow = slowOf(i.L);
-    return when + ' o loop dura ' + i.L.cycle + ' s' + (i.L.spot ? ' (com o spot da Enif)' : '') + ', por isso ' + slow.map(function(c) {const r = Math.round(rateOf(c, i.L) * 100) / 100; return '«' + c.name + '» passa ' + fmtPpm(r) + (r === 1 ? ' vez' : ' vezes') + ' por minuto' + (c.share ? ' (partilha a posição com outras campanhas)' : '') + (c.priority === 'Alta' ? ' (mesmo com prioridade Alta e repetida o máximo de vezes, não chega)' : '') + ' (pedido: ' + fmtPpm(needOf(c, i.L)) + ')';}).concat(slowG(i.L).map(function(g) {const r = Math.round(gRateOf(g, i.L) * 100) / 100; return 'a posição partilhada de ' + g.m.map(c=>'«' + c.name + '»').join(', ') + ' passa ' + fmtPpm(r) + (r === 1 ? ' vez' : ' vezes') + ' por minuto (mínimo do grupo: ' + g.need + ')';})).join('; ') + '.';
+    return when + ' o loop dura ' + i.L.cycle + '\u00A0s' + (i.L.spot ? ' (com o spot da Enif)' : '') + ', por isso ' + slow.map(function(c) {const r = Math.round(rateOf(c, i.L) * 100) / 100; return '«' + c.name + '» passa ' + fmtPpm(r) + (r === 1 ? ' vez' : ' vezes') + ' por minuto' + (c.share ? ' (partilha a posição com outras campanhas)' : '') + (c.priority === 'Alta' ? ' (mesmo com prioridade Alta e repetida o máximo de vezes, não chega)' : '') + ' (pedido: ' + fmtPpm(needOf(c, i.L)) + ')';}).concat(slowG(i.L).map(function(g) {const r = Math.round(gRateOf(g, i.L) * 100) / 100; return 'a posição partilhada de ' + g.m.map(c=>'«' + c.name + '»').join(', ') + ' passa ' + fmtPpm(r) + (r === 1 ? ' vez' : ' vezes') + ' por minuto (mínimo do grupo: ' + g.need + ')';})).join('; ') + '.';
   }
   if (i.kind === 'sec') {
     const ps = secPairs(i.L), k = secKey(ps[0][0]), oth = i.L.loop.filter(c=>secKey(c) !== k).length;
@@ -5781,7 +5782,7 @@ function playlistHtml(s) {
   const slot = {}; let acc = 0;
   /* uma só passagem: mostra o segundo em que entra; várias: só quantas vezes passa por volta */
   const slotN = {}, slotT = {};
-  L.seq.forEach(function(c) {slotN[c.id] = (slotN[c.id] || 0) + 1; slotT[c.id] = slotT[c.id] || acc + '–' + (acc + c.dur) + ' s'; acc += c.dur;});
+  L.seq.forEach(function(c) {slotN[c.id] = (slotN[c.id] || 0) + 1; slotT[c.id] = slotT[c.id] || acc + '–' + (acc + c.dur) + '\u00A0s'; acc += c.dur;});
   Object.keys(slotN).forEach(function(id) {slot[id] = slotN[id] > 1 ? slotN[id] + ' passagens por volta' : slotT[id];});
   const stepper = edit ? '<span class="stepper" role="group" aria-label="Máximo de campanhas em simultâneo"><button class="btn sm" data-a="limit" data-id="' + s.id + '" data-d="-1" aria-label="Menos uma campanha">−</button><input class="lim-in" type="number" min="1" max="' + LIM_MAX + '" step="1" value="' + lim + '" data-a-change="limit-input" data-id="' + s.id + '" aria-label="Número máximo de campanhas em simultâneo"><button class="btn sm" data-a="limit" data-id="' + s.id + '" data-d="1" aria-label="Mais uma campanha">+</button></span>' : '<b>' + lim + '</b>';
   const draftBar = s.draft ? '<div class="pl-draft">' + ic('alert') + '<p>Alterações por enviar. O ecrã continua a mostrar a versão anterior.</p><button class="btn sm" data-a="preview" data-id="' + s.id + '">' + ic('eye') + 'Pré-visualizar</button>' + (edit ? '<button class="btn sm primary" data-a="pl-send" data-id="' + s.id + '">' + ic('upload') + 'Enviar para o ecrã</button><button class="btn sm ghost" data-a="pl-discard" data-id="' + s.id + '">Descartar</button>' : '') + '</div>' : '';
@@ -5802,7 +5803,7 @@ function playlistHtml(s) {
   const mv = function(bi) {return edit ? '<span class="pl-btns"><button class="btn sm ghost" data-a="pl-move" data-id="' + s.id + '" data-i="' + bi + '" data-d="-1" aria-label="Subir na playlist"' + (bi === 0 ? ' disabled' : '') + '>' + ic('up') + '</button><button class="btn sm ghost" data-a="pl-move" data-id="' + s.id + '" data-i="' + bi + '" data-d="1" aria-label="Descer na playlist"' + (bi === blocks.length - 1 ? ' disabled' : '') + '>' + ic('down') + '</button></span>' : '';};
   const row = function(c, num, extra) {
     const st = plState(c, s, L, h), nv = liveItems(c).length;
-    return '<div class="pl-item ' + st[0] + '">' + (num ? '<span class="pl-n">' + num + '</span>' : '') + '<span class="grow"><b class="ell" style="display:block">' + esc(c.name) + '</b><small class="muted">' + esc(c.client) + ' · ' + hrsC(c) + ' · ' + c.dur + ' s' + (nv > 1 ? ' · ' + nv + ' vídeos' : '') + (extra || '') + (slot[c.id] ? ' · <span class="pl-slot">' + (slotN[c.id] > 1 ? '' : 'no loop ') + slot[c.id] + '</span>' : '') + '</small></span><span class="pill ' + st[2] + '">' + st[1] + '</span>' + (num ? mv(num - 1) : '') + '</div>';
+    return '<div class="pl-item ' + st[0] + '">' + (num ? '<span class="pl-n">' + num + '</span>' : '') + '<span class="grow"><b class="ell" style="display:block">' + esc(c.name) + '</b><small class="muted">' + esc(c.client) + ' · ' + hrsC(c) + ' · ' + c.dur + '\u00A0s' + (nv > 1 ? ' · ' + nv + '\u00A0vídeos' : '') + (extra || '') + (slot[c.id] ? ' · <span class="pl-slot">' + (slotN[c.id] > 1 ? '' : 'no loop ') + slot[c.id] + '</span>' : '') + '</small></span><span class="pill ' + st[2] + '">' + st[1] + '</span>' + (num ? mv(num - 1) : '') + '</div>';
   };
   blocks.forEach(function(b, bi) {
     (extraAt[bi] || []).forEach(function(c) {items += misRow(c);});
@@ -6057,7 +6058,7 @@ function modOpts(x) {return MODS.map(m=>'<option value="' + m.v + '"' + (modIdx(
 function ppmHint(x, dur) {
   if (!(x > 0)) return '';
   const perHour = Math.round(x * 60 * 100) / 100, sec = 60 / x;
-  const every = sec >= 120 ? '1 a cada ' + fmtPpm(Math.round(sec / 60 * 10) / 10) + ' min' : '1 a cada ' + fmtPpm(Math.round(sec)) + ' s';
+  const every = sec >= 120 ? '1 a cada ' + fmtPpm(Math.round(sec / 60 * 10) / 10) + '\u00A0min' : '1 a cada ' + fmtPpm(Math.round(sec)) + '\u00A0s';
   return '= ' + fmtPpm(perHour) + ' passagens por hora (' + every + ')' + (dur > 0 ? '. Num minuto cabem ' + Math.floor(60 / dur) + ' vídeos de ' + dur + ' s.' : '');
 }
 const normQ = t=>String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -6520,7 +6521,7 @@ function aspectHint() {
   if (vp && vp.length) {
     const rg = x=>x.seg.map(g=>dayDiff(g[1], g[0]) === 0 ? dShort.format(g[0]) : (g[1] >= addDays(g[0], 399) ? 'a partir de ' + dShort.format(g[0]) : 'de ' + dShort.format(g[0]) + ' a ' + dShort.format(g[1]))).join(' e ');
     out.push(W('<b>Sem vaga em ' + vp.length + (vp.length === 1 ? ' ecrã' : ' ecrãs') + '.</b> Nestes períodos o limite de campanhas já está ocupado e uma ficaria de fora:<ul class="vaga-l">' + vp.map(x=>'<li><b>' + esc(x.s.id) + ' · ' + esc(x.s.venue) + ', ' + esc(x.s.spot) + '</b>: ' + rg(x) + ', das ' + x.h0 + 'h às ' + x.h1 + 'h (limite de ' + x.s.limit + (x.s.limit === 1 ? ' posição' : ' posições') + ')</li>').join('') + '</ul>Se alguma das campanhas atuais terminar antes, este aviso desaparece sozinho.'));
-    const w = vp.map(x=>x.cyc ? x.cyc + ' s → ' + (x.cyc + x.dur) + ' s' : '').filter(Boolean)[0];
+    const w = vp.map(x=>x.cyc ? x.cyc + '\u00A0s → ' + (x.cyc + x.dur) + '\u00A0s' : '').filter(Boolean)[0];
     if (box)box.hidden = false;
     if (note)note.innerHTML = 'No dia em que entrar, se continuar sem vaga, o limite desses ecrãs sobe uma posição e fica assim' + (w ? '. Com uma posição a mais o loop passa a durar cerca de mais ' + vp[0].dur + ' s (por exemplo ' + w + ')' : '') + ' e as campanhas passam menos vezes por minuto. Ao aceitar, não volto a avisar que passam menos vezes por minuto nesses ecrãs por este motivo. Recebe uma só notificação para todos os ecrãs.';
   } else if (box) {

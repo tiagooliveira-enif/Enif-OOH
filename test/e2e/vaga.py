@@ -1,7 +1,7 @@
 """«Sem vaga» ao criar a campanha e «aumentar uma vaga automaticamente»: aviso no formulário, caixa por marcar,
 aumento do limite no servidor no dia de entrada e uma só notificação geral.
 Corre: python3 test/e2e/vaga.py"""
-import subprocess, os, json, time, urllib.request, tempfile
+import re, subprocess, os, json, time, urllib.request, tempfile
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); IMG = HERE + '/img/'
 data = tempfile.mkdtemp(); port = 8794
@@ -43,7 +43,7 @@ try:
         pg.locator('input[name=venue][value="Estação"]').uncheck(); pg.locator('input[name=venue][value="Fórum"]').check(); time.sleep(.3)
         ok('ecrã cheio (1/1): aparece «Sem vaga» com o ecrã e o limite', 'Sem vaga em 1 ecrã' in hint() and 'ECR-001' in hint() and 'limite de 1 posição' in hint())
         ok('aparece a caixa por marcar (desligada)', box.is_visible() and not pg.locator('#auto-box input').is_checked())
-        ok('a nota explica que o loop fica mais comprido', 'passam menos vezes por minuto' in pg.inner_text('#auto-note') and ' s → ' in pg.inner_text('#auto-note'))
+        ok('a nota explica que o loop fica mais comprido', 'passam menos vezes por minuto' in pg.inner_text('#auto-note') and re.search(r'\d s → ', pg.inner_text('#auto-note').replace('\u00a0', ' ')) is not None)
         pg.locator('input[name=venue][value="Estação"]').check(); time.sleep(.3)
         ok('com dois locais, o aviso é só do ecrã cheio', 'Sem vaga em 1 ecrã' in hint() and 'ECR-002' not in hint())
         pg.locator('input[name=venue][value="Estação"]').uncheck(); time.sleep(.2)
