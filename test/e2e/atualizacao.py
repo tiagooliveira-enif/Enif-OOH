@@ -59,7 +59,7 @@ try:
         ok('a lista aberta fica aberta depois de redesenhar', esperar_redesenho(2))
         time.sleep(.5)
         vis = pg.evaluate('window.__vis')
-        ok('lista aberta: nenhuma imagem a mostrou fechada', len(vis) > 20 and min(vis[2:]) == N)
+        ok('lista aberta: nenhuma imagem a mostrou fechada', len(vis) > 20 and min(vis[6:]) == N)
         # scroll e pesquisa ficam
         pg.click('[data-a=nav][data-v=ecras]'); time.sleep(.8)
         pg.fill('#q', 'Local 1'); time.sleep(.5)

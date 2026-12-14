@@ -63,7 +63,7 @@ try:
         pg.click('[data-a=week][data-d="1"]'); pg.click('[data-a=week][data-d="1"]'); pg.click('[data-a=week][data-d="1"]'); pg.click('[data-a=week][data-d="1"]'); pg.click('[data-a=week][data-d="1"]'); time.sleep(.5)
         ok('Semana: campanha fora da semana mostra «Fora desta semana» com as datas', 'Fora desta semana:' in pg.inner_text('.cal') and '/' in pg.locator('.crow:not(.chead) small').first.inner_text())
         pg.click('[data-a=week][data-d="0"]'); time.sleep(.4)
-        ok('Semana: a decorrer esta semana não mostra «Fora desta semana»', 'Fora desta semana' not in pg.inner_text('.cal'))
+        ok('Semana: a campanha que decorre esta semana não mostra «Fora desta semana»', 'Fora desta semana' not in pg.locator('.crow').filter(has_text='Mensal Alfa').first.inner_text())   # (a outra, do dia 1, só está nesta semana se hoje for na 1.ª semana do mês)
         pg.click('[data-a=cspan][data-s=mes]'); time.sleep(.6)
         ok('voltar a Mês', pg.locator('#mgrid').count() == 1)
         ok('sem erros de script', not errs)
