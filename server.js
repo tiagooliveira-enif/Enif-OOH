@@ -287,7 +287,7 @@ function cleanCampaign(o, id, old) {
     if (!fc) throw bad('Conteúdo inexistente.');
     if (!isNil(i.dur) && i.dur !== '') {                                  // duração própria do conteúdo: só pode ter menos segundos do que a campanha
       const sn = Math.round(num(i.dur, 3, 60, 'Duração do conteúdo'));
-      if (sn > out.dur) throw bad('Conflito: «' + fc.name + '» tem ' + sn + ' s, mais do que a campanha (' + out.dur + ' s). Um conteúdo só pode ter menos segundos do que a campanha.');
+      if (sn > out.dur) throw bad('Conflito: «' + fc.name + '» tem ' + sn + '\u00A0s, mais do que a campanha (' + out.dur + '\u00A0s). Um conteúdo só pode ter menos segundos do que a campanha.');
       if (sn < out.dur) it.dur = sn;
     }
     return it;
@@ -456,7 +456,7 @@ function sync(user, ops) {
 
 /* ---------- estado de ecrãs, alertas ---------- */
 const fmtHM = t => { const d = new Date(t), p = S.lisbonNow(TZ, d); return String(p.h).padStart(2, '0') + ':' + String(p.m).padStart(2, '0'); };
-const durTxt = m => m < 60 ? m + ' min' : (m < 2880 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' dias');   // minutos até 1 h, depois horas, depois dias
+const durTxt = m => m < 60 ? m + '\u00A0min' : (m < 2880 ? Math.floor(m / 60) + '\u00A0h' : Math.floor(m / 1440) + ' dias');   // minutos até 1 h, depois horas, depois dias
 const whenTxt = t => { const p = S.lisbonNow(TZ, new Date(t)), n = S.lisbonNow(TZ), y = S.lisbonNow(TZ, new Date(Date.now() - 864e5)); return p.date === n.date ? 'as ' + fmtHM(t) : (p.date === y.date ? 'ontem às ' + fmtHM(t) : p.date.slice(8, 10) + '/' + p.date.slice(5, 7) + ' às ' + fmtHM(t)); };
 function expectedMinutes(scr, from, to) {
   let t = from, total = 0;
@@ -513,7 +513,7 @@ function proofEnd(id, who, manual) {
   const secs = Math.max(0, Math.min(r.secs, Math.round((Date.now() - r.t0) / 1000))), files = JSON.parse(r.files);
   run('INSERT INTO proof_log(screen,t0,files,secs,who) VALUES(?,?,?,?,?)', id, r.t0, r.files, secs, r.who);
   run('DELETE FROM proof_log WHERE screen=? AND id NOT IN (SELECT id FROM proof_log WHERE screen=? ORDER BY id DESC LIMIT 20)', id, id);
-  audit(who || 'sistema', 'Comprovativo ' + (manual ? 'terminado' : 'terminado (tempo)'), fileNames(files) + ' · ' + id + ' · ' + secs + ' s');
+  audit(who || 'sistema', 'Comprovativo ' + (manual ? 'terminado' : 'terminado (tempo)'), fileNames(files) + ' · ' + id + ' · ' + secs + '\u00A0s');
 }
 function proofRow(id) {
   const r = q1('SELECT * FROM proofs WHERE screen=?', id); if (!r) return null;
@@ -570,7 +570,7 @@ function srvDiskAlert(date) {
   try {
     const d = fs.statfsSync(DATA), min = Number(process.env.ENIF_DISK_MIN_FREE) || 0.1;
     if (Number(d.bavail) / Number(d.blocks) >= min) return null;
-    return { id: 'srvdisk-' + date, sev: 'warn', screen: null, title: 'Disco do servidor quase cheio', detail: 'Só restam ' + Math.round(Number(d.bavail) * Number(d.bsize) / 1073741824) + ' GB livres no servidor. Apague conteúdos que já não usa ou aumente o disco.' };
+    return { id: 'srvdisk-' + date, sev: 'warn', screen: null, title: 'Disco do servidor quase cheio', detail: 'Só restam ' + Math.round(Number(d.bavail) * Number(d.bsize) / 1073741824) + '\u00A0GB livres no servidor. Apague conteúdos que já não usa ou aumente o disco.' };
   } catch (e) { return null; }
 }
 function screenViews(withKeys) {
@@ -592,10 +592,10 @@ function screenViews(withKeys) {
     o.lastSeen = lv.last_seen; o.ver = lv.ver; o.queue = lv.queue;
     if (lv.disk_total > 0) {
       o.disk = { free: lv.disk_free, total: lv.disk_total };
-      if (lv.disk_free / lv.disk_total < 0.1) { const dk = 'disk-' + s.id + '-' + ln.date; if (!resolved.has(dk)) alerts.push({ id: dk, sev: 'warn', screen: s.id, title: 'Disco quase cheio', detail: 'Só restam ' + String(lv.disk_free).replace('.', ',') + ' GB livres no PC deste ecrã (de ' + String(lv.disk_total).replace('.', ',') + ' GB). Liberte espaço ou use um disco maior.', time: fmtHM(now) }); }
+      if (lv.disk_free / lv.disk_total < 0.1) { const dk = 'disk-' + s.id + '-' + ln.date; if (!resolved.has(dk)) alerts.push({ id: dk, sev: 'warn', screen: s.id, title: 'Disco quase cheio', detail: 'Só restam ' + String(lv.disk_free).replace('.', ',') + '\u00A0GB livres no PC deste ecrã (de ' + String(lv.disk_total).replace('.', ',') + '\u00A0GB). Liberte espaço ou use um disco maior.', time: fmtHM(now) }); }
     }
     o.nowCamp = age < ONLINE_MS && lv.now_c !== '__proof' ? lv.now_c : null; o.nowFile = age < ONLINE_MS ? lv.now_f : null;
-    o.ping = age < 90000 ? 'há ' + Math.max(1, Math.round(age / 1000)) + ' s' : 'há ' + durTxt(mins);
+    o.ping = age < 90000 ? 'há ' + Math.max(1, Math.round(age / 1000)) + '\u00A0s' : 'há ' + durTxt(mins);
     const tt = tmap[s.id], total = tt ? tt.total : 0, failed = tt ? total - tt.good : 0;
     if (age > ONLINE_MS && inSched) {
       o.status = 'offline'; o.sinceMin = mins;
@@ -605,9 +605,9 @@ function screenViews(withKeys) {
       o.status = 'fora'; o.sinceMin = mins;   // fora do horário e sem sinal: pode estar desligado de propósito; sem alerta
     } else if (total >= 10 && failed / total >= 0.05) {
       const pct = Math.round(failed / total * 100);
-      o.status = 'atencao'; o.issueLog = pct + ' % das reproduções das últimas ' + FAIL_WIN_H + ' h falharam.';
+      o.status = 'atencao'; o.issueLog = pct + ' % das reproduções das últimas ' + FAIL_WIN_H + '\u00A0h falharam.';
       const key = 'fail-' + s.id + '-' + ln.date + '-' + Math.floor(ln.h / FAIL_WIN_H);   // «resolver» esconde só até ao bloco de 2 h seguinte
-      if (!resolved.has(key)) alerts.push({ id: key, sev: 'warn', screen: s.id, title: 'Falhas de reprodução', detail: pct + ' % das reproduções das últimas ' + FAIL_WIN_H + ' h falharam neste ecrã.', time: fmtHM(now) });
+      if (!resolved.has(key)) alerts.push({ id: key, sev: 'warn', screen: s.id, title: 'Falhas de reprodução', detail: pct + ' % das reproduções das últimas ' + FAIL_WIN_H + '\u00A0h falharam neste ecrã.', time: fmtHM(now) });
     } else o.status = 'online';
     o.miss = age <= ONLINE_MS && lv.miss > 0 ? lv.miss : 0;
     if (age <= ONLINE_MS) { const nb = unexplainedBoots(s.id, now - 864e5), kb = 'rb-' + s.id + '-' + ln.date; if (nb >= 3 && !resolved.has(kb)) alerts.push({ id: kb, sev: 'warn', screen: s.id, title: 'Reinícios a mais', detail: 'O player reiniciou ' + nb + ' vezes nas últimas 24 h sem ser por pedido, atualização ou reinício das 3h. Pode ser falha de energia, o PC a reiniciar ou o player a ficar preso.', time: fmtHM(now) }); }
@@ -1015,7 +1015,7 @@ function media(req, res, u, id) {
   res.writeHead(200, Object.assign(h, { 'Content-Length': size }));
   fs.createReadStream(file).pipe(res);
 }
-const sizeTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const sizeTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + '\u00A0MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 async function upload(req, res, u) {
   const user = needUser(req, u); need(user, 'conteudos.gerir');
   const name = path.basename(String(u.searchParams.get('name') || 'ficheiro')).replace(/[\u0000-\u001f]/g, '').slice(0, 160) || 'ficheiro';
@@ -1030,7 +1030,7 @@ async function upload(req, res, u) {
   const screenIds = String(u.searchParams.get('screens') || '').split(',').map(x => x.trim()).filter(Boolean);
   if (!screenIds.length) throw bad('Escolha pelo menos um ecrã.');
   const declared = +req.headers['content-length'] || 0;
-  if (declared > MAX_UPLOAD) throw new HttpError(413, 'O ficheiro é demasiado grande (máximo ' + Math.round(MAX_UPLOAD / 1048576) + ' MB).');
+  if (declared > MAX_UPLOAD) throw new HttpError(413, 'O ficheiro é demasiado grande (máximo ' + Math.round(MAX_UPLOAD / 1048576) + '\u00A0MB).');
   const folder = u.searchParams.get('folder') || null;
   if (folder && !getDoc('folders', folder)) throw bad('Pasta inexistente.');
   const id = 'F' + uid(5), file = path.join(MEDIA, id);
@@ -1049,7 +1049,7 @@ async function upload(req, res, u) {
   const secs0 = got.secs || Math.round((+u.searchParams.get('secs') || 0) * 10) / 10;
   const dur = type === 'Imagem' ? 10 : (secs0 > 0 ? secs0 : 10);
   const q = got.q || null, qIgn = u.searchParams.get('qign') === '1';
-  const doc = { id, name, type, res: resTxt, dur: type === 'Imagem' ? '' : Math.round(dur) + ' s', secs: dur, size: sizeTxt(n), bytes: n, folder, ready: true, house: wantHouse, up: Date.now() };
+  const doc = { id, name, type, res: resTxt, dur: type === 'Imagem' ? '' : Math.round(dur) + '\u00A0s', secs: dur, size: sizeTxt(n), bytes: n, folder, ready: true, house: wantHouse, up: Date.now() };
   if (q) doc.q = q; if (qIgn) doc.qIgn = true;
   try { doc.screens = checkContentScreens(doc, screenIds); } catch (e) { drop(); throw e; }
   db.exec('BEGIN');
@@ -1284,7 +1284,7 @@ async function tick(force) {
   try {
     const ln = S.lisbonNow(TZ), today = ln.date;
     if ((ln.h > 3 || (ln.h === 3 && ln.m >= 30)) && !backupList(100).some(b => b.auto && S.lisbonNow(TZ, new Date(b.t)).date === today)) {
-      try { const b = backupNow(true); delDoc('settings', 'backupfail'); audit('sistema', 'Cópia de segurança automática', b.mb + ' MB'); } catch (e) { console.error('Cópia de segurança falhou:', e.message); putDoc('settings', 'backupfail', { day: today, msg: 'A cópia automática desta madrugada falhou: ' + String(e.message).slice(0, 200) }); audit('sistema', 'Cópia de segurança automática falhou', e.message); }
+      try { const b = backupNow(true); delDoc('settings', 'backupfail'); audit('sistema', 'Cópia de segurança automática', b.mb + '\u00A0MB'); } catch (e) { console.error('Cópia de segurança falhou:', e.message); putDoc('settings', 'backupfail', { day: today, msg: 'A cópia automática desta madrugada falhou: ' + String(e.message).slice(0, 200) }); audit('sistema', 'Cópia de segurança automática falhou', e.message); }
     }
     const cr = getDoc('settings', 'cleanrun');
     if (!cr || cr.day !== today) { cleanSweep(today); putDoc('settings', 'cleanrun', { day: today }); }
@@ -1452,7 +1452,7 @@ const router = async (req, res) => {
   }
   if (p === '/api/backup-now' && m === 'POST') {
     const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
-    const b = backupNow(false); audit(user, 'Fez uma cópia de segurança', b.mb + ' MB', ipOf(req)); return send(res, 200, b);
+    const b = backupNow(false); audit(user, 'Fez uma cópia de segurança', b.mb + '\u00A0MB', ipOf(req)); return send(res, 200, b);
   }
   if (p === '/api/audit.csv' && m === 'GET') {
     const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
@@ -1612,7 +1612,7 @@ const router = async (req, res) => {
     if (proofRow(sc.id)) throw bad('Já há um comprovativo a decorrer neste ecrã.');
     const secs = Math.min(PROOF_MAX, Math.max(10, Math.round(+b.secs) || PROOF_MAX));
     run('INSERT INTO proofs(screen,files,t0,secs,who) VALUES(?,?,?,?,?)', sc.id, JSON.stringify(files), Date.now(), secs, user.name);
-    audit(user, 'Comprovativo iniciado', fileNames(files) + ' · ' + sc.id + ' · ' + secs + ' s');
+    audit(user, 'Comprovativo iniciado', fileNames(files) + ' · ' + sc.id + ' · ' + secs + '\u00A0s');
     kick(sc.id);
     return send(res, 200, { ok: true, proof: proofView(proofRow(sc.id)) });
   }
@@ -1712,7 +1712,7 @@ async function autoSafeTick(todayArg) {
       run('UPDATE files SET mime=?, size=? WHERE id=?', 'video/mp4', n, r.file);
       const cur = getDoc('contents', c.id) || c; cur.safe = Date.now(); cur.safeMime = fl.mime; cur.origSize = c.size; cur.origBytes = c.bytes || fl.size; cur.size = sizeTxt(n); cur.bytes = n; if (after.q) cur.q = after.q; putDoc('contents', c.id, cur);
       const today = todayArg || S.lisbonNow(TZ).date, doc = getDoc('settings', 'autovagas') || { list: [] };
-      audit('sistema', 'Converteu um vídeo automaticamente', c.name + ' (' + Math.round(fl.size / 1e5) / 10 + ' → ' + Math.round(n / 1e5) / 10 + ' MB)');
+      audit('sistema', 'Converteu um vídeo automaticamente', c.name + ' (' + Math.round(fl.size / 1e5) / 10 + ' → ' + Math.round(n / 1e5) / 10 + '\u00A0MB)');
       doc.list.push({ id: 'av-' + today + '-' + uid(4), day: today, t: Date.now(), title: 'Vídeo convertido automaticamente', detail: '«' + c.name + '» falhava ao arrancar nos ecrãs. Foi convertido para um formato mais compatível (sem som); o original ficou guardado. Os ecrãs descarregam a versão nova sozinhos.' });
       doc.list = doc.list.slice(-50); putDoc('settings', 'autovagas', doc);
       done++;

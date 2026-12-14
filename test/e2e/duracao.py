@@ -37,7 +37,7 @@ try:
         dur_in.click(); pg.keyboard.type('11'); time.sleep(.3)
         ok('escrever 11 numa campanha de 10 s deixa o campo em 10', dur_in.input_value() == '10')
         dur_in.fill('5'); pg.locator('#c-dur').fill('4'); pg.click('form[data-form=campaign] button[type=submit]'); time.sleep(.5)
-        ok('baixar a campanha abaixo do conteúdo dá conflito', 'Conflito' in pg.inner_text('#form-err') and '4 s' in pg.inner_text('#form-err'))
+        ok('baixar a campanha abaixo do conteúdo dá conflito', 'Conflito' in pg.inner_text('#form-err') and '4 s' in pg.inner_text('#form-err').replace('\xa0', ' '))
         pg.locator('#c-dur').fill('10'); pg.click('form[data-form=campaign] button[type=submit]'); time.sleep(1)
         ok('com 5 s no conteúdo e 10 s na campanha, grava', pg.locator('form[data-form=campaign]').count() == 0)
         time.sleep(1.2)
