@@ -4013,6 +4013,15 @@ button.avatar {
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+.proof-log > summary {
+  cursor: pointer;
+  margin: 18px 0 6px;
+}
+.proof-log > summary small {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
 .camp-hist summary {
   cursor: pointer;
   font-weight: 600;
@@ -5018,7 +5027,7 @@ function proofBar(s) {
 const fmtMS = n=>Math.floor(n / 60) + ':' + pad(n % 60);
 function proofLogHtml(s) {
   const L = s.proofLog || []; if (!L.length) return '';
-  return '<h3 class="sec-t">Comprovativos gravados</h3>' + L.slice(0, 5).map(x=>'<div class="pl-warn info">' + ic('check') + '<span><b>' + esc(dFull.format(new Date(x.t))) + ' ' + esc(fmtHM(new Date(x.t).getHours() + new Date(x.t).getMinutes() / 60)) + '</b> · ' + x.files.map(esc).join(' e ') + ' · ' + x.secs + '\u00A0s · por ' + esc(x.by) + '. <span class="muted">Não conta nos relatórios.</span></span></div>').join('');
+  return '<details class="proof-log"><summary class="sec-t">Comprovativos gravados <small>(' + Math.min(L.length, 5) + ')</small></summary>' + L.slice(0, 5).map(x=>'<div class="pl-warn info">' + ic('check') + '<span><b>' + esc(dFull.format(new Date(x.t))) + ' ' + esc(fmtHM(new Date(x.t).getHours() + new Date(x.t).getMinutes() / 60)) + '</b> · ' + x.files.map(esc).join(' e ') + ' · ' + x.secs + '\u00A0s · por ' + esc(x.by) + '. <span class="muted">Não conta nos relatórios.</span></span></div>').join('') + '</details>';
 }
 function proofModal(id) {
   const s = screens.find(x=>x.id === id); if (!s || !guard('playlist.gerir')) return;
