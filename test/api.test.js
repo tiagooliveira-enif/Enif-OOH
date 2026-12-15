@@ -337,6 +337,16 @@ async function main() {
       ok('disco do servidor: com espaço livre não há aviso', !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Disco do servidor quase cheio'));
       delete process.env.ENIF_DISK_MIN_FREE;
     }
+    // comprovativos gravados: a ficha só mostra as últimas 72 h e o que passa disso apaga-se
+    {
+      const sid = (await call('GET', '/api/state', undefined, top)).j.screens[0].id, now = Date.now(), ins = db.prepare('INSERT INTO proof_log(screen,t0,files,secs,who) VALUES(?,?,?,?,?)');
+      ins.run(sid, now - 71 * 3600000, '[]', 30, 'Tiago'); ins.run(sid, now - 73 * 3600000, '[]', 30, 'Tiago'); ins.run(sid, now - 2 * 3600000, '[]', 30, 'Tiago');
+      const pl = (await call('GET', '/api/state', undefined, top)).j.screens.find(x => x.id === sid).proofLog;
+      ok('comprovativos: a lista só traz os de menos de 72 h', pl.length === 2 && pl.every(x => now - x.t < 72 * 3600000));
+      require('../server').proofPrune();
+      ok('comprovativos: o que passou de 72 h é apagado da base de dados', db.prepare('SELECT COUNT(*) n FROM proof_log WHERE screen=? AND t0<?').get(sid, now - 72 * 3600000).n === 0 && db.prepare('SELECT COUNT(*) n FROM proof_log WHERE screen=?').get(sid).n === 2);
+      db.prepare('DELETE FROM proof_log WHERE screen=?').run(sid);
+    }
     // cópia externa (Backblaze): sem ficheiro não avisa; em dia fica verde; mais de 36 h parada avisa no Painel e pode ser resolvida
     {
       const f = path.join(tmp, 'ultima-copia-externa'), alertX = async () => (await call('GET', '/api/state', undefined, top)).j;

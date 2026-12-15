@@ -597,7 +597,7 @@ function screenViews(withKeys) {
     const o = Object.assign({}, s);
     const pr = proofView(proofRow(s.id));
     if (pr) { delete pr.serverTime; o.proof = pr; }
-    o.proofLog = q('SELECT t0,files,secs,who FROM proof_log WHERE screen=? ORDER BY id DESC LIMIT 5', s.id).map(x => ({ t: x.t0, files: JSON.parse(x.files).map(id => { const f = contentAny(id); return f ? f.name : id; }), secs: x.secs, by: x.who }));
+    o.proofLog = q('SELECT t0,files,secs,who FROM proof_log WHERE screen=? AND t0>? ORDER BY id DESC LIMIT 5', s.id, Date.now() - PROOF_KEEP_MS).map(x => ({ t: x.t0, files: JSON.parse(x.files).map(id => { const f = contentAny(id); return f ? f.name : id; }), secs: x.secs, by: x.who }));
     if (withKeys) { const sc = secret('screens', s.id); o.playerKey = sc ? sc.a : ''; }
     const inSched = hourF >= s.on && hourF < s.off;
     if (!lv || !lv.last_seen) { o.status = 'novo'; o.ping = ''; o.uptime = ''; return o; }
@@ -1737,6 +1737,9 @@ async function autoSafeTick(todayArg) {
   } finally { safeBusy = false; }
 }
 
+/* comprovativos gravados: a lista na ficha do ecrã guarda só as últimas 72 h; o que passa disso apaga-se */
+const PROOF_KEEP_MS = 72 * 3600000;
+function proofPrune() { try { run('DELETE FROM proof_log WHERE t0<?', Date.now() - PROOF_KEEP_MS); } catch (e) { /* sem ação */ } }
 /* vídeos carregados antes desta funcionalidade: lê a qualidade em segundo plano, uma vez */
 async function qBackfill() {
   for (const c of docs('contents')) {
@@ -1754,9 +1757,10 @@ if (require.main === module) {
     qBackfill().catch(() => {});
     console.log('Enif DOOH a correr em http://localhost:' + PORT + '/');
     setTimeout(tick, 5000); setInterval(tick, 60000);
+    proofPrune(); setInterval(proofPrune, 3600000);
     if (SEED === 'criado') console.log('Conta de administrador criada. Pode apagar a palavra-passe do enif-config.json.');
     if (SEED === 'reposto') console.log('Palavra-passe do administrador reposta. Pode apagá-la do enif-config.json.');
   });
 }
 const underReset = () => { underCache = { at: 0, list: [] }; };
-module.exports = { autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
+module.exports = { proofPrune, autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
