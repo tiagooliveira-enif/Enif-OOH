@@ -5943,6 +5943,13 @@ function loadHealth(id) {
   }).catch(function() {/* sem ação: o botão continua a funcionar */});
 }
 const failsState = {};
+/* troca só a secção das falhas, sem redesenhar a ficha (redesenhar mostrava, por instantes, a lista toda da playlist) */
+function swapFails(id, d) {
+  const s = screens.find(x=>x.id === id);
+  if (!s || !d || !d.isConnected) {reopenScreen(id); return;}
+  d.outerHTML = failsHtml(s);
+  limitRows();
+}
 function failsHtml(s) {
   const f = failsState[s.id];
   if (!f) return '<details class="proof-log"><summary class="sec-t" data-a="fails" data-id="' + s.id + '">Falhas de reprodução</summary></details>';
@@ -5954,6 +5961,7 @@ function failsHtml(s) {
 function reopenScreen(id) {
   const o = $('.overlay'), st = o ? o.scrollTop : 0;
   screenModal(id);
+  limitRows();   // aplica já o limite das listas (sem isto, a lista toda aparecia por instantes)
   const n = $('.overlay'); if (n) {n.scrollTop = st; const m = n.querySelector('.modal'); if (m)m.classList.add('still');}   // reabrir para atualizar não repete a animação de entrada (era isso que piscava)
 }
 /* ---------- pré-visualização do ecrã ---------- */
@@ -8347,8 +8355,8 @@ const actions = {
   'resolve-alert':function(t) {if (!guard('alertas.resolver')) return; resolveAlerts(alerts.filter(a=>a.id === t.dataset.id)); toast('Alerta marcado como resolvido.'); render();},
   'resolve-screen':function(t) {if (!guard('alertas.resolver')) return; alerts.filter(a=>a.screen === t.dataset.id).forEach(a=>extraOps.push({op:'del', coll:'alerts', id:a.id})); alerts = alerts.filter(a=>a.screen !== t.dataset.id); closeModal(); toast('Alertas do ecrã resolvidos.'); render();},
   health:function(t) {api('GET', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/saude').then(function(h) {healthCache[t.dataset.id] = h; healthModal(t.dataset.id, h);}).catch(function(e) {toast('Não foi possível carregar a saúde do ecrã: ' + e.message);});},
-  fails:function(t) {api('GET', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/falhas').then(function(j) {failsState[t.dataset.id] = j; reopenScreen(t.dataset.id);}).catch(function(e) {toast('Não foi possível carregar as falhas: ' + e.message); reopenScreen(t.dataset.id);});},
-  'fails-hide':function(t) {delete failsState[t.dataset.id]; reopenScreen(t.dataset.id);},
+  fails:function(t) {const id = t.dataset.id, d = t.closest('details'); api('GET', '/api/screens/' + encodeURIComponent(id) + '/falhas').then(function(j) {failsState[id] = j; swapFails(id, d);}).catch(function(e) {toast('Não foi possível carregar as falhas: ' + e.message); swapFails(id, d);});},
+  'fails-hide':function(t) {delete failsState[t.dataset.id]; swapFails(t.dataset.id, t.closest('details'));},
   restart:function(t) {if (!guard('ecras.gerir')) return; closeModal(); api('POST', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/restart', {}).then(function() {toast('Pedido de reinício enviado a ' + t.dataset.id + '. O player reinicia em instantes.');}).catch(function(e) {toast(e.message);});},
   copy:function(t) {copyText(t.dataset.t || '');},
   'forgot-open':function() {loginStep('forgot');},
