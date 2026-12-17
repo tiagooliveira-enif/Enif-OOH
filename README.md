@@ -20,7 +20,7 @@ Plataforma interna de gestão de ecrãs OOH: **servidor** (API, base de dados, f
 
 Não há registo público: **só um administrador cria contas**, em **Utilizadores**, e quem não tiver conta não entra. Depois faz-se tudo na aplicação:
 
-1. **Ecrãs → Novo ecrã**: mostra o código e a chave do player.
+1. **Ecrãs → Novo ecrã** (só o administrador): mostra o código e a chave do player. A chave fica na ficha do ecrã, na secção «Player» (fechada), e só o administrador a vê.
 2. **Conteúdos**: carregar imagens, vídeos e páginas HTML5 (mede a resolução e a duração sozinho).
 3. **Campanhas → Nova campanha**: locais, datas, horas e conteúdos.
 4. Abra a ligação do player num separador (ou instale no mini PC). O ecrã passa a **Online** e as passagens aparecem em **Relatórios**.
