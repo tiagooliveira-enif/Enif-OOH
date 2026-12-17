@@ -5945,11 +5945,11 @@ function loadHealth(id) {
 const failsState = {};
 function failsHtml(s) {
   const f = failsState[s.id];
-  if (!f) return '<div class="more"><button class="btn sm ghost" data-a="fails" data-id="' + s.id + '">Ver falhas de reprodução</button></div>';
+  if (!f) return '<details class="proof-log"><summary class="sec-t" data-a="fails" data-id="' + s.id + '">Falhas de reprodução</summary></details>';
   const when = ts=>{const d = new Date(ts); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());};
-  return '<h3 class="sec-t">Falhas de reprodução (últimos 14 dias' + (f.total ? ' · ' + f.total : '') + ')</h3>'
+  return '<details class="proof-log" open><summary class="sec-t" data-a="fails-hide" data-id="' + s.id + '">Falhas de reprodução <small>(últimos 14 dias' + (f.total ? ' · ' + f.total : '') + ')</small></summary>'
     + (f.rows.length ? f.rows.map(r=>'<div class="log bad"><time style="width:auto;white-space:nowrap">' + when(r.ts) + '</time><span>' + esc(r.camp) + ' · ' + esc(r.file) + ': ' + esc(r.why) + '</span></div>').join('') + (f.total > f.rows.length ? '<div class="log"><span>A mostrar as últimas ' + f.rows.length + '.</span></div>' : '') : '<div class="log"><span>Sem falhas nos últimos 14 dias.</span></div>')
-    + '<div class="more"><button class="btn sm ghost" data-a="fails-hide" data-id="' + s.id + '">Esconder falhas</button></div>';
+    + '</details>';
 }
 function reopenScreen(id) {
   const o = $('.overlay'), st = o ? o.scrollTop : 0;
@@ -8347,7 +8347,7 @@ const actions = {
   'resolve-alert':function(t) {if (!guard('alertas.resolver')) return; resolveAlerts(alerts.filter(a=>a.id === t.dataset.id)); toast('Alerta marcado como resolvido.'); render();},
   'resolve-screen':function(t) {if (!guard('alertas.resolver')) return; alerts.filter(a=>a.screen === t.dataset.id).forEach(a=>extraOps.push({op:'del', coll:'alerts', id:a.id})); alerts = alerts.filter(a=>a.screen !== t.dataset.id); closeModal(); toast('Alertas do ecrã resolvidos.'); render();},
   health:function(t) {api('GET', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/saude').then(function(h) {healthCache[t.dataset.id] = h; healthModal(t.dataset.id, h);}).catch(function(e) {toast('Não foi possível carregar a saúde do ecrã: ' + e.message);});},
-  fails:function(t) {api('GET', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/falhas').then(function(j) {failsState[t.dataset.id] = j; reopenScreen(t.dataset.id);}).catch(function(e) {toast('Não foi possível carregar as falhas: ' + e.message);});},
+  fails:function(t) {api('GET', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/falhas').then(function(j) {failsState[t.dataset.id] = j; reopenScreen(t.dataset.id);}).catch(function(e) {toast('Não foi possível carregar as falhas: ' + e.message); reopenScreen(t.dataset.id);});},
   'fails-hide':function(t) {delete failsState[t.dataset.id]; reopenScreen(t.dataset.id);},
   restart:function(t) {if (!guard('ecras.gerir')) return; closeModal(); api('POST', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/restart', {}).then(function() {toast('Pedido de reinício enviado a ' + t.dataset.id + '. O player reinicia em instantes.');}).catch(function(e) {toast(e.message);});},
   copy:function(t) {copyText(t.dataset.t || '');},
