@@ -1,9 +1,10 @@
-﻿<#
+﻿﻿<#
  Instala o player Enif OOH num mini PC Windows.
  Executar no PowerShell, como administrador:
    .\instalar-player-windows.ps1 -Servidor "http://192.168.1.50:8080" -Codigo "ECR-001" -Chave "abcdef123456"
  Faz: página do player em ecrã inteiro (Microsoft Edge), arranque automático com o Windows,
  reinício automático se o Edge fechar, e desliga a suspensão do PC e do ecrã.
+ Tecla M com o player à frente: modo de manutenção (minimiza o player e mostra o ambiente de trabalho; volta sozinho ao fim de 15 minutos).
  Com -SegundoEcra: em modo «Expandir», abre o player só no segundo ecrã (a posição é lida em cada arranque).
 #>
 param(
@@ -97,10 +98,74 @@ while ($true) {
 '@
 $inteiroPs1 = $inteiroPs1.Replace('__PRINCIPAL__', $(if ($SegundoEcra) { '$false' } else { '$true' })).Replace('__SERV__', $Servidor).Replace('__COD__', $Codigo).Replace('__CHV__', $Chave)
 Set-Content -Path "$dir\ecra-inteiro.ps1" -Value $inteiroPs1 -Encoding UTF8
+# modo de manutenção (tecla M): com o player à frente, M minimiza-o e devolve a barra de tarefas e o ambiente de trabalho;
+# passados 15 minutos (ou com o atalho «Voltar ao ecrã Enif», ou apagando manutencao.txt) o player volta sozinho. Funciona sem internet.
+$manutPs1 = @'
+$mx = New-Object System.Threading.Mutex($false, 'Global\EnifManutencaoM')
+if (-not $mx.WaitOne(0)) { exit }
+Add-Type @"
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Runtime.InteropServices;
+public class EnifM {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc p, IntPtr l);
+  [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  static List<IntPtr> guardadas = new List<IntPtr>();
+  static bool Player(IntPtr h) {
+    StringBuilder c = new StringBuilder(64); GetClassName(h, c, 64);
+    if (c.ToString() != "Chrome_WidgetWin_1") return false;
+    StringBuilder t = new StringBuilder(256); GetWindowText(h, t, 256);
+    return !t.ToString().Contains("Estado do player Enif");
+  }
+  public static bool PlayerEmPrimeiroPlano() { IntPtr h = GetForegroundWindow(); return h != IntPtr.Zero && Player(h); }
+  public static void Minimiza() {
+    guardadas.Clear();
+    EnumWindows(delegate(IntPtr h, IntPtr l) {
+      if (IsWindowVisible(h) && Player(h)) { guardadas.Add(h); ShowWindow(h, 6); }
+      return true;
+    }, IntPtr.Zero);
+  }
+  public static void Restaura() {
+    foreach (IntPtr h in guardadas) { ShowWindow(h, 9); SetForegroundWindow(h); }
+    guardadas.Clear();
+  }
+}
+"@
+$ficheiro = 'C:\EnifPlayer\manutencao.txt'
+$limite = New-TimeSpan -Minutes 15
+$em = $false; $antes = $false
+while ($true) {
+  try {
+    $m = (([EnifM]::GetAsyncKeyState(0x4D) -band 0x8000) -ne 0) -and (([EnifM]::GetAsyncKeyState(0x11) -band 0x8000) -eq 0) -and (([EnifM]::GetAsyncKeyState(0x12) -band 0x8000) -eq 0)
+    if (-not (Test-Path $ficheiro)) {
+      if ($em) { [EnifM]::Restaura(); $em = $false }
+      elseif ($m -and -not $antes -and [EnifM]::PlayerEmPrimeiroPlano()) {
+        Set-Content -Path $ficheiro -Value (Get-Date -Format s)
+        [EnifM]::Minimiza(); $em = $true
+      }
+    } elseif (((Get-Date) - (Get-Item $ficheiro).LastWriteTime) -ge $limite) {
+      Remove-Item $ficheiro -Force
+    }
+    $antes = $m
+  } catch { }
+  Start-Sleep -Milliseconds 150
+}
+'@
+Set-Content -Path "$dir\manutencao-m.ps1" -Value $manutPs1 -Encoding UTF8
 $bat = @'
 @echo off
 rem esconde a barra de tarefas e mantem o player por cima (uma so vez por arranque)
 start "" /min powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "__DIR__\ecra-inteiro.ps1"
+rem vigia da tecla M (modo de manutencao: minimiza o player durante 15 minutos)
+start "" /min powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "__DIR__\manutencao-m.ps1"
 :loop
 :espera
 rem espera que o servidor responda antes de abrir o Edge (rede ainda sem ligacao, ou servidor a reiniciar):
@@ -165,6 +230,13 @@ $lnk2.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.e
 $lnk2.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$dir\estado.ps1`""
 $lnk2.IconLocation = "$edge,0"
 $lnk2.Save()
+# atalho «Voltar ao ecrã Enif»: termina já o modo de manutenção (o player volta a ficar à frente)
+$lnk3 = $ws.CreateShortcut("$env:Public\Desktop\Voltar ao ecra Enif.lnk")
+$lnk3.TargetPath = "$env:SystemRoot\System32\cmd.exe"
+$lnk3.Arguments = '/c del /f /q "C:\EnifPlayer\manutencao.txt"'
+$lnk3.WindowStyle = 7
+$lnk3.IconLocation = "$edge,0"
+$lnk3.Save()
 
 # envia ao servidor o espaço livre do disco C: e a hora de arranque do PC (de 5 em 5 minutos), para a "Saúde do ecrã"
 $sysPs1 = @'
@@ -195,4 +267,5 @@ Write-Host 'Instalação concluída.' -ForegroundColor Green
 Write-Host "Endereço do player: $url"
 Write-Host 'Para testar agora: reinicie o PC (o player abre sozinho) ou execute C:\EnifPlayer\player.bat'
 Write-Host 'Dica: no ecrã, carregue na tecla D para ver o estado do player.'
+Write-Host 'Dica: tecla M no ecrã = modo de manutenção (ambiente de trabalho durante 15 minutos; atalho «Voltar ao ecra Enif» no ambiente de trabalho).'
 Write-Host 'Recomendado: ligar o início de sessão automático do Windows (netplwiz) para o PC arrancar sozinho após falhas de energia.'

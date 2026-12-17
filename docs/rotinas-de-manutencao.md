@@ -57,6 +57,23 @@ Está testada automaticamente (`test/virada-ano.test.js`): 31/12 → 01/01, camp
 
 Em 01/01 de manhã, espreita o Painel: os ecrãs devem estar online e a campanha em curso a passar. Os relatórios de dezembro e de janeiro somam-se normalmente se escolheres um período que atravesse o ano.
 
+## 4b. Mexer num mini PC Windows: tecla M (modo de manutenção)
+
+Com o player à frente (e o teclado do PC ou o AnyDesk):
+
+1. Carrega em **M**. O player **minimiza** (não fecha), a barra de tarefas volta em 3 segundos e ficas com o ambiente de trabalho.
+2. Para **voltar ao ecrã**, qualquer destas formas:
+   - clicar no atalho **«Voltar ao ecra Enif»** no ambiente de trabalho;
+   - esperar: **ao fim de 15 minutos o player volta sozinho** (para o ecrã nunca ficar esquecido sem passar nada);
+   - clicar no ícone do Edge na barra de tarefas.
+3. Se precisares de mais de 15 minutos, carrega em M outra vez depois de voltar, ou cria de novo o ficheiro `C:\EnifPlayer\manutencao.txt` (o tempo conta a partir da última vez que o ficheiro foi escrito).
+
+Notas:
+- Funciona sem internet (é tudo local, no PC). A tecla só é vista quando o player está à frente; M noutras janelas não faz nada.
+- O ficheiro `manutencao.txt` continua a ser o interruptor: se existir, o PC está em manutenção. O método manual (criar o ficheiro e Win + D) continua a funcionar, mas também expira aos 15 minutos.
+- Só nos mini PC Windows, instalados com o instalador desta versão (ou reinstalados por cima). Nas caixas Android não existe.
+- Enquanto o player está minimizado, o Edge pode abrandar o vídeo; ao voltar retoma sozinho.
+
 ## 5. O que já é automático (não precisas de fazer nada)
 
 - Cópia da base de dados todas as noites às 03h30 (30 dias guardados) e, se estiver configurada, cópia externa cifrada.
