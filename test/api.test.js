@@ -131,11 +131,20 @@ async function main() {
   // ---- ecrãs
   const scr = (id, o) => op('screens', id, Object.assign({ id, venue: 'Fórum', city: 'Braga', spot: 'Átrio', type: 'Painel horizontal', res: 'auto', limit: 5, order: [], draft: null, loc: { addr: '', lat: null, lng: null, env: 'centro-comercial', pop: null }, on: 0, off: 24, onT: '00:00', offT: '23:59' }, o || {}));
   ok('só consulta não cria ecrãs', (await sync(tvw3, [scr('ECR-001')])).s === 403);
-  ok('operador cria ecrã', (await sync(top, [scr('ECR-001')])).s === 200);
-  st = (await call('GET', '/api/state', undefined, top)).j;
+  ok('operador não cria ecrãs', (await sync(top, [scr('ECR-001')])).s === 403);
+  ok('administrador cria ecrã', (await sync(adm, [scr('ECR-001')])).s === 200);
+  st = (await call('GET', '/api/state', undefined, adm)).j;
   const s1 = st.screens[0];
-  ok('ecrã novo: estado por emparelhar e chave do player', s1.status === 'novo' && s1.playerKey && s1.playerKey.length >= 16);
+  ok('ecrã novo: estado por emparelhar e chave do player (administrador)', s1.status === 'novo' && s1.playerKey && s1.playerKey.length >= 16);
   ok('chave do player escondida de quem não gere ecrãs', !(await call('GET', '/api/state', undefined, tvw3)).j.screens[0].playerKey);
+  ok('chave do player escondida também do operador', !(await call('GET', '/api/state', undefined, top)).j.screens[0].playerKey);
+  ok('operador não elimina ecrãs', (await sync(top, [{ op: 'del', coll: 'screens', id: 'ECR-001' }])).s === 403);
+  ok('operador não ajusta a imagem (ajuste do vídeo)', (await sync(top, [op('screens', 'ECR-001', { fit: 'esticar' }, ['fit'])])).s === 403);
+  ok('operador não ajusta a imagem (área do PC)', (await sync(top, [op('screens', 'ECR-001', { area: 'tl' }, ['area'])])).s === 403);
+  ok('operador não ajusta a imagem (alinhamento)', (await sync(top, [op('screens', 'ECR-001', { align: 'inicio' }, ['align'])])).s === 403);
+  ok('operador não define a margem oculta', (await sync(top, [op('screens', 'ECR-001', { crop: { t: 10, b: 0, l: 0, r: 0 } }, ['crop'])])).s === 403);
+  ok('operador não faz o teste no ecrã', (await call('POST', '/api/screens/ECR-001/test', {}, top)).s === 403);
+  ok('operador continua a mudar o nome do ecrã', (await sync(top, [op('screens', 'ECR-001', { spot: 'Átrio 2' }, ['spot'])])).s === 200 && (await sync(top, [op('screens', 'ECR-001', { spot: 'Átrio' }, ['spot'])])).s === 200);
   ok('limite inválido recusado', (await sync(top, [scr('ECR-009', { limit: 0 })])).s === 400);
   ok('só consulta não muda o horário', (await sync(tvw3, [op('screens', 'ECR-001', { off: 20 }, ['off'])])).s === 403);
   await tok('vw@x.pt');

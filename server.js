@@ -342,6 +342,7 @@ function checkContentScreens(cand, screenIds) {
 
 /* ---------- sincronização (alterações vindas da interface) ---------- */
 const PL_FIELDS = ['order', 'limit', 'draft'];
+const IMG_FIELDS = ['fit', 'area', 'align', 'crop'];          // «Ajustar imagem»: só o administrador
 /* campos que mudaram; «share» é opcional e some do documento quando a campanha deixa de partilhar a posição */
 const dv = (o, k) => (k === 'area' && isNil(o[k]) ? 'inteiro' : (k === 'align' && isNil(o[k]) ? 'centro' : k === 'crop' && isNil(o[k]) ? null : (k === 'noEnd' || k === 'autoVaga' ? !!o[k] : o[k])));
 const diffKeys = (n, old, skip) => Object.keys(n).filter(k => (skip || []).indexOf(k) < 0 && !same(dv(n, k), dv(old, k))).concat(!('share' in n) && !isNil(old.share) ? ['share'] : [], !('gmin' in n) && !isNil(old.gmin) ? ['gmin'] : []);
@@ -354,7 +355,7 @@ function applyOp(user, op) {
     if (coll === 'folders') { need(user, 'conteudos.gerir'); const f = getDoc('folders', id); delDoc('folders', id); if (f) audit(user, 'Eliminou a pasta', f.name); return; }
     if (coll === 'campaigns') { need(user, 'campanhas.gerir'); const c = getDoc('campaigns', id); delDoc('campaigns', id); if (c) audit(user, 'Eliminou a campanha', c.name); return; }
     if (coll === 'screens') {
-      need(user, 'ecras.gerir'); const sc = getDoc('screens', id);
+      if (!user.admin) throw new HttpError(403, 'Só o administrador pode eliminar ecrãs.'); const sc = getDoc('screens', id);
       delDoc('screens', id); run('DELETE FROM secrets WHERE coll=? AND id=?', 'screens', id);
       fichaDrop(id);
       docs('contents').forEach(f => { if (Array.isArray(f.screens) && f.screens.indexOf(id) > -1) putDoc('contents', f.id, Object.assign({}, f, { screens: f.screens.filter(x => x !== id) })); });
@@ -372,10 +373,13 @@ function applyOp(user, op) {
   }
   if (coll === 'screens') {
     const n = cleanScreen(d, id, old);
-    if (!old) { need(user, 'ecras.gerir'); putDoc('screens', id, n); setSecret('screens', id, uid(10)); audit(user, 'Criou o ecrã', id + ' · ' + n.venue); return; }
+    if (!old) { if (!user.admin) throw new HttpError(403, 'Só o administrador pode criar ecrãs.'); putDoc('screens', id, n); setSecret('screens', id, uid(10)); audit(user, 'Criou o ecrã', id + ' · ' + n.venue); return; }
     if (n.limit !== old.limit) delete n.autoLim;                                                          // limite mudado à mão: deixa de ser «automático»
     const ch = diffKeys(n, old);
-    ch.forEach(k => need(user, PL_FIELDS.indexOf(k) > -1 ? 'playlist.gerir' : 'ecras.gerir'));
+    ch.forEach(k => {
+      if (IMG_FIELDS.indexOf(k) > -1 && !user.admin) throw new HttpError(403, 'Só o administrador pode ajustar a imagem do ecrã.');
+      need(user, PL_FIELDS.indexOf(k) > -1 ? 'playlist.gerir' : 'ecras.gerir');
+    });
     if (ch.length) {
       putDoc('screens', id, n);
       const plOnly = ch.every(k => PL_FIELDS.indexOf(k) > -1);
@@ -884,7 +888,7 @@ function contentsView() {
   return docs('contents', true).map(f => { const e = contentExpiry(f, camps, today, cfg); return e ? Object.assign({}, f, { exp: e }) : f; });
 }
 function buildState(user) {
-  const sv = screenViews(A.can(user, 'ecras.gerir'));
+  const sv = screenViews(!!user.admin);                      // a chave do player só vai para o administrador
   const st = {
     idleMin: IDLE_MS / 60000, me: publicUser(user), now: S.lisbonNow(TZ), serverTime: Date.now(), tz: TZ,
     fichas: A.can(user, 'ecras.ver') ? fichasView() : {}, screens: sv.screens, alerts: sv.alerts, campaigns: docs('campaigns'), contents: contentsView(), bin: docs('bin').filter(f => !f.gone), clean: cleanCfg(), folders: docs('folders'),
@@ -1610,7 +1614,7 @@ const router = async (req, res) => {
   }
   if ((r = /^\/api\/screens\/([\w.-]+)\/(sync-now|test)$/.exec(p)) && m === 'POST') {
     const user = needUser(req, u);
-    if (r[2] === 'test') need(user, 'ecras.gerir'); else if (!A.can(user, 'ecras.gerir') && !A.can(user, 'playlist.gerir')) throw new HttpError(403, 'Não tem permissão para esta ação.');
+    if (r[2] === 'test') { if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer o teste no ecrã.'); } else if (!A.can(user, 'ecras.gerir') && !A.can(user, 'playlist.gerir')) throw new HttpError(403, 'Não tem permissão para esta ação.');
     const sc = getDoc('screens', r[1]); if (!sc) throw new HttpError(404, 'Ecrã não existe');
     run('DELETE FROM cmds WHERE screen=? AND kind=?', sc.id, r[2]);
     run('INSERT INTO cmds(screen,kind,ts) VALUES(?,?,?)', sc.id, r[2], Date.now()); kick(sc.id);

@@ -5501,7 +5501,7 @@ const prioPill = p=>'<span class="pill' + (p === 'Alta' ? ' accent' : '') + '">'
 
 /* ---------- permissões e utilizadores ---------- */
 const PERMS = [
-  ['Ecrãs', [['ecras.ver', 'Ver ecrãs e playlists'], ['ecras.gerir', 'Criar ecrãs, alterar a resolução e reiniciar players'], ['playlist.gerir', 'Alterar a ordem da playlist e o limite de campanhas'], ['ecras.reiniciar', 'Reiniciar o PC do ecrã']]],
+  ['Ecrãs', [['ecras.ver', 'Ver ecrãs e playlists'], ['ecras.gerir', 'Alterar o nome, a resolução, o horário e o brilho, e reiniciar players'], ['playlist.gerir', 'Alterar a ordem da playlist e o limite de campanhas'], ['ecras.reiniciar', 'Reiniciar o PC do ecrã']]],
   ['Campanhas', [['campanhas.ver', 'Ver campanhas'], ['campanhas.gerir', 'Criar e editar campanhas']]],
   ['Conteúdos', [['conteudos.ver', 'Ver a biblioteca'], ['conteudos.gerir', 'Carregar e associar conteúdos']]],
   ['Relatórios', [['relatorios.ver', 'Ver relatórios'], ['relatorios.exportar', 'Exportar relatórios em PDF']]],
@@ -5841,7 +5841,7 @@ const matchF = (s, f)=>f === 'todos' || (f === 'conflito' ? hasConf(s) : (f === 
 const latestOf = pl=>pl.reduce((a, c)=>campaigns.indexOf(c) > campaigns.indexOf(a) ? c : a, pl[0]);
 const rowPills = s=>{const al = s.status === 'atencao' && !diskLow(s) && !hasConf(s) ? alerts.find(x=>x.screen === s.id) : null; const a = (al ? '<span class="pill warn">' + esc(al.title) + '</span> ' : '') + (hasConf(s) ? '<span class="pill warn">Conflito</span> ' : '') + (diskLow(s) ? '<span class="pill bad">Disco quase cheio</span> ' : '') + (s.draft ? '<span class="pill accent">Por enviar</span>' : ''); return a ? '<span style="display:block;margin-top:3px">' + a + '</span>' : '';};
 function viewScreens() {
-  head('Ecrãs', screens.length + ' ecrãs registados em ' + new Set(screens.map(s=>s.venue)).size + ' locais', can('ecras.gerir') ? '<button class="btn primary" data-a="new-screen">' + ic('plus') + 'Novo ecrã</button>' : '');
+  head('Ecrãs', screens.length + ' ecrãs registados em ' + new Set(screens.map(s=>s.venue)).size + ' locais', isAdm() ? '<button class="btn primary" data-a="new-screen">' + ic('plus') + 'Novo ecrã</button>' : '');
   const cnt = f=>screens.filter(s=>matchF(s, f)).length;
   const chips = [['todos', 'Todos'], ['online', 'Online'], ['atencao', 'Atenção'], ['offline', 'Offline'], ['fora', 'Desligado', 'Fora do horário e sem sinal'], ['conflito', 'Conflitos', 'Ecrãs onde duas campanhas disputam o mesmo espaço na playlist'], ['porenviar', 'Por enviar', 'Ecrãs com a playlist alterada e ainda não enviada']].map(f=>'<button class="chip" data-a="filter" data-f="' + f[0] + '"' + (f[2] ? ' title="' + f[2] + '"' : '') + ' aria-pressed="' + (state.filter === f[0]) + '">' + f[1] + ' <b>' + cnt(f[0]) + '</b></button>').join('');
   return '<div class="tools"><div class="search">' + ic('search') + '<input id="q" type="search" placeholder="Procurar por local, cidade ou código" value="' + esc(state.q) + '" aria-label="Procurar ecrãs"></div><div class="chips">' + chips + '</div></div><div class="card" id="screen-list"></div>';
@@ -5856,7 +5856,7 @@ function drawScreenList() {
     return '<button class="t-row" data-a="open-screen" data-id="' + s.id + '"><span style="min-width:0"><b class="ell" style="display:block">' + esc(s.venue) + ' · ' + esc(s.spot) + '</b><small class="mono">' + s.id + ' · ' + esc(s.city) + '</small>' + rowPills(s) + '</span><span class="hm">' + esc(s.type) + '<small>' + resTxt(s) + '</small></span><span class="hm ell" style="min-width:0">' + esc(s.city) + '</span><span class="hm" style="min-width:0">' + play + '</span><span>' + statusPill(s.status) + '</span></button>';
   }).join('');
   $('#screen-list').innerHTML = '<div class="t-row t-head"><span>Ecrã</span><span class="hm">Tipo</span><span class="hm">Cidade</span><span class="hm">A reproduzir</span><span>Estado</span></div>'
-    + (rows || '<div class="empty">' + (screens.length ? 'Nenhum ecrã corresponde à pesquisa.' : 'Ainda não há ecrãs.' + (can('ecras.gerir') ? ' Crie o primeiro em «Novo ecrã».' : '')) + '</div>')
+    + (rows || '<div class="empty">' + (screens.length ? 'Nenhum ecrã corresponde à pesquisa.' : 'Ainda não há ecrãs.' + (isAdm() ? ' Crie o primeiro em «Novo ecrã».' : '')) + '</div>')
     + (list.length > shown.length ? '<div class="more"><button class="btn" data-a="more">Ver tudo</button></div>' : (list.length > 10 ? '<div class="more"><button class="btn" data-a="less">Mostrar só 10</button></div>' : ''));
 }
 function logsFor(s) {
@@ -5874,17 +5874,17 @@ function logsFor(s) {
   if (s.ver)out.push([t(s.lastSeen), 'Versão do player: ' + s.ver + '.', '']);
   return out;
 }
-function playerBox(s) {
-  if (!s.playerKey) return '';
+function playerBox(s, open) {
+  if (!s.playerKey || !isAdm()) return '';
   const link = location.origin + '/player/?code=' + encodeURIComponent(s.id) + '&key=' + encodeURIComponent(s.playerKey);
   const cmd = '.\\instalar-player-windows.ps1 -Servidor "' + location.origin + '" -Codigo "' + s.id + '" -Chave "' + s.playerKey + '"';
-  return '<h3 class="sec-t">Player</h3><dl class="facts"><div><dt>Código</dt><dd class="mono">' + esc(s.id) + '</dd></div><div><dt>Chave</dt><dd class="mono">' + esc(s.playerKey) + '</dd></div>'
+  return '<details class="proof-log"' + (open ? ' open' : '') + '><summary class="sec-t">Player</summary><dl class="facts"><div><dt>Código</dt><dd class="mono">' + esc(s.id) + '</dd></div><div><dt>Chave</dt><dd class="mono">' + esc(s.playerKey) + '</dd></div>'
     + '<div style="grid-column:1/-1"><dt>Ligação para abrir no ecrã</dt><dd class="mono" style="word-break:break-all;font-weight:500">' + esc(link) + '</dd></div></dl>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="copy" data-t="' + esc(link) + '">' + ic('check') + 'Copiar ligação</button><button class="btn sm" data-a="copy" data-t="' + esc(cmd) + '">Copiar comando de instalação</button></div>'
-    + '<p class="hint" style="margin-top:8px">Abra a ligação no browser do ecrã, ou use o instalador para Windows (pasta «scripts» do projeto). A chave é secreta: quem a tiver pode fazer-se passar por este ecrã.</p>';
+    + '<p class="hint" style="margin-top:8px">Abra a ligação no browser do ecrã, ou use o instalador para Windows (pasta «scripts» do projeto). A chave é secreta: quem a tiver pode fazer-se passar por este ecrã.</p></details>';
 }
 function pairModal(s) {
-  modal('<div class="modal-h"><h2>Ecrã registado</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p><b>' + esc(s.venue) + ' · ' + esc(s.spot) + '</b> (' + esc(s.id) + ') já está na lista.</p><p class="muted" style="margin-top:6px">Quando o player se ligar, o estado passa a Online.</p>' + playerBox(s) + '</div><div class="modal-f"><button class="btn primary" data-a="close">Concluir</button></div>');
+  modal('<div class="modal-h"><h2>Ecrã registado</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p><b>' + esc(s.venue) + ' · ' + esc(s.spot) + '</b> (' + esc(s.id) + ') já está na lista.</p><p class="muted" style="margin-top:6px">Quando o player se ligar, o estado passa a Online.</p>' + playerBox(s, true) + '</div><div class="modal-f"><button class="btn primary" data-a="close">Concluir</button></div>');
 }
 /* ---------- saúde do ecrã (últimas 24 h): reinícios, sinais perdidos e vídeos a falhar ---------- */
 const healthCache = {};
@@ -5927,12 +5927,12 @@ function screenModal(id) {
     + '<div><dt>A reproduzir' + (s.status !== 'novo' && s.status !== 'offline' && can('ecras.ver') ? '<button class="btn sm ghost" data-a="live-shot" data-id="' + s.id + '" title="Ver agora o que está no ecrã" aria-label="Ver agora o que está no ecrã" style="padding:2px 6px;margin:-6px 0 -6px 6px;vertical-align:middle">' + ic('monitor') + '</button>' : '') + '</dt><dd>' + (pl.length ? esc(pl[0].name) + (pl.length > 1 ? ' <span class="muted">+' + (pl.length - 1) + '</span>' : '') : (s.status !== 'novo' && !isOnNow(s) ? 'Desligado' : '—')) + '</dd></div>'
     + '<div><dt>Resolução</dt><dd>' + resTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-res" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + healthCell(s)
-    + '<div><dt>Localização</dt><dd>' + locTxt(s, canG ? '<button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>' + advCell(s, canG) + fichaCell(s) + advPanel(s, canG) + '<div style="grid-column:1/-1"><dt>Estimativa de audiência</dt><dd style="font-weight:500">' + confBox(s) + '</dd></div></dl>'
+    + '<div><dt>Localização</dt><dd>' + locTxt(s, canG ? '<button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>' + advCell(s, canG) + fichaCell(s) + advPanel(s, isAdm()) + '<div style="grid-column:1/-1"><dt>Estimativa de audiência</dt><dd style="font-weight:500">' + confBox(s) + '</dd></div></dl>'
     + '<h3 class="sec-t">Playlist</h3>' + (s.status === 'novo' ? '<p class="hint">Ecrã ainda sem ligação do player: a ordem abaixo é uma simulação do que vai passar quando ele ligar.</p>' : '') + playlistHtml(s) + (s.status === 'novo' ? '' : proofLogHtml(s))
     + '<h3 class="sec-t">Registo recente</h3>' + logsFor(s).map(l=>'<div class="log ' + l[2] + '"><time>' + l[0] + '</time><span>' + esc(l[1]) + '</span></div>').join('')
     + failsHtml(s)
-    + (canG ? playerBox(s) : '') + '</div>'
-    + '<div class="modal-f scr-f"><div class="scr-acts">' + (al.length && canA ? '<button class="btn" data-a="resolve-screen" data-id="' + s.id + '">Resolver alertas</button>' : '') + ((canG || can('playlist.gerir')) && s.status !== 'novo' && s.status !== 'offline' ? '<button class="btn" data-a="sync-now" data-id="' + s.id + '">Atualizar agora</button>' : '') + (canG && s.status !== 'novo' ? '<button class="btn" data-a="restart" data-id="' + s.id + '">Reiniciar player</button>' : '') + (canG ? '<button class="btn" data-a="del-screen" data-id="' + s.id + '" style="color:var(--bad)">Eliminar ecrã</button>' : '') + '</div><button class="btn primary" data-a="close">Fechar</button></div>');
+    + playerBox(s) + '</div>'
+    + '<div class="modal-f scr-f"><div class="scr-acts">' + (al.length && canA ? '<button class="btn" data-a="resolve-screen" data-id="' + s.id + '">Resolver alertas</button>' : '') + ((canG || can('playlist.gerir')) && s.status !== 'novo' && s.status !== 'offline' ? '<button class="btn" data-a="sync-now" data-id="' + s.id + '">Atualizar agora</button>' : '') + (canG && s.status !== 'novo' ? '<button class="btn" data-a="restart" data-id="' + s.id + '">Reiniciar player</button>' : '') + (isAdm() ? '<button class="btn" data-a="del-screen" data-id="' + s.id + '" style="color:var(--bad)">Eliminar ecrã</button>' : '') + '</div><button class="btn primary" data-a="close">Fechar</button></div>');
   if (s.status !== 'novo' && !healthCache[id])loadHealth(id);
 }
 function loadHealth(id) {
@@ -6605,10 +6605,10 @@ const MANUAL = {
    ['Mude a ordem', 'Use as setas ao lado de cada campanha para a subir ou descer.'],
    ['Envie para o ecrã', 'As alterações ficam «Por enviar» até carregar em «Enviar para o ecrã». Se mudar de ideias, carregue em «Descartar».'],
    ['Copie para os outros ecrãs do local', 'Se o local tem mais ecrãs, «Copiar esta playlist para os outros ecrãs» poupa trabalho.']]},
-  {h:'Juntar um ecrã novo', need:'ecras.gerir', go:1, steps:[
+  {h:'Juntar um ecrã novo', need:'admin', go:1, steps:[
    ['Carregue em «Novo ecrã»', 'No topo da página.'],
    ['Preencha os dados', 'Local, posição no local, cidade, tipo de ecrã, máximo de campanhas em simultâneo e resolução. Se não souber a resolução, deixe «detetar automaticamente». O mínimo é 64 × 64 píxeis, por isso painéis pequenos (por exemplo 288 × 192) também servem.'],
-   ['Guarde e anote o código', 'Depois de guardar, a ficha do ecrã mostra o código e a chave do player, na secção «Player». «Copiar comando de instalação» dá o comando para instalar o player no mini PC (o manual de instalação explica o passo a passo). A chave é secreta.'],
+   ['Guarde e anote o código', 'Depois de guardar, a ficha do ecrã mostra o código e a chave do player, na secção «Player» (fechada: carregue em «Player» para a abrir; só o administrador a vê). «Copiar comando de instalação» dá o comando para instalar o player no mini PC (o manual de instalação explica o passo a passo). A chave é secreta.'],
    ['Espere pela ligação', 'Quando o player se ligar, o estado passa a Online.']]},
   {h:'Estimar o movimento à volta do ecrã', need:'ecras.gerir', steps:[
    ['Indique as coordenadas', 'Em «Alterar» na localização, preencha as coordenadas do ecrã.'],
@@ -6626,16 +6626,16 @@ const MANUAL = {
    ['Substituir ou remover (administrador)', '«Substituir» troca o PDF por outro e o ícone do lixo remove-o. Só os administradores alteram a ficha; fica tudo registado na auditoria.']]},
   {h:'Manutenção', need:'ecras.gerir', steps:[
    ['Atualizar agora', 'Faz o ecrã mostrar já a programação mais recente. Serve para quando está um cliente à frente do ecrã; no dia a dia o ecrã atualiza-se sozinho.'],
-   ['Ajustar a imagem', 'Na ficha do ecrã, a linha «Imagem» tem o botão «Ajustar imagem». Abre as opções só desse ecrã e, ao escolher, o esquema ao lado mostra como fica (amarelo = vídeo, preto = barras ou resto do PC, riscado = parte tapada). O esquema usa um vídeo horizontal como exemplo; um vídeo com a proporção do ecrã enche-o todo. Aí dentro está também «Teste no ecrã»: mostra durante 30 segundos uma imagem de teste, para confirmar a posição e a resolução (só com o ecrã ligado).', 'ecras.gerir'],
-   ['Ajuste do vídeo e alinhamento', 'Em «Ajuste do vídeo» escolhe como o conteúdo enche o ecrã: «Caber» mostra o vídeo inteiro (podem sobrar barras pretas), «Preencher» enche o ecrã e corta o que sobra, e «Esticar» enche o ecrã todo, mesmo deformando a imagem, e aceita conteúdos de qualquer proporção. Com «Caber», «Se sobrarem barras, o vídeo fica» escolhe entre ao centro, à esquerda/cima ou à direita/baixo.', 'ecras.gerir'],
-   ['Área do PC', 'Por defeito o player ocupa o ecrã inteiro do PC. Se o painel LED só mostra uma parte do ecrã do PC (por exemplo, o canto superior esquerdo), escolha em «Área do PC» o canto ou o centro: o player passa a desenhar só com o tamanho da resolução do ecrã e deixa o resto do PC a preto.', 'ecras.gerir'],
-   ['Margem oculta', 'Se o painel esconde uma faixa do ecrã (por exemplo uma moldura ou uma montra à frente), em «Margem oculta» carregue em «Definir margem» (ou «Alterar margem») e indique quantos píxeis ficam tapados em cima, em baixo, à esquerda e à direita. O player deixa essa faixa a preto e a área visível passa a ser o resto. «Nenhuma» tira a margem. A compatibilidade dos conteúdos continua a usar a resolução do ecrã, sem contar com a margem.', 'ecras.gerir'],
+   ['Ajustar a imagem', 'Na ficha do ecrã, a linha «Imagem» tem o botão «Ajustar imagem». Abre as opções só desse ecrã e, ao escolher, o esquema ao lado mostra como fica (amarelo = vídeo, preto = barras ou resto do PC, riscado = parte tapada). O esquema usa um vídeo horizontal como exemplo; um vídeo com a proporção do ecrã enche-o todo. Aí dentro está também «Teste no ecrã»: mostra durante 30 segundos uma imagem de teste, para confirmar a posição e a resolução (só com o ecrã ligado).', 'admin'],
+   ['Ajuste do vídeo e alinhamento', 'Em «Ajuste do vídeo» escolhe como o conteúdo enche o ecrã: «Caber» mostra o vídeo inteiro (podem sobrar barras pretas), «Preencher» enche o ecrã e corta o que sobra, e «Esticar» enche o ecrã todo, mesmo deformando a imagem, e aceita conteúdos de qualquer proporção. Com «Caber», «Se sobrarem barras, o vídeo fica» escolhe entre ao centro, à esquerda/cima ou à direita/baixo.', 'admin'],
+   ['Área do PC', 'Por defeito o player ocupa o ecrã inteiro do PC. Se o painel LED só mostra uma parte do ecrã do PC (por exemplo, o canto superior esquerdo), escolha em «Área do PC» o canto ou o centro: o player passa a desenhar só com o tamanho da resolução do ecrã e deixa o resto do PC a preto.', 'admin'],
+   ['Margem oculta', 'Se o painel esconde uma faixa do ecrã (por exemplo uma moldura ou uma montra à frente), em «Margem oculta» carregue em «Definir margem» (ou «Alterar margem») e indique quantos píxeis ficam tapados em cima, em baixo, à esquerda e à direita. O player deixa essa faixa a preto e a área visível passa a ser o resto. «Nenhuma» tira a margem. A compatibilidade dos conteúdos continua a usar a resolução do ecrã, sem contar com a margem.', 'admin'],
    ['Reiniciar o player e reiniciar o PC', '«Reiniciar player» reinicia o programa do ecrã. «Reiniciar PC…» (só para quem tem essa permissão, e só em ecrãs com «PC Windows» escolhido em «Equipamento», no «Alterar» da Resolução) está de propósito escondido no fundo da janela «Saúde do ecrã», para não se carregar sem querer: reinicia o computador do ecrã logo, em poucos segundos; o ecrã fica 2 a 3 minutos sem imagem e volta sozinho. Só funciona com o PC Windows ligado e com internet.'],
    ['Ver agora o que está no ecrã', 'Na ficha do ecrã, o ícone do ecrã ao lado de «A reproduzir» pede ao player uma imagem do que está a passar naquele momento. Demora até 15 segundos (o player responde no próximo sinal de vida) e a janela deixa guardar a imagem. É o que o player está a desenhar, não uma fotografia do ecrã físico. Conteúdos HTML não deixam tirar imagem, e se a imagem vier toda preta pode ser um quadro preto do vídeo: tire outra para confirmar.'],
    ['Saúde do ecrã (últimas 24 horas)', 'Na ficha do ecrã, o botão «Últimas 24 h» abre um resumo: reinícios do player ou do PC (com o motivo: pedido, versão nova, reinício das 3h, player parado ou PC ligado de novo), sinais perdidos (só conta quando o ecrã devia estar ligado) e vídeos que falharam. Se houver avisos, aparece um número ao lado do botão. Cada vídeo a falhar tem «Ver conteúdo», que mostra a qualidade do ficheiro. Quando um vídeo falha 3 ou mais vezes num dia, nasce o alerta «Vídeo a falhar». Se o player reiniciar 3 ou mais vezes num dia sem ser por pedido, versão nova ou reinício das 3h, nasce o alerta «Reinícios a mais». Na ficha, «A descarregar N ficheiros» ao lado do estado mostra os vídeos que ainda não chegaram ao PC do ecrã.'],
    ['Disco do PC', 'Nos PCs com Windows o disco mostrado é o do disco C: (o instalador envia-o de 5 em 5 minutos). Nas caixas Android é um valor aproximado.'],
    ['Alterar dados', 'Ao lado da resolução, do horário, do brilho e da localização há o botão «Alterar». Em «Resolução» altera também o tipo do ecrã (totem vertical, painel horizontal, videowall ou outro).'],
-   ['Eliminar ecrã', 'Só quando o ecrã já não existir. Pede confirmação.']]}],
+   ['Eliminar ecrã', 'Só o administrador. Só quando o ecrã já não existir. Pede confirmação.', 'admin']]}],
   tips:[['O estado «Por emparelhar» significa que o código ainda não foi introduzido no player.'], ['Fora do horário de funcionamento (ligar e desligar), a imagem do ecrã fica totalmente preta, mesmo que o painel continue ligado.'], ['O brilho de cada ecrã fica guardado na ficha, em «Brilho» e «Alterar» (Automático por horário ou Manual). Por agora a plataforma ainda não o aplica ao painel: ajuste-o na NovaLCT.', 'ecras.gerir']]},
  campanhas:{t:'Campanhas', intro:'Uma campanha diz o que passa, onde, quando e com que frequência.', blocks:[
   {h:'Criar uma campanha', need:'campanhas.gerir', go:1, steps:[
@@ -6743,6 +6743,7 @@ function helpModal() {
 
 /* ---------- conteúdos ---------- */
 const isAdm = ()=>!!(state.user && state.user.admin);
+function guardAdm() {if (isAdm()) return true; toast('Só o administrador pode fazer isto.'); return false;}
 function houseCard() {
   if (!isAdm()) return '';
   const hs = contents.filter(f=>f.house && f.ready !== false), miss = screens.filter(s=>!houseFor(s).length);
@@ -7114,7 +7115,7 @@ function previewSketch(s) {
     + '<small class="muted">Exemplo com um vídeo horizontal (16:9). Um vídeo com a proporção do ecrã enche-o todo.<br>Amarelo = vídeo · preto = barras ou resto do PC' + (hasCrop(s) ? ' · riscado = parte tapada' : '') + '</small></div>';
 }
 function setOpt(t) {
-  if (!guard('ecras.gerir')) return;
+  if (!guardAdm()) return;
   const s = screens.find(x=>x.id === t.dataset.id); if (!s) return;
   const k = t.dataset.k, v = t.dataset.v;
   if (k === 'fit') {s.fit = v; toast('Ajuste de ' + s.id + ': ' + FITS.find(f=>f[0] === v)[1].split(' (')[0] + '. O ecrã atualiza em instantes.');}
@@ -8428,7 +8429,7 @@ const actions = {
     closeModal(); api('POST', '/api/screens/' + encodeURIComponent(t.dataset.id) + '/restart-pc', {}).then(function() {toast('Pedido enviado a ' + t.dataset.id + '. O PC reinicia em poucos segundos e o ecrã volta sozinho em 2 a 3 minutos.');}).catch(function(e) {toast(e.message);});
   },
   'screen-test':function(t) {
-    if (!guard('ecras.gerir')) return;
+    if (!guardAdm()) return;
     const s = screens.find(x=>x.id === t.dataset.id); if (!s) return;
     api('POST', '/api/screens/' + encodeURIComponent(s.id) + '/test', {}).catch(function(e) {toast(e.message);});
     const ar = pvAspect(s), arr = (a, st)=>'<span style="position:absolute;' + st + ';font-size:clamp(18px,5vw,44px);color:#fff;line-height:1">' + a + '</span>';
@@ -8460,12 +8461,12 @@ const actions = {
     closeModal(); toast('Campanha «' + c.name + '» eliminada.'); render();
   },
   'del-screen':function(t) {
-    if (!guard('ecras.gerir')) return;
+    if (!guardAdm()) return;
     const s = screens.find(x=>x.id === t.dataset.id); if (!s) return;
     modal('<div class="modal-h"><h2>Eliminar ecrã</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p>Eliminar o ecrã <b>' + esc(s.venue) + ' · ' + esc(s.spot) + '</b> (' + s.id + ')?</p><p class="muted" style="margin-top:6px">Deixa de aparecer na lista e de receber campanhas, e o player deste ecrã deixa de funcionar. As campanhas e os conteúdos não são apagados. Não dá para desfazer.</p></div><div class="modal-f"><button class="btn" data-a="close">Cancelar</button><button class="btn primary" data-a="del-screen-ok" data-id="' + s.id + '" style="background:var(--bad);border-color:var(--bad)">Eliminar ecrã</button></div>');
   },
   'del-screen-ok':function(t) {
-    if (!guard('ecras.gerir')) return;
+    if (!guardAdm()) return;
     const i = screens.findIndex(x=>x.id === t.dataset.id); if (i < 0) return;
     const s = screens[i]; screens.splice(i, 1);
     contents.forEach(function(f) {if (f.screens)f.screens = f.screens.filter(id=>id !== s.id);});
@@ -8477,7 +8478,7 @@ const actions = {
   filter:function(t) {state.filter = t.dataset.f; state.limit = 10; render();},
   more:function() {state.limit = 1e9; drawScreenList();},
   less:function() {state.limit = 10; drawScreenList();},
-  'new-screen':function() {if (guard('ecras.gerir'))newScreenModal();},
+  'new-screen':function() {if (guardAdm())newScreenModal();},
   'new-camp':function() {if (guard('campanhas.gerir'))campModal();},
   'edit-camp':function(t) {campModal(t.dataset.id);},
   'camp-tab':function(t) {state.ctab = t.dataset.t; render();},
@@ -8719,7 +8720,7 @@ const actions = {
   'edit-res':function(t) {if (guard('ecras.gerir'))resModal(t.dataset.id);},
   'set-opt':setOpt,
   'adv-toggle':function(t) {advOpen = advOpen === t.dataset.id ? null : t.dataset.id; reopenScreen(t.dataset.id);},
-  'edit-crop':function(t) {if (guard('ecras.gerir'))cropModal(t.dataset.id);},
+  'edit-crop':function(t) {if (guardAdm())cropModal(t.dataset.id);},
   'pick-screens':function() {screensModal();},
   'pick-camp':function() {repCampPicker();},
   'lp-set':function(t) {const f = lpCb; closeModal(); if (f)f(t.dataset.id);},
@@ -9149,7 +9150,7 @@ document.addEventListener('submit', function(e) {
     closeModal(); toast('Brilho de ' + s.id + (mode === 'manual' ? ': manual a ' + o.manual + ' %.' : ': automático.') + (s.status === 'offline' ? ' Aplica quando o ecrã voltar a ligar.' : ' O ecrã atualiza em instantes.')); render(); screenModal(s.id); return;
   }
   if (kind === 'crop') {
-    if (!guard('ecras.gerir')) return;
+    if (!guardAdm()) return;
     const s = screens.find(x=>x.id === f.dataset.id); if (!s) return;
     const c = readCrop(f), d = dimsOf(s.res);
     if (d && (d.w - c.l - c.r < 64 || d.h - c.t - c.b < 64)) {err.textContent = 'A margem é grande demais: a resolução útil tem de ficar com pelo menos 64 px em cada lado.'; return;}
