@@ -357,6 +357,10 @@ svg.i {
   margin-top: 4px;
   color: var(--muted);
 }
+.page-head .hello-n {
+  color: var(--muted);
+  font-weight: 500;
+}
 .head-actions {
   display: flex;
   flex-wrap: wrap;
@@ -5715,7 +5719,8 @@ function userModal(id) {
 let playMode = 'screen';   // por defeito «Por ecrã»
 function viewDash() {
   const h = now.getHours();
-  head(h < 13 ? 'Bom dia' : (h < 20 ? 'Boa tarde' : 'Boa noite'), cap(dLong.format(now)), '');
+  const pn = String((state.user && state.user.name) || '').trim().split(/\s+/)[0];
+  head((h < 13 ? 'Bom dia' : (h < 20 ? 'Boa tarde' : 'Boa noite')) + (pn ? ', <span class="hello-n">' + esc(pn) + '</span>' : ''), cap(dLong.format(now)), '');
   const total = screens.length;
   const online = screens.filter(s=>s.status === 'online' || s.status === 'atencao').length;
   const att = screens.filter(s=>s.status === 'atencao').length;
