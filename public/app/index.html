@@ -5703,7 +5703,7 @@ function userModal(id) {
 let playMode = 'screen';   // por defeito «Por ecrã»
 function viewDash() {
   const h = now.getHours();
-  head(h < 13 ? 'Bom dia' : (h < 20 ? 'Boa tarde' : 'Boa noite'), cap(dLong.format(now)), can('campanhas.gerir') ? newCampBtn : '');
+  head(h < 13 ? 'Bom dia' : (h < 20 ? 'Boa tarde' : 'Boa noite'), cap(dLong.format(now)), '');
   const total = screens.length;
   const online = screens.filter(s=>s.status === 'online' || s.status === 'atencao').length;
   const att = screens.filter(s=>s.status === 'atencao').length;
@@ -6645,7 +6645,7 @@ const MANUAL = {
    ['Pesquise em tudo', 'A lupa no topo, em qualquer página (ou Cmd+K no Mac, Ctrl+K no Windows), abre «Pesquisar». Escreva parte do nome, sem acentos nem maiúsculas, e vê os ecrãs, as campanhas e os conteúdos a que tem acesso. Enter abre o primeiro resultado e as setas do teclado escolhem outro.'],
    ['Leia as sugestões da IA', 'A plataforma sugere o que fazer a seguir, por exemplo uma campanha que está a terminar. Carregue no botão da sugestão para agir logo.'],
    ['Veja a rede e o armazenamento', '«Estado da rede» mostra quantos ecrãs estão online, em atenção e offline. «Armazenamento» tem duas barras: «Conteúdos» mostra o espaço do servidor onde ficam os vídeos e imagens (o «Livre» é o que ainda pode carregar; quando passar dos 80 %, apague conteúdos que já não usa) e «Cópias de segurança» mostra o espaço do disco das cópias. Com menos de 10 % de disco livre no servidor aparece também o aviso «Disco do servidor quase cheio» no Painel e no sino (e vai por e-mail ao administrador).', 'conteudos.ver']]}],
-  tips:[['Para criar uma campanha sem sair do painel, use o botão «Nova campanha» no topo.', 'campanhas.gerir'], ['As visualizações são estimativas, não contagens exatas.'], ['Quando uma lista tem mais de 10 linhas, só vê as 10 primeiras: «Ver tudo» abre as restantes e «Mostrar só 10» volta a recolher.']]},
+  tips:[['As visualizações são estimativas, não contagens exatas.'], ['Quando uma lista tem mais de 10 linhas, só vê as 10 primeiras: «Ver tudo» abre as restantes e «Mostrar só 10» volta a recolher.']]},
  ecras:{t:'Ecrãs', intro:'Aqui vê todos os ecrãs da rede, o estado de cada um e o que estão a passar.', blocks:[
   {h:'Encontrar e ver um ecrã', steps:[
    ['Procure ou filtre', 'Escreva o local, a cidade ou o código na pesquisa, ou use os filtros Online, Atenção, Offline, Conflitos e Por enviar.'],

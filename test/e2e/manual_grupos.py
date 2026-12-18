@@ -53,6 +53,12 @@ try:
             pg.locator('[data-a=help-tab]', has_text='Avisos e alertas').click(); time.sleep(.3)
             tx = pg.inner_text('#modal-root')
             ok('%d: «Avisos e alertas» tem o passo «Vídeo que não arranca» e o título/frase' % w, 'Vídeo que não arranca' in tx and pg.locator('.help-now').inner_text() == 'Avisos e alertas' and 'Como chegam os avisos' in pg.locator('.help-desc').inner_text())
+            ok('%d: manual do Painel já não fala do botão «Nova campanha» no topo' % w, 'sem sair do painel' not in pg.inner_text('#modal-root'))
+            pg.keyboard.press('Escape'); time.sleep(.3)
+            ok('%d: o Painel não tem o botão «Nova campanha»' % w, pg.locator('#head [data-a=new-camp]').count() == 0)
+            pg.click('[data-a=nav][data-v=campanhas]'); time.sleep(.6)
+            ok('%d: a página Campanhas continua a ter «Nova campanha»' % w, pg.locator('#head [data-a=new-camp]').count() == 1)
+            pg.click('[data-a=nav][data-v=painel]'); time.sleep(.4); pg.click('[data-a=help]'); time.sleep(.5)
             # noutra página sem grupos o aspeto antigo mantém-se
             pg.keyboard.press('Escape'); time.sleep(.3); pg.click('[data-a=nav][data-v=conteudos]'); time.sleep(.6); pg.click('[data-a=help]'); time.sleep(.5)
             ok('%d: Conteúdos continua sem grupos' % w, pg.locator('.help-grp-t').count() == 0 and pg.locator('.help-tabs').count() >= 0)
