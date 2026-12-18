@@ -5529,6 +5529,19 @@ function sugHtml(g, cCamp, cSee, cRep) {
   return '<div class="item"><span class="ico ' + cls + '">' + ic(ico) + '</span><div class="grow"><div class="title">' + title + '</div><div class="muted">' + txt + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div></div>';
 }
 
+/* cada aviso diz o que fazer a seguir */
+const ALERT_TIPS = [
+  [/sem (liga|sinal|resposta)/i, 'Confirme que o PC está ligado e com internet. Se estiver, reinicie o player na ficha do ecrã.'],
+  [/falhas de reprodu/i, 'Abra a ficha do ecrã e veja, em «Falhas de reprodução», que conteúdo está a falhar.'],
+  [/rein[ií]cios/i, 'Verifique a energia do local e se o PC reinicia sozinho. Se continuar, peça assistência.'],
+  [/v[ií]deo a falhar/i, 'A plataforma tenta convertê-lo sozinha. Se o aviso continuar, substitua o ficheiro na campanha.'],
+  [/abaixo do contratado/i, 'Trate primeiro da causa indicada (por exemplo, um ecrã sem ligação).'],
+  [/disco do servidor/i, 'Apague, em «Conteúdos», os ficheiros que já não usa.'],
+  [/disco/i, 'Liberte espaço no PC do ecrã ou use um disco maior.'],
+  [/c[óo]pia de seguran[çc]a externa/i, 'Veja o e-mail de falha ou o estado da conta no Backblaze.'],
+  [/c[óo]pia de seguran[çc]a/i, 'Veja «Utilizadores > Cópias». Se voltar a falhar, peça ajuda técnica.']
+];
+const alertTip = a=>{const m = ALERT_TIPS.find(x=>x[0].test(String(a.title || ''))); return m ? '<div class="muted"><b>O que fazer:</b> ' + kb(m[1]) + '</div>' : '';};
 const hrs = (a, b)=>a + 'h–' + b + 'h';
 const statusPill = s=>({online:'<span class="pill ok dot">Online</span>', atencao:'<span class="pill warn dot">Atenção</span>', offline:'<span class="pill bad dot">Offline</span>', fora:'<span class="pill dot" title="Fora do horário e sem sinal: pode estar desligado de propósito">Desligado · sem sinal</span>', novo:'<span class="pill dot">Por emparelhar</span>'}[s]);
 const prioPill = p=>'<span class="pill' + (p === 'Alta' ? ' accent' : '') + '">' + p + '</span>';
@@ -5718,7 +5731,7 @@ function viewDash() {
     const s = screens.find(x=>x.id === a.screen);
     const icon = a.sev === 'bad' ? 'off' : (a.sev === 'ia' ? 'spark' : 'alert');
     const acts = (cSee && s ? '<button class="btn sm" data-a="open-screen" data-id="' + s.id + '">Ver ecrã</button>' : '') + (a.camp && campById(a.camp) && can('campanhas.ver') ? '<button class="btn sm" data-a="edit-camp" data-id="' + a.camp + '">Ver campanha</button>' : '') + (cRes ? '<button class="btn sm ghost" data-a="resolve-alert" data-id="' + a.id + '">' + ic('check') + 'Marcar como resolvido</button>' : '');
-    return '<div class="item"><span class="ico ' + a.sev + '">' + ic(icon, '') + '</span><div class="grow"><div class="title">' + esc(a.title) + (s ? ' · ' : '') + '<span class="muted" style="font-weight:500">' + (s ? esc(s.venue) + ', ' + esc(s.spot) : '') + '</span></div><div class="muted">' + esc(a.detail) + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div><span class="muted mono">' + a.time + '</span></div>';
+    return '<div class="item"><span class="ico ' + a.sev + '">' + ic(icon, '') + '</span><div class="grow"><div class="title">' + esc(a.title) + (s ? ' · ' : '') + '<span class="muted" style="font-weight:500">' + (s ? esc(s.venue) + ', ' + esc(s.spot) : '') + '</span></div><div class="muted">' + esc(a.detail) + '</div>' + alertTip(a) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div><span class="muted mono">' + a.time + '</span></div>';
   }).join('') : '';
   const plAl = G.map(function(g) {
     const s0 = g.screens[0];

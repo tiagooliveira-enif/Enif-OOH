@@ -35,6 +35,7 @@ try:
             pg.click('form[data-form=login] button[type=submit]'); pg.wait_for_selector('[data-a=nav][data-v=campanhas]'); time.sleep(1.2)
             t = pg.inner_text('#view')
             ok('(%d) o painel mostra «abaixo do contratado»' % w, 'Campanha Teste' in t and 'abaixo do contratado' in t and 'Não aparece nos relatórios' in t)
+            ok('(%d) o aviso diz «O que fazer»' % w, 'O que fazer: Trate primeiro da causa indicada' in t.replace('\n', ' '))
             ok('(%d) há «Ver campanha»' % w, pg.locator('[data-a=edit-camp]:has-text("Ver campanha")').count() == 1)
             pg.locator('[data-a=edit-camp]:has-text("Ver campanha")').first.click(); time.sleep(.4)
             ok('(%d) «Ver campanha» abre a campanha' % w, pg.eval_on_selector_all('#modal-root input[name=name]', 'o=>o.map(x=>x.value)') == ['Campanha Teste']); pg.keyboard.press('Escape')
