@@ -2374,6 +2374,13 @@ iframe.prev-media {
 .help-grp {
   margin: 0 0 12px;
 }
+[data-locked] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+[data-locked] * {
+  pointer-events: none;
+}
 .help-grp-t {
   display: block;
   margin: 0 0 6px;
@@ -5868,7 +5875,7 @@ const matchF = (s, f)=>f === 'todos' || (f === 'conflito' ? hasConf(s) : (f === 
 const latestOf = pl=>pl.reduce((a, c)=>campaigns.indexOf(c) > campaigns.indexOf(a) ? c : a, pl[0]);
 const rowPills = s=>{const al = s.status === 'atencao' && !diskLow(s) && !hasConf(s) ? alerts.find(x=>x.screen === s.id) : null; const a = (al ? '<span class="pill warn">' + esc(al.title) + '</span> ' : '') + (hasConf(s) ? '<span class="pill warn">Conflito</span> ' : '') + (diskLow(s) ? '<span class="pill bad">Disco quase cheio</span> ' : '') + (s.draft ? '<span class="pill accent">Por enviar</span>' : ''); return a ? '<span style="display:block;margin-top:3px">' + a + '</span>' : '';};
 function viewScreens() {
-  head('Ecrãs', screens.length + ' ecrãs registados em ' + new Set(screens.map(s=>s.venue)).size + ' locais', isAdm() ? '<button class="btn primary" data-a="new-screen">' + ic('plus') + 'Novo ecrã</button>' : '');
+  head('Ecrãs', screens.length + ' ecrãs registados em ' + new Set(screens.map(s=>s.venue)).size + ' locais', '<button class="btn primary" data-a="new-screen"' + LK() + '>' + ic('plus') + 'Novo ecrã</button>');
   const cnt = f=>screens.filter(s=>matchF(s, f)).length;
   const chips = [['todos', 'Todos'], ['online', 'Online'], ['atencao', 'Atenção'], ['offline', 'Offline'], ['fora', 'Desligado', 'Fora do horário e sem sinal'], ['conflito', 'Conflitos', 'Ecrãs onde duas campanhas disputam o mesmo espaço na playlist'], ['porenviar', 'Por enviar', 'Ecrãs com a playlist alterada e ainda não enviada']].map(f=>'<button class="chip" data-a="filter" data-f="' + f[0] + '"' + (f[2] ? ' title="' + f[2] + '"' : '') + ' aria-pressed="' + (state.filter === f[0]) + '">' + f[1] + ' <b>' + cnt(f[0]) + '</b></button>').join('');
   return '<div class="tools"><div class="search">' + ic('search') + '<input id="q" type="search" placeholder="Procurar por local, cidade ou código" value="' + esc(state.q) + '" aria-label="Procurar ecrãs"></div><div class="chips">' + chips + '</div></div><div class="card" id="screen-list"></div>';
@@ -5902,7 +5909,8 @@ function logsFor(s) {
   return out;
 }
 function playerBox(s, open) {
-  if (!s.playerKey || !isAdm()) return '';
+  if (!isAdm()) return playerLocked();
+  if (!s.playerKey) return '';
   const link = location.origin + '/player/?code=' + encodeURIComponent(s.id) + '&key=' + encodeURIComponent(s.playerKey);
   const cmd = '.\\instalar-player-windows.ps1 -Servidor "' + location.origin + '" -Codigo "' + s.id + '" -Chave "' + s.playerKey + '"';
   return '<details class="proof-log"' + (open ? ' open' : '') + '><summary class="sec-t">Player</summary><dl class="facts"><div><dt>Código</dt><dd class="mono">' + esc(s.id) + '</dd></div><div><dt>Chave</dt><dd class="mono">' + esc(s.playerKey) + '</dd></div>'
@@ -5952,14 +5960,14 @@ function screenModal(id) {
     + '<div><dt>Brilho</dt><dd>' + briTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-bri" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + '<div><dt>Horário</dt><dd>' + esc(schedTxt(s)) + (canG ? ' <button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + '<div><dt>A reproduzir' + (s.status !== 'novo' && s.status !== 'offline' && can('ecras.ver') ? '<button class="btn sm ghost" data-a="live-shot" data-id="' + s.id + '" title="Ver agora o que está no ecrã" aria-label="Ver agora o que está no ecrã" style="padding:2px 6px;margin:-6px 0 -6px 6px;vertical-align:middle">' + ic('monitor') + '</button>' : '') + '</dt><dd>' + (pl.length ? esc(pl[0].name) + (pl.length > 1 ? ' <span class="muted">+' + (pl.length - 1) + '</span>' : '') : (s.status !== 'novo' && !isOnNow(s) ? 'Desligado' : '—')) + '</dd></div>'
-    + '<div><dt>Resolução</dt><dd>' + resTxt(s) + (isAdm() ? ' <button class="btn sm ghost" data-a="edit-res" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
+    + '<div><dt>Resolução</dt><dd>' + resTxt(s) + ' <button class="btn sm ghost" data-a="edit-res" data-id="' + s.id + '"' + LK() + '>Alterar</button>' + '</dd></div>'
     + healthCell(s)
-    + '<div><dt>Localização</dt><dd>' + locTxt(s, canG ? '<button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>' + advCell(s, canG) + fichaCell(s) + advPanel(s, isAdm()) + '<div style="grid-column:1/-1"><dt>Estimativa de audiência</dt><dd style="font-weight:500">' + confBox(s) + '</dd></div></dl>'
+    + '<div><dt>Localização</dt><dd>' + locTxt(s, canG ? '<button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>' + advCell(s, canG) + fichaCell(s) + lockBox(advPanel(s, true)) + '<div style="grid-column:1/-1"><dt>Estimativa de audiência</dt><dd style="font-weight:500">' + confBox(s) + '</dd></div></dl>'
     + '<h3 class="sec-t">Playlist</h3>' + (s.status === 'novo' ? '<p class="hint">Ecrã ainda sem ligação do player: a ordem abaixo é uma simulação do que vai passar quando ele ligar.</p>' : '') + playlistHtml(s) + (s.status === 'novo' ? '' : proofLogHtml(s))
     + '<h3 class="sec-t">Registo recente</h3>' + logsFor(s).map(l=>'<div class="log ' + l[2] + '"><time>' + l[0] + '</time><span>' + esc(l[1]) + '</span></div>').join('')
     + failsHtml(s)
     + playerBox(s) + '</div>'
-    + '<div class="modal-f scr-f"><div class="scr-acts">' + (al.length && canA ? '<button class="btn" data-a="resolve-screen" data-id="' + s.id + '">Resolver alertas</button>' : '') + ((canG || can('playlist.gerir')) && s.status !== 'novo' && s.status !== 'offline' ? '<button class="btn" data-a="sync-now" data-id="' + s.id + '">Atualizar agora</button>' : '') + (canG && s.status !== 'novo' ? '<button class="btn" data-a="restart" data-id="' + s.id + '">Reiniciar player</button>' : '') + (isAdm() ? '<button class="btn" data-a="del-screen" data-id="' + s.id + '" style="color:var(--bad)">Eliminar ecrã</button>' : '') + '</div><button class="btn primary" data-a="close">Fechar</button></div>');
+    + '<div class="modal-f scr-f"><div class="scr-acts">' + (al.length && canA ? '<button class="btn" data-a="resolve-screen" data-id="' + s.id + '">Resolver alertas</button>' : '') + ((canG || can('playlist.gerir')) && s.status !== 'novo' && s.status !== 'offline' ? '<button class="btn" data-a="sync-now" data-id="' + s.id + '">Atualizar agora</button>' : '') + (canG && s.status !== 'novo' ? '<button class="btn" data-a="restart" data-id="' + s.id + '">Reiniciar player</button>' : '') + '<button class="btn" data-a="del-screen" data-id="' + s.id + '" style="color:var(--bad)"' + LK() + '>Eliminar ecrã</button>' + '</div><button class="btn primary" data-a="close">Fechar</button></div>');
   if (s.status !== 'novo' && !healthCache[id])loadHealth(id);
 }
 function loadHealth(id) {
@@ -6493,7 +6501,7 @@ function campModal(id) {
     + shareField(c) + itemsField(c) + '<div id="asp-hint"></div><div class="field" id="auto-box" hidden><label class="row-check"><input type="checkbox" name="autoVaga"' + (c.autoVaga ? ' checked' : '') + '><span>Se no dia em que a campanha entra já não houver vaga, aumentar uma vaga a estes ecrãs automaticamente</span></label><p class="hint" id="auto-note" style="margin:4px 0 0"></p></div>'
     + (ro ? '' : '<div class="ai-box"><button type="button" class="btn sm" data-a="ai-window">' + ic('spark') + 'Sugerir horário com IA</button><span class="hint" id="ai-msg">A IA escolhe a janela com mais passagem de pessoas, mantendo a mesma duração.</span></div>')
     + '<p class="err" id="form-err" role="alert"></p>' + campHist(ex) + '</div></fieldset>'
-    + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && isAdm() ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '">Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
+    + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && can('campanhas.gerir') ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '"' + LK() + '>Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
   const i = $('#c-name'); if (i && !ro)i.focus();
   aspectHint();
   hintsInit($('#modal-root form[data-form="campaign"]'));
@@ -6611,11 +6619,13 @@ const MANUAL = {
   {h:'Ler o painel', steps:[
    ['Veja os números do topo', 'Ecrãs online, campanhas ativas, alertas abertos e visualizações estimadas de hoje. Se algum número estiver a vermelho, comece por aí.'],
    ['Trate do que precisa de atenção', 'Em «Precisa de atenção» aparecem os alertas: ecrãs sem sinal, disco quase cheio, conflitos na playlist. Carregue em «Ver ecrã» para abrir o ecrã em causa. No telemóvel mostra os 3 mais importantes; «Ver todos os ecrãs» abre os restantes.', 'ecras.ver'],
-   ['Perceba o aviso «abaixo do contratado»', 'Quando uma campanha passa menos de 90 % das passagens previstas nas últimas 24 h, aparece um alerta com a causa principal (por exemplo, um ecrã sem sinal). Carregue em «Ver campanha» ou «Ver ecrã». Um ecrã sem internet não conta: continua a passar e guarda as passagens, e só depois de voltar e as enviar é que a plataforma faz a conta e, se ficou mesmo abaixo, avisa. Este aviso é só interno: não aparece nos relatórios.', 'campanhas.ver'],
+   ['Perceba o aviso «abaixo do contratado»', 'Quando uma campanha passa menos de 90 % das passagens previstas nas últimas 24 h, aparece um alerta com a causa principal (por exemplo, um ecrã sem sinal). Carregue em «Ver campanha» ou «Ver ecrã». Um ecrã sem internet não conta: continua a passar e guarda as passagens, e só depois de voltar e as enviar é que a plataforma faz a conta e, se ficou mesmo abaixo, avisa. Este aviso é só interno: não aparece nos relatórios.', 'campanhas.ver']]},
+  {h:'Avisos e alertas', steps:[
    ['Receba os avisos importantes por e-mail', 'O administrador recebe um e-mail quando um ecrã fica sem ligação há 15 minutos ou mais, uma campanha fica quase sem passagens, o disco está quase cheio ou a cópia de segurança falha, e outro quando o problema se resolve. Às segundas-feiras às 8h recebe também um resumo da semana (ecrãs, alertas, campanhas, disco e cópias). Escolha em «Notificações > Preferências» (coluna E-mail).', 'admin'],
    ['Receba avisos no computador, mesmo com a página fechada', 'Em «Notificações > Preferências», em «Avisos com a página fechada», carregue em «Ativar neste computador» e permita as notificações no browser. Os avisos importantes (ecrã sem ligação, campanha abaixo do contratado, disco e cópia de segurança) passam a aparecer no ecrã do computador, mesmo sem sessão iniciada e sem a Enif aberta; o browser só tem de estar a correr (pode estar minimizado). Ative em cada computador onde os quer receber; «Desativar» retira-o. Se desligar «Computador» num tipo de aviso, esse tipo deixa de chegar. Só o administrador recebe estes avisos.', 'admin'],
-   ['Avisos agrupados', 'Quando 2 ou mais ecrãs (ou campanhas) têm o mesmo problema (por exemplo, vários ecrãs sem ligação por um corte de luz, ou vários vídeos a falhar) aparece um só aviso, como «3 ecrãs sem ligação». Carregue nele (ou em «Escolher ecrã») para abrir a lista: cada linha tem «Ver ecrã» (ou «Ver campanha») e «Resolvido», para tratar um a um. Com um só ecrã o aviso aparece normal. O aviso de um ecrã sem ligação diz quantas campanhas afeta (e já não surgem à parte como «abaixo do contratado»); o de falhas de reprodução diz as campanhas com vídeos a falhar nesse ecrã. Ao resolver o aviso, resolvem-se também esses avisos. Se um vídeo não arrancar nos ecrãs (3 falhas em 24 h, mesmo à segunda tentativa), a plataforma converte-o sozinha para um formato mais compatível (sem som) e avisa «Vídeo convertido automaticamente»; o original fica guardado (na ficha do conteúdo, «Voltar ao original» repõe-no, e o vídeo deixa de ser convertido sozinho). Os e-mails e os avisos no computador seguem a mesma regra: uma só mensagem em vez de uma por ecrã.'],
-   ['Dê o alerta como resolvido', 'Depois de tratar do problema, carregue em «Marcar como resolvido» para o alerta sair da lista.', 'alertas.resolver'],
+   ['Avisos agrupados', 'Quando 2 ou mais ecrãs (ou campanhas) têm o mesmo problema (por exemplo, vários ecrãs sem ligação por um corte de luz, ou vários vídeos a falhar) aparece um só aviso, como «3 ecrãs sem ligação». Carregue nele (ou em «Escolher ecrã») para abrir a lista: cada linha tem «Ver ecrã» (ou «Ver campanha») e «Resolvido», para tratar um a um. Com um só ecrã o aviso aparece normal. O aviso de um ecrã sem ligação diz quantas campanhas afeta (e já não surgem à parte como «abaixo do contratado»); o de falhas de reprodução diz as campanhas com vídeos a falhar nesse ecrã. Ao resolver o aviso, resolvem-se também esses avisos. Os e-mails e os avisos no computador seguem a mesma regra: uma só mensagem em vez de uma por ecrã.'], ['Vídeo que não arranca', 'Se um vídeo não arrancar nos ecrãs (3 falhas em 24 h, mesmo à segunda tentativa), a plataforma converte-o sozinha para um formato mais compatível (sem som) e avisa «Vídeo convertido automaticamente»; o original fica guardado (na ficha do conteúdo, «Voltar ao original» repõe-no, e o vídeo deixa de ser convertido sozinho).'],
+   ['Dê o alerta como resolvido', 'Depois de tratar do problema, carregue em «Marcar como resolvido» para o alerta sair da lista.', 'alertas.resolver']]},
+  {h:'Estado da rede, calendário e pesquisa', steps:[
    ['Confira o que está no ar', 'Em «A reproduzir agora» vê o que passa neste momento. «Por campanha» mostra cada campanha e em quantos ecrãs passa; «Por ecrã» mostra cada ecrã num cartão, com a bolinha de estado (verde, amarela ou vermelha) e o número de campanhas que estão a passar. Os ecrãs com problema vêm primeiro: sem ligação, por emparelhar e nada a passar agora. Com 6 ou mais ecrãs abre sozinho em «Por ecrã», e pode mudar quando quiser.'],
    ['Veja o Calendário', 'O cartão «Calendário» lê só os eventos com a palavra definida (por exemplo «SPOTS DIGITAIS»). Quando faltam 48 horas exatas para um evento aparece «Verificar Evento». Carregue em + para ver os detalhes e em «Lida» para o aviso desaparecer.'],
    ['Mude a palavra do Calendário', 'No cartão, o campo «Palavra» define que eventos são lidos. Só quem gere ecrãs a vê.', 'ecras.gerir'],
@@ -6755,7 +6765,10 @@ const MANUAL = {
   tips:[['Só o administrador cria e altera contas. Cada pessoa só entra com os dados que lhe forem dados.'], ['Por segurança, a sessão termina sozinha se ninguém usar a página durante 15 minutos. Basta voltar a entrar.']]}
 };
 const kb = t=>String(t).replace(/«([^»]+)»/g, '<span class="kbtn">$1</span>');
-const HELP_ORG = {ecras:{g:[['No dia a dia', ['Encontrar e ver um ecrã', 'Mudar a playlist', 'Gravar comprovativo', 'Estimar o movimento à volta do ecrã']], ['Instalação e manutenção', ['Juntar um ecrã novo', 'Mexer num mini PC Windows', 'Ficha técnica do ecrã (PDF)', 'Manutenção']]], d:{
+const HELP_ORG = {painel:{g:[['No dia a dia', ['Ler o painel', 'Avisos e alertas']], ['Consultar', ['Estado da rede, calendário e pesquisa']]], d:{
+  'Ler o painel':'Perceber os números do topo e o que precisa de atenção.',
+  'Avisos e alertas':'Como chegam os avisos, como se agrupam e como os dar como resolvidos.',
+  'Estado da rede, calendário e pesquisa':'O que está no ar, o calendário, a pesquisa e o armazenamento.'}}, ecras:{g:[['No dia a dia', ['Encontrar e ver um ecrã', 'Mudar a playlist', 'Gravar comprovativo', 'Estimar o movimento à volta do ecrã']], ['Instalação e manutenção', ['Juntar um ecrã novo', 'Mexer num mini PC Windows', 'Ficha técnica do ecrã (PDF)', 'Manutenção']]], d:{
   'Encontrar e ver um ecrã':'Procurar um ecrã, abri-lo e ver o que está a passar.',
   'Mudar a playlist':'Mudar a ordem das campanhas e enviar a alteração para o ecrã.',
   'Gravar comprovativo':'Passar só 1 ou 2 conteúdos no ecrã, durante um tempo, como comprovativo.',
@@ -6801,6 +6814,14 @@ function helpModal() {
 
 /* ---------- conteúdos ---------- */
 const isAdm = ()=>!!(state.user && state.user.admin);
+/* o operador vê os mesmos botões, mas os de administrador ficam esmorecidos e só avisam (o servidor recusa na mesma) */
+const LK = ()=>isAdm() ? '' : ' data-locked="1" aria-disabled="true" title="Só o administrador pode fazer isto"';
+const lockBox = h=>isAdm() || !h ? h : '<div data-locked="1" aria-disabled="true" style="grid-column:1/-1" title="Só o administrador pode alterar a imagem">' + h + '</div>';
+const playerLocked = ()=>'<details class="proof-log"><summary class="sec-t">Player</summary><p class="hint">Só o administrador vê o código, a chave e a ligação do player.</p></details>';
+document.addEventListener('click', function(e) {
+  const b = e.target && e.target.closest ? e.target.closest('[data-locked]') : null; if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); toast('Só o administrador pode fazer isto.');
+}, true);
 function guardAdm() {if (isAdm()) return true; toast('Só o administrador pode fazer isto.'); return false;}
 function houseCard() {
   if (!isAdm()) return '';
@@ -6825,7 +6846,7 @@ function binHtml() {
     const n = dayDiff(addDays(parseISO(x.del), state.clean.bin), today);
     return '<article class="card tile"><div class="thumb" style="--tc:var(--c6)">' + ic(x.type === 'Vídeo' ? 'play' : (x.type === 'Imagem' ? 'image' : 'code')) + '<span class="tag">' + esc((x.name.split('.').pop() || '').toUpperCase()) + '</span></div><div class="tile-b"><strong class="ell" title="' + esc(x.name) + '">' + esc(x.name) + '</strong><span class="muted" style="font-size:13px">' + x.type + ' · ' + x.res + (x.dur ? ' · ' + x.dur : '') + ' · ' + x.size + '</span><div class="pills"><span class="pill bad" style="white-space:normal">Apagado ' + daysTxt(n) + '</span></div>' + (cG ? '<button class="btn sm" data-a="restore" data-id="' + x.id + '">Restaurar</button>' : '') + '</div></article>';
   }).join('');
-  const all = cG && L.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="bin-restore-all">Restaurar tudo</button>' + (isAdm() ? '<button class="btn sm" data-a="bin-empty" style="color:var(--bad)">' + ic('trash') + 'Eliminar tudo</button>' : '') + '</div>' : '';
+  const all = cG && L.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="bin-restore-all">Restaurar tudo</button>' + '<button class="btn sm" data-a="bin-empty" style="color:var(--bad)"' + LK() + '>' + ic('trash') + 'Eliminar tudo</button>' + '</div>' : '';
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:6px"><p class="hint" style="margin:0;flex:1 1 360px">Aqui ficam, durante ' + state.clean.bin + ' dias, os conteúdos apagados por falta de uso. Passado esse prazo são apagados definitivamente (os relatórios das campanhas já terminadas mantêm-se).</p>' + all + '</div>' + (tiles ? '<div class="gallery">' + tiles + '</div>' : '<div class="card"><div class="card-b empty">A reciclagem está vazia.</div></div>');
 }
 function viewContent() {

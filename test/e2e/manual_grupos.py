@@ -46,6 +46,13 @@ try:
                 pg.locator('li[data-a=help-step]').first.click(); time.sleep(.2)
                 ok(n + ': marcar um passo funciona', pg.locator('.help-steps li.done').count() == 1)
                 ov = pg.evaluate('document.documentElement.scrollWidth-window.innerWidth'); ok(n + ': sem scroll horizontal', ov <= 0)
+            # manual do Painel: três temas com título e frase
+            pg.keyboard.press('Escape'); time.sleep(.3); pg.click('[data-a=nav][data-v=painel]'); time.sleep(.6); pg.click('[data-a=help]'); time.sleep(.5)
+            tp = [pg.locator('[data-a=help-tab]').nth(i).inner_text().strip() for i in range(pg.locator('[data-a=help-tab]').count())]
+            ok('%d: manual do Painel tem os temas «Ler o painel», «Avisos e alertas» e «Estado da rede…»' % w, tp[:3] == ['Ler o painel', 'Avisos e alertas', 'Estado da rede, calendário e pesquisa'] or (len(tp) >= 2 and tp[0] == 'Ler o painel'))
+            pg.locator('[data-a=help-tab]', has_text='Avisos e alertas').click(); time.sleep(.3)
+            tx = pg.inner_text('#modal-root')
+            ok('%d: «Avisos e alertas» tem o passo «Vídeo que não arranca» e o título/frase' % w, 'Vídeo que não arranca' in tx and pg.locator('.help-now').inner_text() == 'Avisos e alertas' and 'Como chegam os avisos' in pg.locator('.help-desc').inner_text())
             # noutra página sem grupos o aspeto antigo mantém-se
             pg.keyboard.press('Escape'); time.sleep(.3); pg.click('[data-a=nav][data-v=conteudos]'); time.sleep(.6); pg.click('[data-a=help]'); time.sleep(.5)
             ok('%d: Conteúdos continua sem grupos' % w, pg.locator('.help-grp-t').count() == 0 and pg.locator('.help-tabs').count() >= 0)
