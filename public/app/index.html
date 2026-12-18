@@ -4260,6 +4260,18 @@ button.avatar {
 }
 .mw2 .mmore {
   margin: 0 5px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.mw2 .mmore:hover {
+  background: var(--field);
+  color: var(--fg);
 }
 .mdots {
   display: none;
@@ -6181,11 +6193,12 @@ function monthGrid() {
       h += '<div class="md dc' + (o ? ' out' : '') + (i > 4 ? ' we' : '') + (iso(d) === sel ? ' sel' : '') + '" data-a="mday" data-d="' + iso(d) + '"><span class="mn' + (t ? ' today' : '') + (o ? ' out' : '') + '"><b>' + d.getDate() + '</b></span>';
       (open ? ev : ev.slice(0, 3)).forEach(function(e) {h += mEvent(e);});
       if (!open && ev.length > 3) h += '<button class="mmore" data-a="mweek" data-w="' + w + '">+' + (ev.length - 3) + ' mais</button>';
+      if (open && ev.length > 3) h += '<button class="mmore" data-a="mweek" data-w="-1">Mostrar menos</button>';
       if (ev.length) h += '<span class="mdots">' + ev.slice(0, 4).map(e=>'<i class="' + e.k + '" style="--bc:var(--c' + e.c.color + ')"></i>').join('') + '</span>';
       h += '</div>';
       maxN = Math.max(maxN, ev.length);
     }
-    out += '<div class="mw mw2">' + h + (open && maxN > 3 ? '<button class="mmore less" data-a="mweek" data-w="-1" style="grid-column:1/-1">Mostrar menos</button>' : '') + '</div>';
+    out += '<div class="mw mw2">' + h + '</div>';
   }
   const sd = new Date(sel + 'T00:00'), se = evOf(sd);
   return out + '<div class="mdet"><h3>' + cap(mDayFmt.format(sd)) + '</h3>' + (se.length ? se.map(mEvent).join('') : '<p class="hint">Nenhuma campanha começa nem acaba neste dia.</p>') + '</div>';
