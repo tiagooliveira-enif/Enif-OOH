@@ -706,6 +706,24 @@ select.inline {
   text-align: center;
   color: var(--muted);
 }
+@keyframes pgIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pg-in {
+  animation: pgIn 0.28s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-in {
+    animation: none;
+  }
+}
 .pill {
   display: inline-flex;
   align-items: center;
@@ -5660,6 +5678,24 @@ function myPhotoModal() {
   modal('<form data-form="myphoto" novalidate><div class="modal-h"><h2>A minha foto</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">' + photoField(u) + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form>');
 }
 
+/* os números do Painel sobem até ao valor ao entrar na página; o texto final é sempre o original */
+function countUp(root) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const nf = new Intl.NumberFormat('pt-PT', {useGrouping:'always'});
+  root.querySelectorAll('.kpi .val').forEach(function(v) {
+    const tn = Array.prototype.find.call(v.childNodes, function(n) {return n.nodeType === 3 && /\d/.test(n.nodeValue);});
+    if (!tn) return;
+    const orig = tn.nodeValue, m = orig.match(/^(\s*)[\d\s\u00a0\u202f.]+?(\s*)$/);
+    const n = parseInt(orig.replace(/\D/g, ''), 10);
+    if (!m || !(n > 9)) return;
+    const t0 = performance.now(), D = 700;
+    (function step(t) {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      tn.nodeValue = k < 1 ? m[1] + nf.format(Math.round(n * e)) + m[2] : orig;
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  });
+}
 function render() {
   const ok = !!state.user;
   $('#login').hidden = ok; $('#app').hidden = !ok;
@@ -5675,6 +5711,14 @@ function render() {
   else if (v === 'relatorios')el.innerHTML = viewReports();
   else el.innerHTML = viewUsers();
   if (v === 'ecras')drawScreenList();
+  const pe = document.getElementById('view');
+  if (pe && state.pv !== v) {
+    state.pv = v; state.kpiAnim = false; pe.classList.remove('pg-in'); void pe.offsetWidth; pe.classList.add('pg-in');
+  }
+  // os números sobem uma vez por visita; nos Relatórios os dados chegam depois da página, por isso espera-se pelos cartões
+  if (pe && !state.kpiAnim && (v === 'painel' || v === 'relatorios') && pe.querySelector('.kpi .val')) {
+    state.kpiAnim = true; try {countUp(pe);} catch (e) {}
+  }
   limitRows();   // aplica já o limite de 10 linhas (sem esperar pelo observador, que deixava a lista toda aberta por uns instantes a cada atualização)
   checkNotifs();
 }
