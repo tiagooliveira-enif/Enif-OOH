@@ -342,7 +342,7 @@ function checkContentScreens(cand, screenIds) {
 
 /* ---------- sincronização (alterações vindas da interface) ---------- */
 const PL_FIELDS = ['order', 'limit', 'draft'];
-const IMG_FIELDS = ['fit', 'area', 'align', 'crop'];          // «Ajustar imagem»: só o administrador
+const IMG_FIELDS = ['fit', 'area', 'align', 'crop', 'res', 'type', 'equip'];   // «Ajustar imagem» e «Resolução, tipo e equipamento»: só o administrador
 /* campos que mudaram; «share» é opcional e some do documento quando a campanha deixa de partilhar a posição */
 const dv = (o, k) => (k === 'area' && isNil(o[k]) ? 'inteiro' : (k === 'align' && isNil(o[k]) ? 'centro' : k === 'crop' && isNil(o[k]) ? null : (k === 'noEnd' || k === 'autoVaga' ? !!o[k] : o[k])));
 const diffKeys = (n, old, skip) => Object.keys(n).filter(k => (skip || []).indexOf(k) < 0 && !same(dv(n, k), dv(old, k))).concat(!('share' in n) && !isNil(old.share) ? ['share'] : [], !('gmin' in n) && !isNil(old.gmin) ? ['gmin'] : []);
@@ -377,7 +377,7 @@ function applyOp(user, op) {
     if (n.limit !== old.limit) delete n.autoLim;                                                          // limite mudado à mão: deixa de ser «automático»
     const ch = diffKeys(n, old);
     ch.forEach(k => {
-      if (IMG_FIELDS.indexOf(k) > -1 && !user.admin) throw new HttpError(403, 'Só o administrador pode ajustar a imagem do ecrã.');
+      if (IMG_FIELDS.indexOf(k) > -1 && !user.admin) throw new HttpError(403, 'Só o administrador pode alterar a resolução, o tipo, o equipamento e o ajuste da imagem do ecrã.');
       need(user, PL_FIELDS.indexOf(k) > -1 ? 'playlist.gerir' : 'ecras.gerir');
     });
     if (ch.length) {

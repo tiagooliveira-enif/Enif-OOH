@@ -5501,7 +5501,7 @@ const prioPill = p=>'<span class="pill' + (p === 'Alta' ? ' accent' : '') + '">'
 
 /* ---------- permissões e utilizadores ---------- */
 const PERMS = [
-  ['Ecrãs', [['ecras.ver', 'Ver ecrãs e playlists'], ['ecras.gerir', 'Alterar o nome, a resolução, o horário e o brilho, e reiniciar players'], ['playlist.gerir', 'Alterar a ordem da playlist e o limite de campanhas'], ['ecras.reiniciar', 'Reiniciar o PC do ecrã']]],
+  ['Ecrãs', [['ecras.ver', 'Ver ecrãs e playlists'], ['ecras.gerir', 'Alterar o nome, o horário e o brilho, e reiniciar players'], ['playlist.gerir', 'Alterar a ordem da playlist e o limite de campanhas'], ['ecras.reiniciar', 'Reiniciar o PC do ecrã']]],
   ['Campanhas', [['campanhas.ver', 'Ver campanhas'], ['campanhas.gerir', 'Criar e editar campanhas']]],
   ['Conteúdos', [['conteudos.ver', 'Ver a biblioteca'], ['conteudos.gerir', 'Carregar e associar conteúdos']]],
   ['Relatórios', [['relatorios.ver', 'Ver relatórios'], ['relatorios.exportar', 'Exportar relatórios em PDF']]],
@@ -5925,7 +5925,7 @@ function screenModal(id) {
     + '<div><dt>Brilho</dt><dd>' + briTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-bri" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + '<div><dt>Horário</dt><dd>' + esc(schedTxt(s)) + (canG ? ' <button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + '<div><dt>A reproduzir' + (s.status !== 'novo' && s.status !== 'offline' && can('ecras.ver') ? '<button class="btn sm ghost" data-a="live-shot" data-id="' + s.id + '" title="Ver agora o que está no ecrã" aria-label="Ver agora o que está no ecrã" style="padding:2px 6px;margin:-6px 0 -6px 6px;vertical-align:middle">' + ic('monitor') + '</button>' : '') + '</dt><dd>' + (pl.length ? esc(pl[0].name) + (pl.length > 1 ? ' <span class="muted">+' + (pl.length - 1) + '</span>' : '') : (s.status !== 'novo' && !isOnNow(s) ? 'Desligado' : '—')) + '</dd></div>'
-    + '<div><dt>Resolução</dt><dd>' + resTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-res" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
+    + '<div><dt>Resolução</dt><dd>' + resTxt(s) + (isAdm() ? ' <button class="btn sm ghost" data-a="edit-res" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + healthCell(s)
     + '<div><dt>Localização</dt><dd>' + locTxt(s, canG ? '<button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>' + advCell(s, canG) + fichaCell(s) + advPanel(s, isAdm()) + '<div style="grid-column:1/-1"><dt>Estimativa de audiência</dt><dd style="font-weight:500">' + confBox(s) + '</dd></div></dl>'
     + '<h3 class="sec-t">Playlist</h3>' + (s.status === 'novo' ? '<p class="hint">Ecrã ainda sem ligação do player: a ordem abaixo é uma simulação do que vai passar quando ele ligar.</p>' : '') + playlistHtml(s) + (s.status === 'novo' ? '' : proofLogHtml(s))
@@ -8725,7 +8725,7 @@ const actions = {
   period:function(t) {state.period = +t.dataset.n; state.custom = null; state.logLimit = 10; render();},
   'period-custom':function() {state.custom = {from:addDays(today, -13), to:today}; state.logLimit = 10; render();},
   'edit-bri':function(t) {if (guard('ecras.gerir'))briModal(t.dataset.id);},
-  'edit-res':function(t) {if (guard('ecras.gerir'))resModal(t.dataset.id);},
+  'edit-res':function(t) {if (guardAdm())resModal(t.dataset.id);},
   'set-opt':setOpt,
   'adv-toggle':function(t) {advOpen = advOpen === t.dataset.id ? null : t.dataset.id; reopenScreen(t.dataset.id);},
   'edit-crop':function(t) {if (guardAdm())cropModal(t.dataset.id);},
@@ -9168,7 +9168,7 @@ document.addEventListener('submit', function(e) {
     closeModal(); toast('Margem de ' + s.id + (hasCrop(s) ? ': resolução útil ' + (u ? u.w + '×' + u.h : '') + '.' : ' removida.') + (s.status === 'offline' ? ' Aplica quando o ecrã voltar a ligar.' : ' O ecrã atualiza em instantes.')); render(); screenModal(s.id); return;
   }
   if (kind === 'res') {
-    if (!guard('ecras.gerir')) return;
+    if (!guardAdm()) return;
     const s = screens.find(x=>x.id === f.dataset.id), rr = readRes(fd);
     if (!s) return;
     if (rr.err) {err.textContent = rr.err; return;}

@@ -143,6 +143,8 @@ async function main() {
   ok('operador não ajusta a imagem (área do PC)', (await sync(top, [op('screens', 'ECR-001', { area: 'tl' }, ['area'])])).s === 403);
   ok('operador não ajusta a imagem (alinhamento)', (await sync(top, [op('screens', 'ECR-001', { align: 'inicio' }, ['align'])])).s === 403);
   ok('operador não define a margem oculta', (await sync(top, [op('screens', 'ECR-001', { crop: { t: 10, b: 0, l: 0, r: 0 } }, ['crop'])])).s === 403);
+  ok('operador não altera a resolução', (await sync(top, [op('screens', 'ECR-001', { res: '1280×720' }, ['res'])])).s === 403);
+  ok('operador não altera o tipo nem o equipamento', (await sync(top, [op('screens', 'ECR-001', { equip: 'windows' }, ['equip'])])).s === 403 && (await sync(top, [op('screens', 'ECR-001', { type: 'Painel vertical' }, ['type'])])).s === 403);
   ok('operador não faz o teste no ecrã', (await call('POST', '/api/screens/ECR-001/test', {}, top)).s === 403);
   ok('operador continua a mudar o nome do ecrã', (await sync(top, [op('screens', 'ECR-001', { spot: 'Átrio 2' }, ['spot'])])).s === 200 && (await sync(top, [op('screens', 'ECR-001', { spot: 'Átrio' }, ['spot'])])).s === 200);
   ok('limite inválido recusado', (await sync(top, [scr('ECR-009', { limit: 0 })])).s === 400);
