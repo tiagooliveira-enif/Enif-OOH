@@ -1428,7 +1428,7 @@ const router = async (req, res) => {
     return send(res, 200, { ok: true, n });
   }
   if (p === '/api/contents/bin-empty' && m === 'POST') {                 // «Eliminar tudo» na reciclagem (não se pode desfazer)
-    const user = needUser(req, u); need(user, 'conteudos.gerir');
+    const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode eliminar a reciclagem toda.');
     const list = docs('bin').filter(f => !f.gone);
     list.forEach(eraseFromBin);
     audit(user, 'Eliminou a reciclagem toda', list.length + (list.length === 1 ? ' conteúdo' : ' conteúdos'), ipOf(req));

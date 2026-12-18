@@ -824,11 +824,12 @@ async function main() {
     stc = (await call('GET', '/api/state', undefined, adm)).j;
     ok('o conteúdo eliminado vai para a reciclagem (ficheiro ainda no disco)', stc.bin.some(f => f.id === fBin) && fs.existsSync(path.join(tmp, 'media', fBin)));
     r = await call('POST', '/api/contents/bin-empty', {}, await tok('vw@x.pt')); ok('quem só consulta não consegue eliminar tudo', r.s === 403);
-    r = await call('POST', '/api/contents/bin-empty', {}, top);
+    r = await call('POST', '/api/contents/bin-empty', {}, top); ok('o operador não consegue eliminar a reciclagem toda (só o administrador)', r.s === 403 && (await call('GET', '/api/state', undefined, adm)).j.bin.some(f => f.id === fBin));
+    r = await call('POST', '/api/contents/bin-empty', {}, adm);
     stc = (await call('GET', '/api/state', undefined, adm)).j;
     const tomb2 = JSON.parse(db.prepare("SELECT json FROM docs WHERE coll='bin' AND id=?").get(fBin).json);
     ok('«Eliminar tudo» esvazia a reciclagem e apaga os ficheiros do disco', r.s === 200 && r.j.n >= 1 && stc.bin.length === 0 && !fs.existsSync(path.join(tmp, 'media', fBin)) && !db.prepare('SELECT 1 FROM files WHERE id=?').get(fBin));
-    ok('depois de «Eliminar tudo» fica só o nome, e voltar a pedir não faz nada', tomb2.gone === true && tomb2.name === 'lx-reciclagem.png' && (await call('POST', '/api/contents/bin-empty', {}, top)).j.n === 0);
+    ok('depois de «Eliminar tudo» fica só o nome, e voltar a pedir não faz nada', tomb2.gone === true && tomb2.name === 'lx-reciclagem.png' && (await call('POST', '/api/contents/bin-empty', {}, adm)).j.n === 0);
     r = await call('POST', '/api/clean', { used: 90, never: 30 }, adm);
     ok('o administrador muda os prazos', r.s === 200 && r.j.used === 90);
     r = await call('POST', '/api/clean', { used: 15, never: 15 }, adm);
