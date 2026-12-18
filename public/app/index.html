@@ -5644,7 +5644,7 @@ const newCampBtn = '<button class="btn primary" data-a="new-camp">' + ic('plus')
 function renderLogin() {
   const setup = !!state.setup;
   $('#login').innerHTML = '<div class="card login-card"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.4 8.1L22.5 12l-8.1 2.4L12 22.5l-2.4-8.1L1.5 12l8.1-2.4z"/></svg>Enif <span>DOOH</span></div>'
-    + '<h1>' + (setup ? 'Criar conta de administrador' : 'Entrar') + '</h1><p class="muted">' + (setup ? 'Primeira utilização. Esta conta gere tudo, incluindo os outros utilizadores.' : 'Plataforma interna de gestão de ecrãs') + '</p>'
+    + '<h1>' + (setup ? 'Criar conta de administrador' : 'Entrar') + '</h1><p class="muted">' + (setup ? 'Primeira utilização. Esta conta gere tudo, incluindo os outros utilizadores.' : 'Plataforma interna de gestão de ecrãs digitais') + '</p>'
     + '<form data-form="' + (setup ? 'setup' : 'login') + '" novalidate style="margin-top:18px">'
     + (setup ? '<div class="field"><label for="lg-name">Nome</label><input id="lg-name" name="name" autocomplete="name"></div>' : '')
     + '<div class="field"><label for="lg-email">E-mail</label><input id="lg-email" name="email" type="email" autocomplete="username"></div>'
