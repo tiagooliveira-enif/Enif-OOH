@@ -5903,7 +5903,7 @@ function drawScreenList() {
     return '<button class="t-row" data-a="open-screen" data-id="' + s.id + '"><span style="min-width:0"><b class="ell" style="display:block">' + esc(s.venue) + ' · ' + esc(s.spot) + '</b><small class="mono">' + s.id + ' · ' + esc(s.city) + '</small>' + rowPills(s) + '</span><span class="hm">' + esc(s.type) + '<small>' + resTxt(s) + '</small></span><span class="hm ell" style="min-width:0">' + esc(s.city) + '</span><span class="hm" style="min-width:0">' + play + '</span><span>' + statusPill(s.status) + '</span></button>';
   }).join('');
   $('#screen-list').innerHTML = '<div class="t-row t-head"><span>Ecrã</span><span class="hm">Tipo</span><span class="hm">Cidade</span><span class="hm">A reproduzir</span><span>Estado</span></div>'
-    + (rows || '<div class="empty">' + (screens.length ? 'Nenhum ecrã corresponde à pesquisa.' : 'Ainda não há ecrãs.' + (isAdm() ? ' Crie o primeiro em «Novo ecrã».' : '')) + '</div>')
+    + (rows || '<div class="empty">' + (screens.length ? 'Nenhum ecrã corresponde à pesquisa. <button type="button" class="btn sm" data-a="clear-filters" style="margin-left:8px">Limpar filtros</button>' : 'Ainda não há ecrãs.' + (isAdm() ? ' Crie o primeiro em «Novo ecrã».' : '')) + '</div>')
     + (list.length > shown.length ? '<div class="more"><button class="btn" data-a="more">Ver tudo</button></div>' : (list.length > 10 ? '<div class="more"><button class="btn" data-a="less">Mostrar só 10</button></div>' : ''));
 }
 function logsFor(s) {
@@ -8387,6 +8387,7 @@ document.addEventListener('change', function(e) {
   }, 400);
 });
 const actions = {
+  'clear-filters':function() {state.filter = 'todos'; state.q = ''; state.limit = 10; render();},
   'hint-one':function(t) {
     const h = document.getElementById(t.getAttribute('data-h')); if (!h) return;
     const on = h.classList.toggle('hx-off') === false;
