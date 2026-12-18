@@ -210,8 +210,9 @@ async function main() {
   ok('mínimo do grupo some quando deixa de estar definido', !('gmin' in (await call('GET', '/api/state', undefined, top)).j.campaigns.find(x => x.id === 'CQ')));
   await sync(top, [camp('CQ', { priority: 'Alta', share: 'G1' })]);
   ok('posição partilhada inválida recusada', (await sync(top, [camp('CS', { share: 'a b<c>' })])).s === 400);
-  await sync(top, [{ op: 'del', coll: 'campaigns', id: 'CP' }, { op: 'del', coll: 'campaigns', id: 'CQ' }, { op: 'del', coll: 'campaigns', id: 'CR' }]);
-  await sync(top, [{ op: 'del', coll: 'campaigns', id: 'CI' }, { op: 'del', coll: 'campaigns', id: 'CJ' }]);
+  ok('operador não elimina campanhas (só o administrador)', (await sync(top, [{ op: 'del', coll: 'campaigns', id: 'CP' }])).s === 403 && (await call('GET', '/api/state', undefined, adm)).j.campaigns.some(c => c.id === 'CP'));
+  await sync(adm, [{ op: 'del', coll: 'campaigns', id: 'CP' }, { op: 'del', coll: 'campaigns', id: 'CQ' }, { op: 'del', coll: 'campaigns', id: 'CR' }]);
+  await sync(adm, [{ op: 'del', coll: 'campaigns', id: 'CI' }, { op: 'del', coll: 'campaigns', id: 'CJ' }]);
   ok('gestor de conteúdos só mexe nos vídeos da campanha', (await sync(tcn, [op('campaigns', 'C1', { items: [{ f: f1.j.id, h0: null, h1: null, d0: null, d1: null, ppm: 1 }] }, ['items'])])).s === 200 && (await sync(tcn, [op('campaigns', 'C1', { name: 'Outro' }, ['name'])])).s === 403);
   await sync(top, [camp('C1')]);
   ok('chaves desconhecidas não passam', (await sync(top, [op('campaigns', 'C1', { evil: 1 }, ['evil'])])).s === 200 && !('evil' in (await call('GET', '/api/state', undefined, top)).j.campaigns[0]));
@@ -445,7 +446,7 @@ async function main() {
     const nova = Object.assign({}, base, { id: 'SEMFIM', name: 'Sem fim', noEnd: true, end: '2020-01-01', start: '2020-01-01', warnFor: undefined });
     await sync(top, [op('campaigns', 'SEMFIM', nova, Object.keys(nova))]);
     const c = (await call('GET', '/api/state', undefined, top)).j.campaigns.find(x => x.id === 'SEMFIM');
-    await sync(top, [{ op: 'del', coll: 'campaigns', id: 'SEMFIM' }]);
+    await sync(adm, [{ op: 'del', coll: 'campaigns', id: 'SEMFIM' }]);
     return !!c && c.noEnd === true && c.end === '2099-12-31' && S.statusOf(c, '2026-11-09') === 'Ativa';
   })());
   ok('fora do horário e sem sinal → «fora», não «online»', await (async () => {
@@ -656,7 +657,7 @@ async function main() {
     ok('tudo enviado e continua abaixo: agora sim, o aviso aparece', (await alertsOf()).length === 1);
     r = await sync(adm, [{ op: 'del', coll: 'alerts', id: al[0].id }]); underReset();
     ok('marcar como resolvido tira o aviso', r.s === 200 && (await alertsOf()).length === 0);
-    await sync(top, [{ op: 'del', coll: 'campaigns', id: 'CU1' }]);
+    await sync(adm, [{ op: 'del', coll: 'campaigns', id: 'CU1' }]);
     db.prepare("DELETE FROM resolved WHERE id LIKE 'under-%'").run();
   }
 
@@ -835,7 +836,7 @@ async function main() {
     r = await call('POST', '/api/clean', { used: 15, never: 15 }, adm);
     ok('aceita prazos curtos (15 dias)', r.s === 200 && r.j.used === 15 && r.j.never === 15 && (await call('POST', '/api/clean', { used: 6, never: 15 }, adm)).s === 400);
     await call('POST', '/api/clean', { used: 180, never: 60 }, adm);
-    await sync(top, [{ op: 'del', coll: 'campaigns', id: 'CL1' }, { op: 'del', coll: 'campaigns', id: 'CL2' }]);
+    await sync(adm, [{ op: 'del', coll: 'campaigns', id: 'CL1' }, { op: 'del', coll: 'campaigns', id: 'CL2' }]);
   }
 
   // ---- «Enviar teste» das notificações: e-mail verdadeiro (sem o servidor de e-mail configurado, diz-o com clareza)

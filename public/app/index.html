@@ -6466,7 +6466,7 @@ function campModal(id) {
     + shareField(c) + itemsField(c) + '<div id="asp-hint"></div><div class="field" id="auto-box" hidden><label class="row-check"><input type="checkbox" name="autoVaga"' + (c.autoVaga ? ' checked' : '') + '><span>Se no dia em que a campanha entra já não houver vaga, aumentar uma vaga a estes ecrãs automaticamente</span></label><p class="hint" id="auto-note" style="margin:4px 0 0"></p></div>'
     + (ro ? '' : '<div class="ai-box"><button type="button" class="btn sm" data-a="ai-window">' + ic('spark') + 'Sugerir horário com IA</button><span class="hint" id="ai-msg">A IA escolhe a janela com mais passagem de pessoas, mantendo a mesma duração.</span></div>')
     + '<p class="err" id="form-err" role="alert"></p>' + campHist(ex) + '</div></fieldset>'
-    + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && can('campanhas.gerir') ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '">Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
+    + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && isAdm() ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '">Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
   const i = $('#c-name'); if (i && !ro)i.focus();
   aspectHint();
   hintsInit($('#modal-root form[data-form="campaign"]'));
@@ -8452,12 +8452,12 @@ const actions = {
     toast('Teste enviado a ' + s.id + '. Aparece no ecrã em menos de um minuto.');
   },
   'del-camp':function(t) {
-    if (!guard('campanhas.gerir')) return;
+    if (!guardAdm()) return;
     const c = campById(t.dataset.id); if (!c) return;
     modal('<div class="modal-h"><h2>Eliminar campanha</h2><button class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><p>Eliminar a campanha <b>' + esc(c.name) + '</b> (' + esc(c.client) + ')?</p><p class="muted" style="margin-top:6px">Deixa de passar em todos os ecrãs e sai do calendário e dos relatórios, incluindo as passagens já registadas. O relatório final ao comercial deixa de ser enviado. Os conteúdos não são apagados. Não dá para desfazer. Se só quer parar por uns dias, use «Pausar campanha».</p></div><div class="modal-f"><button class="btn" data-a="close">Cancelar</button><button class="btn primary" data-a="del-camp-ok" data-id="' + c.id + '" style="background:var(--bad);border-color:var(--bad)">Eliminar campanha</button></div>');
   },
   'del-camp-ok':function(t) {
-    if (!guard('campanhas.gerir')) return;
+    if (!guardAdm()) return;
     const i = campaigns.findIndex(x=>x.id === t.dataset.id); if (i < 0) return;
     const c = campaigns[i]; campaigns.splice(i, 1);
     campaigns.forEach(function(k) {if (k.share && campaigns.filter(z=>z.share === k.share).length < 2) {k.share = null; k.gmin = null;}});

@@ -353,7 +353,7 @@ function applyOp(user, op) {
   if (op.op === 'del') {
     if (coll === 'alerts') { need(user, 'alertas.resolver'); run('INSERT OR IGNORE INTO resolved(id,ts) VALUES(?,?)', id, Date.now()); return; }
     if (coll === 'folders') { need(user, 'conteudos.gerir'); const f = getDoc('folders', id); delDoc('folders', id); if (f) audit(user, 'Eliminou a pasta', f.name); return; }
-    if (coll === 'campaigns') { need(user, 'campanhas.gerir'); const c = getDoc('campaigns', id); delDoc('campaigns', id); if (c) audit(user, 'Eliminou a campanha', c.name); return; }
+    if (coll === 'campaigns') { if (!user.admin) throw new HttpError(403, 'Só o administrador pode eliminar campanhas.'); const c = getDoc('campaigns', id); delDoc('campaigns', id); if (c) audit(user, 'Eliminou a campanha', c.name); return; }
     if (coll === 'screens') {
       if (!user.admin) throw new HttpError(403, 'Só o administrador pode eliminar ecrãs.'); const sc = getDoc('screens', id);
       delDoc('screens', id); run('DELETE FROM secrets WHERE coll=? AND id=?', 'screens', id);
