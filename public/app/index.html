@@ -1001,6 +1001,27 @@ select.inline {
 .play-c .muted {
   flex: none;
 }
+.ty {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.ts {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: color-mix(in srgb, var(--muted) 68%, transparent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ts .scr {
+  fill: currentColor;
+  fill-opacity: 0.14;
+}
 button.t-row:hover {
   background: var(--surface-2);
 }
@@ -5947,6 +5968,11 @@ function playlistHtml(s) {
 const matchF = (s, f)=>f === 'todos' || (f === 'conflito' ? hasConf(s) : (f === 'porenviar' ? !!s.draft : s.status === f));
 /* «A reproduzir» na lista de ecrãs: fica fixa na última campanha que foi adicionada (as campanhas guardam-se por ordem de criação) */
 const latestOf = pl=>pl.reduce((a, c)=>campaigns.indexOf(c) > campaigns.indexOf(a) ? c : a, pl[0]);
+const isVert = s=>/vertical/i.test(s.type || '');
+/* desenho do ecrã: painel deitado com pé, ou totem em pé com base */
+const tsIcon = s=>isVert(s)
+  ? '<svg class="ts" viewBox="0 0 24 24" aria-hidden="true"><rect class="scr" x="7" y="2.5" width="10" height="16.5" rx="2"/><path d="M9.5 21.5h5M12 19v2.5"/></svg>'
+  : '<svg class="ts" viewBox="0 0 24 24" aria-hidden="true"><rect class="scr" x="2.5" y="4.5" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>';
 const rowPills = s=>{const al = s.status === 'atencao' && !diskLow(s) && !hasConf(s) ? alerts.find(x=>x.screen === s.id) : null; const a = (al ? '<span class="pill warn">' + esc(al.title) + '</span> ' : '') + (hasConf(s) ? '<span class="pill warn">Conflito</span> ' : '') + (diskLow(s) ? '<span class="pill bad">Disco quase cheio</span> ' : '') + (s.draft ? '<span class="pill accent">Por enviar</span>' : ''); return a ? '<span style="display:block;margin-top:3px">' + a + '</span>' : '';};
 function viewScreens() {
   head('Ecrãs', screens.length + ' ecrãs registados em ' + new Set(screens.map(s=>s.venue)).size + ' locais', '<button class="btn primary" data-a="new-screen"' + LK() + '>' + ic('plus') + 'Novo ecrã</button>');
@@ -5961,7 +5987,7 @@ function drawScreenList() {
   const rows = shown.map(function(s) {
     const pl = playingOn(s);
     const play = s.status === 'offline' ? '<span class="muted">Última lista guardada</span>' : (s.status === 'novo' ? '<span class="muted">—</span>' : (!isOnNow(s) ? '<span class="muted">Desligado · ' + untilTxt(s) + '</span>' : (pl.length ? '<span class="play-c"><span class="ell">' + esc(latestOf(pl).name) + '</span>' + (pl.length > 1 ? '<span class="muted">+' + (pl.length - 1) + '</span>' : '') + '</span>' : '<span class="muted">Sem campanha agora</span>')));
-    return '<button class="t-row" data-a="open-screen" data-id="' + s.id + '"><span style="min-width:0"><b class="ell" style="display:block">' + esc(s.venue) + ' · ' + esc(s.spot) + '</b><small class="mono">' + s.id + ' · ' + esc(s.city) + '</small>' + rowPills(s) + '</span><span class="hm">' + esc(s.type) + '<small>' + resTxt(s) + '</small></span><span class="hm ell" style="min-width:0">' + esc(s.city) + '</span><span class="hm" style="min-width:0">' + play + '</span><span>' + statusPill(s.status) + '</span></button>';
+    return '<button class="t-row" data-a="open-screen" data-id="' + s.id + '"><span style="min-width:0"><b class="ell" style="display:block">' + esc(s.venue) + ' · ' + esc(s.spot) + '</b><small class="mono">' + s.id + ' · ' + esc(s.city) + '</small>' + rowPills(s) + '</span><span class="hm"><span class="ty">' + tsIcon(s) + '<span style="min-width:0">' + esc(s.type) + '<small>' + resTxt(s) + '</small></span></span></span><span class="hm ell" style="min-width:0">' + esc(s.city) + '</span><span class="hm" style="min-width:0">' + play + '</span><span>' + statusPill(s.status) + '</span></button>';
   }).join('');
   $('#screen-list').innerHTML = '<div class="t-row t-head"><span>Ecrã</span><span class="hm">Tipo</span><span class="hm">Cidade</span><span class="hm">A reproduzir</span><span>Estado</span></div>'
     + (rows || '<div class="empty">' + (screens.length ? 'Nenhum ecrã corresponde à pesquisa. <button type="button" class="btn sm" data-a="clear-filters" style="margin-left:8px">Limpar filtros</button>' : 'Ainda não há ecrãs.' + (isAdm() ? ' Crie o primeiro em «Novo ecrã».' : '')) + '</div>')
