@@ -2371,6 +2371,33 @@ iframe.prev-media {
 .help-tabs {
   margin: 0 0 10px;
 }
+.help-grp {
+  margin: 0 0 12px;
+}
+.help-grp-t {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.help-tabs .chip[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand-deep);
+  color: #1b1a1c;
+  font-weight: 700;
+}
+.help-now {
+  margin: 16px 0 2px;
+  font-size: 17px;
+}
+.help-desc {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
 .help-hint {
   margin: 0 0 10px;
   font-size: 13px;
@@ -6728,19 +6755,42 @@ const MANUAL = {
   tips:[['Só o administrador cria e altera contas. Cada pessoa só entra com os dados que lhe forem dados.'], ['Por segurança, a sessão termina sozinha se ninguém usar a página durante 15 minutos. Basta voltar a entrar.']]}
 };
 const kb = t=>String(t).replace(/«([^»]+)»/g, '<span class="kbtn">$1</span>');
+const HELP_ORG = {ecras:{g:[['No dia a dia', ['Encontrar e ver um ecrã', 'Mudar a playlist', 'Gravar comprovativo', 'Estimar o movimento à volta do ecrã']], ['Instalação e manutenção', ['Juntar um ecrã novo', 'Mexer num mini PC Windows', 'Ficha técnica do ecrã (PDF)', 'Manutenção']]], d:{
+  'Encontrar e ver um ecrã':'Procurar um ecrã, abri-lo e ver o que está a passar.',
+  'Mudar a playlist':'Mudar a ordem das campanhas e enviar a alteração para o ecrã.',
+  'Gravar comprovativo':'Passar só 1 ou 2 conteúdos no ecrã, durante um tempo, como comprovativo.',
+  'Estimar o movimento à volta do ecrã':'Ajustar a estimativa de visualizações com base no que existe à volta do ecrã.',
+  'Juntar um ecrã novo':'Registar um ecrã novo e ligar o player.',
+  'Mexer num mini PC Windows':'Sair do player para trabalhar no PC e voltar depois.',
+  'Ficha técnica do ecrã (PDF)':'Descarregar ou atualizar o PDF com as normas do ecrã.',
+  'Manutenção':'Atualizar, ajustar a imagem, reiniciar e ver o que está no ecrã.'}}};
 function helpBlocks() {
   const m = MANUAL[state.view]; if (!m) return [];
-  const ok = p=>!p || can(p);
-  return m.blocks.filter(b=>ok(b.need)).map(b=>({b:b, st:b.steps.filter(x=>ok(x[2]))})).filter(o=>o.st.length);
+  const ok = p=>!p || can(p), org = HELP_ORG[state.view];
+  const L = m.blocks.filter(b=>ok(b.need)).map(b=>({b:b, st:b.steps.filter(x=>ok(x[2]))})).filter(o=>o.st.length);
+  if (!org) return L;
+  const flat = []; org.g.forEach(g=>g[1].forEach(t=>flat.push(t)));
+  const r = o=>{const k = flat.indexOf(o.b.h); return k < 0 ? 99 : k;};
+  L.forEach(o=>{o.grp = (org.g.filter(g=>g[1].indexOf(o.b.h) > -1)[0] || [''])[0];});
+  return L.slice().sort((a, b)=>r(a) - r(b));
 }
 function helpBody() {
   const m = MANUAL[state.view], bl = helpBlocks(); if (!m || !bl.length) return '';
   const i = Math.min(state.helpTab || 0, bl.length - 1), o = bl[i];
-  const chips = bl.length > 1 ? '<div class="chips help-tabs" role="tablist">' + bl.map((x, k)=>'<button class="chip" role="tab" data-a="help-tab" data-i="' + k + '" aria-pressed="' + (k === i) + '">' + x.b.h + '</button>').join('') + '</div>' : '';
+  const tab = (x, k)=>'<button class="chip" role="tab" data-a="help-tab" data-i="' + k + '" aria-pressed="' + (k === i) + '">' + x.b.h + '</button>';
+  const org = HELP_ORG[state.view], grouped = !!org && bl.some(x=>x.grp);
+  let chips = '';
+  if (bl.length > 1) {
+    if (grouped) {
+      const seen = []; bl.forEach(x=>{if (x.grp && seen.indexOf(x.grp) < 0) seen.push(x.grp);});
+      chips = '<div class="help-tabs" role="tablist">' + seen.map(gn=>'<div class="help-grp"><span class="help-grp-t">' + gn + '</span><div class="chips">' + bl.map((x, k)=>x.grp === gn ? tab(x, k) : '').join('') + '</div></div>').join('') + '</div>';
+    } else chips = '<div class="chips help-tabs" role="tablist">' + bl.map(tab).join('') + '</div>';
+  }
+  const now = grouped ? '<h3 class="help-now">' + o.b.h + '</h3>' + (org.d[o.b.h] ? '<p class="help-desc">' + org.d[o.b.h] + '</p>' : '') : '';
   const steps = '<ol class="help-steps">' + o.st.map(x=>'<li data-a="help-step" role="checkbox" aria-checked="false" tabindex="0"><span class="hs-n"></span><span class="hs-t"><b>' + kb(x[0]) + '</b><span>' + kb(x[1]) + '</span></span></li>').join('') + '</ol>';
   const go = (o.b.go && document.querySelector('#head .head-actions .btn.primary')) ? '<div class="help-go"><button class="btn primary" data-a="help-go">Experimentar agora</button><span class="muted">Fecha o manual e abre o botão certo.</span></div>' : '';
   const tips = (m.tips || []).filter(x=>!x[1] || can(x[1])).map(x=>'<div class="pl-warn info">' + ic('check') + '<span>' + kb(x[0]) + '</span></div>').join('');
-  return chips + '<p class="help-hint muted">Toque num passo quando o tiver feito, para ir marcando.</p>' + steps + go + (tips ? '<h3 class="sec-t">Dicas e avisos</h3>' + tips : '');
+  return chips + now + '<p class="help-hint muted">Toque num passo quando o tiver feito, para ir marcando.</p>' + steps + go + (tips ? '<h3 class="sec-t">Dicas e avisos</h3>' + tips : '');
 }
 function helpModal() {
   const m = MANUAL[state.view]; if (!m) return;
