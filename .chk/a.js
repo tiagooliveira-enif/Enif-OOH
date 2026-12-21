@@ -4451,7 +4451,7 @@ const actions = {
   'u-photo-rm':function() {pendingPhoto = null; const u = pvUser(); photoPreview(u, null);},
   'edit-user':function(t) {userModal(t.dataset.id);},
   logout:function() {flushSave().then(function() {api('POST', '/api/logout', {}).catch(function() {}); setToken(null); state.user = null; state.loginDrawn = false; state.loginMsg = ''; setArr(screens, []); setArr(campaigns, []); setArr(contents, []); setArr(folders, []); setArr(users, []); alerts = []; base = emptyBase(); closeModal(); render();});},
-  theme:function(t) {applyTheme(t.dataset.m); try {localStorage.setItem('enif-theme', t.dataset.m);} catch (e) {/* sem ação */}}
+  theme:function(t) {const rr = document.documentElement; rr.classList.add('th-fade'); setTimeout(function() {rr.classList.remove('th-fade');}, 220); applyTheme(t.dataset.m); try {localStorage.setItem('enif-theme', t.dataset.m);} catch (e) {/* sem ação */}}
 };
 function applyTheme(m) {
   const r = document.documentElement;
