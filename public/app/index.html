@@ -1007,6 +1007,29 @@ select.inline {
   gap: 9px;
   min-width: 0;
 }
+.dt-live {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dt-live .live-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: -6px 0;
+  padding: 2px 6px;
+}
+.live-btn .ts {
+  width: 20px;
+  height: 20px;
+}
+.dt-live .live-btn .ts {
+  position: relative;
+  top: -1px;
+}
+.live-btn:hover .ts {
+  color: var(--fg);
+}
 .ts {
   flex: none;
   width: 22px;
@@ -6156,7 +6179,7 @@ function screenModal(id) {
     + '<div><dt>Disponibilidade (7 dias)</dt><dd>' + (s.uptime || '—') + '</dd></div>'
     + '<div><dt>Brilho</dt><dd>' + briTxt(s) + (canG ? ' <button class="btn sm ghost" data-a="edit-bri" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
     + '<div><dt>Horário</dt><dd>' + esc(schedTxt(s)) + (canG ? ' <button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>'
-    + '<div><dt>A reproduzir' + (s.status !== 'novo' && s.status !== 'offline' && can('ecras.ver') ? '<button class="btn sm ghost" data-a="live-shot" data-id="' + s.id + '" title="Ver agora o que está no ecrã" aria-label="Ver agora o que está no ecrã" style="padding:2px 6px;margin:-6px 0 -6px 6px;vertical-align:middle">' + ic('monitor') + '</button>' : '') + '</dt><dd>' + (pl.length ? esc(pl[0].name) + (pl.length > 1 ? ' <span class="muted">+' + (pl.length - 1) + '</span>' : '') : (s.status !== 'novo' && !isOnNow(s) ? 'Desligado' : '—')) + '</dd></div>'
+    + '<div><dt class="dt-live">A reproduzir' + (s.status !== 'novo' && s.status !== 'offline' && can('ecras.ver') ? '<button class="btn sm ghost live-btn" data-a="live-shot" data-id="' + s.id + '" title="Ver agora o que está no ecrã" aria-label="Ver agora o que está no ecrã" >' + tsIcon(s) + '</button>' : '') + '</dt><dd>' + (pl.length ? esc(pl[0].name) + (pl.length > 1 ? ' <span class="muted">+' + (pl.length - 1) + '</span>' : '') : (s.status !== 'novo' && !isOnNow(s) ? 'Desligado' : '—')) + '</dd></div>'
     + '<div><dt>Resolução</dt><dd>' + resTxt(s) + ' <button class="btn sm ghost" data-a="edit-res" data-id="' + s.id + '"' + LK() + '>Alterar</button>' + '</dd></div>'
     + healthCell(s)
     + '<div><dt>Localização</dt><dd>' + locTxt(s, canG ? '<button class="btn sm ghost" data-a="edit-place" data-id="' + s.id + '">Alterar</button>' : '') + '</dd></div>' + advCell(s, canG) + fichaCell(s) + lockBox(advPanel(s, true)) + '<div style="grid-column:1/-1"><dt>Estimativa de audiência</dt><dd style="font-weight:500">' + confBox(s) + '</dd></div></dl>'
