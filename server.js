@@ -1398,7 +1398,7 @@ const router = async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === '/api/me/devices/remove') {
-      const r = run('DELETE FROM trusted WHERE id=? AND user=?', String(b.id || ''), user.id);
+      run('DELETE FROM trusted WHERE id=? AND user=?', String(b.id || ''), user.id);
       audit(user, 'Retirou a confiança a um dispositivo', '', ipOf(req)); return send(res, 200, { ok: true });
     }
     if (p === '/api/me/devices/clear') { run('DELETE FROM trusted WHERE user=?', user.id); audit(user, 'Retirou a confiança a todos os dispositivos', '', ipOf(req)); return send(res, 200, { ok: true }); }
