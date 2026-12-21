@@ -8550,6 +8550,8 @@ function idleCheck() {
   else if (left <= 60000 && !idleWarned) {idleWarned = true; toast('A sessão termina dentro de 1 minuto por inatividade. Carregue numa tecla ou toque no ecrã para continuar.');}
 }
 setInterval(idleCheck, 5000);
+/* regista o service worker logo à entrada: serve a página «Sem ligação» e os avisos push */
+if ('serviceWorker' in navigator) window.addEventListener('load', function() {navigator.serviceWorker.register('sw.js').catch(function() {});});
 
 function idleOut() {
   flushSave().then(function() {

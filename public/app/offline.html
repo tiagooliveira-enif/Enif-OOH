@@ -1,0 +1,28 @@
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sem ligação · Enif DOOH</title>
+<style>
+:root{--bg:#e8eef8;--fg:#121826;--muted:#4d586b;--line:rgba(18,24,38,.14);--card:rgba(255,255,255,.62);--btn:#26242a;--btnfg:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#080c14;--fg:#eef2f9;--muted:#bcc6d6;--line:rgba(255,255,255,.14);--card:rgba(30,38,56,.55);--btn:#eef2f9;--btnfg:#121826}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px 500px at 15% 0,rgba(255,230,91,.25),transparent 60%),radial-gradient(900px 600px at 95% 100%,rgba(70,120,230,.25),transparent 60%),var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+.c{max-width:380px;width:100%;text-align:center;padding:36px 28px;border-radius:24px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+svg{width:44px;height:44px;fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:22px;margin:14px 0 6px}
+p{margin:0 0 22px;color:var(--muted)}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:11px 24px;background:var(--btn);color:var(--btnfg);cursor:pointer}
+.s{margin-top:16px;font-size:13px;color:var(--muted);min-height:20px}
+</style></head><body><main class="c">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 7-7M5 13a9 9 0 0 1 4-3M2 9.5A14 14 0 0 1 8 6M12 20v.01"/></svg>
+<h1>Sem ligação</h1>
+<p>Não foi possível chegar à Enif DOOH. Verifique a ligação à internet.</p>
+<button id="b">Tentar de novo</button>
+<div class="s" id="s">A tentar de novo em <span id="n">10</span> s…</div>
+</main>
+<script>
+var n=10,t=null,busy=false;
+function tentar(){if(busy)return;busy=true;document.getElementById('s').textContent='A tentar…';
+fetch('./',{cache:'no-store'}).then(function(r){if(r.ok){location.reload();}else{falhou();}}).catch(falhou);}
+function falhou(){busy=false;n=10;document.getElementById('s').innerHTML='Ainda sem ligação. A tentar de novo em <span id="n">10</span> s…';}
+setInterval(function(){if(busy)return;n--;var e=document.getElementById('n');if(n<=0)tentar();else if(e)e.textContent=n;},1000);
+document.getElementById('b').onclick=tentar;
+</script>
+</body></html>
