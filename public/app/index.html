@@ -18,12 +18,12 @@
    Large panels blur what is behind them; small controls stay translucent without blur to keep it light.
    Layout: floating sidebar + one working column; a floating glass tab bar on phones. */
 :root {
-  --bg: #e8eef8;
+  --bg: #eef0f3;
   --solid: #f6f8fc;
-  --orb1: rgba(255, 205, 40, 0.5);
-  --orb2: rgba(80, 170, 255, 0.34);
-  --orb3: rgba(255, 120, 110, 0.34);
-  --orb4: rgba(80, 170, 255, 0.34);
+  --orb1: rgba(255, 205, 40, 0.24);
+  --orb2: rgba(150, 175, 215, 0.14);
+  --orb3: rgba(255, 205, 40, 0.07);
+  --orb4: rgba(150, 175, 215, 0.1);
   --surface: rgba(255, 255, 255, 0.55);
   --surface-strong: rgba(255, 255, 255, 0.76);
   --surface-2: rgba(255, 255, 255, 0.42);
@@ -64,14 +64,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #080c14;
+    --bg: #0a0b0e;
     --solid: #141a25;
-    --orb1: rgba(255, 200, 40, 0.26);
-    --orb2: rgba(60, 140, 255, 0.26);
-    --orb3: rgba(255, 100, 90, 0.18);
-    --orb4: rgba(60, 140, 255, 0.26);
-    --surface: rgba(30, 37, 52, 0.55);
-    --surface-strong: rgba(26, 32, 46, 0.8);
+    --orb1: rgba(255, 200, 40, 0.16);
+    --orb2: rgba(190, 205, 235, 0.05);
+    --orb3: rgba(255, 200, 40, 0.05);
+    --orb4: rgba(190, 205, 235, 0.035);
+    --surface: rgba(28, 29, 32, 0.74);
+    --surface-strong: rgba(24, 25, 28, 0.88);
     --surface-2: rgba(255, 255, 255, 0.07);
     --field: rgba(255, 255, 255, 0.08);
     --field-hover: rgba(255, 255, 255, 0.15);
@@ -80,15 +80,15 @@
     --edge: rgba(255, 255, 255, 0.14);
     --shadow: 0 14px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
-    --fg: #eef2f9;
-    --muted: #bcc6d6;
+    --fg: #f1f2f4;
+    --muted: #c2c5ca;
     --line: rgba(255, 255, 255, 0.1);
     --line-strong: rgba(255, 255, 255, 0.22);
     --brand: #ffe65b;
     --brand-deep: #ffe65b;
-    --accent: #eef2f9;
-    --accent-edge: #eef2f9;
-    --accent-text: #eef2f9;
+    --accent: #f1f2f4;
+    --accent-edge: #f1f2f4;
+    --accent-text: #f1f2f4;
     --accent-ink: #121826;
     --accent-soft: rgba(255, 255, 255, 0.1);
     --ok: #5ed28e;
@@ -108,14 +108,14 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #080c14;
+  --bg: #0a0b0e;
   --solid: #141a25;
-  --orb1: rgba(255, 200, 40, 0.26);
-  --orb2: rgba(60, 140, 255, 0.26);
-  --orb3: rgba(255, 100, 90, 0.18);
-  --orb4: rgba(60, 140, 255, 0.26);
-  --surface: rgba(30, 37, 52, 0.55);
-  --surface-strong: rgba(26, 32, 46, 0.8);
+  --orb1: rgba(255, 200, 40, 0.16);
+  --orb2: rgba(190, 205, 235, 0.05);
+  --orb3: rgba(255, 200, 40, 0.05);
+  --orb4: rgba(190, 205, 235, 0.035);
+  --surface: rgba(28, 29, 32, 0.74);
+  --surface-strong: rgba(24, 25, 28, 0.88);
   --surface-2: rgba(255, 255, 255, 0.07);
   --field: rgba(255, 255, 255, 0.08);
   --field-hover: rgba(255, 255, 255, 0.15);
@@ -124,15 +124,15 @@
   --edge: rgba(255, 255, 255, 0.14);
   --shadow: 0 14px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
-  --fg: #eef2f9;
-  --muted: #bcc6d6;
+  --fg: #f1f2f4;
+  --muted: #c2c5ca;
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.22);
   --brand: #ffe65b;
   --brand-deep: #ffe65b;
-  --accent: #eef2f9;
-  --accent-edge: #eef2f9;
-  --accent-text: #eef2f9;
+  --accent: #f1f2f4;
+  --accent-edge: #f1f2f4;
+  --accent-text: #f1f2f4;
   --accent-ink: #121826;
   --accent-soft: rgba(255, 255, 255, 0.1);
   --ok: #5ed28e;
@@ -225,13 +225,12 @@ svg.i {
 .side,
 .login-card {
   background:
+    linear-gradient(90deg, transparent 5%, var(--hi) 50%, transparent 95%) top / 100% 1px no-repeat,
     linear-gradient(180deg, var(--sheen), transparent 46%), var(--surface);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
   backdrop-filter: blur(22px) saturate(170%);
   border: 1px solid var(--edge);
-  box-shadow:
-    var(--shadow),
-    inset 0 1px 0 var(--hi);
+  box-shadow: var(--shadow);
 }
 .card {
   border-radius: 24px;
@@ -2753,6 +2752,19 @@ iframe.prev-media {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 13px;
+}
+.pn-ai.has {
+  background:
+    linear-gradient(90deg, transparent 5%, var(--hi) 50%, transparent 95%) top / 100% 1px no-repeat,
+    radial-gradient(90% 70% at 0% 0%, rgba(255, 200, 40, 0.06), transparent 65%),
+    linear-gradient(180deg, var(--sheen), transparent 46%), var(--surface);
+  border-color: rgba(255, 200, 40, 0.16);
+  box-shadow:
+    var(--shadow),
+    0 0 40px -16px rgba(255, 200, 40, 0.14);
+}
+.pn-ai.has .card-h .i {
+  color: var(--brand-deep);
 }
 .few-n {
   display: inline-flex;
@@ -5979,7 +5991,7 @@ function viewDash() {
     + '<div class="card pn-play"><div class="card-h"><h2>A reproduzir agora</h2>' + playTog + '</div><div class="card-b">' + playing + '</div></div>'
     + '</div><div class="stack">'
     + '<div class="pn-cal">' + calCard() + '</div>'
-    + '<div class="card pn-ai"><div class="card-h"><h2>' + ic('spark') + 'Sugestões da IA</h2></div><div class="card-b">' + ai + '</div></div>'
+    + '<div class="card pn-ai' + (sg.length ? ' has' : '') + '"><div class="card-h"><h2>' + ic('spark') + 'Sugestões da IA</h2></div><div class="card-b">' + ai + '</div></div>'
     + '<div class="card pn-net"><div class="card-h"><h2>Estado da rede</h2></div><div class="card-b">' + net + '</div></div>'
     + (can('conteudos.ver') ? '<div class="card pn-disk"><div class="card-h"><h2>Armazenamento</h2></div><div class="card-b">' + diskCard() + '</div></div>' : '')
     + '</div></div>';
