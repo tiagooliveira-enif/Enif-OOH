@@ -5717,7 +5717,7 @@ function lazyThumbs(root) {
   if (thumbIO) {thumbIO.disconnect(); thumbIO = null;}
   const vs = root.querySelectorAll('[data-lsrc]');
   if (!vs.length) return;
-  const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // no telemóvel as miniaturas não são carregadas (só o ícone)
+  const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // no telemóvel: vídeos só com ícone; imagens normais carregam 2 de cada vez; as pesadas, grandes ou animadas ficam só com ícone
   const fila = []; let a = 0;
   const prox = function() {
     while (a < 2 && fila.length) {
@@ -5731,7 +5731,7 @@ function lazyThumbs(root) {
   const on = function(v) {
     if (v.getAttribute('src')) return;
     if (v.tagName === 'VIDEO') {if (touch) return; v.preload = 'metadata'; v.src = v.dataset.lsrc; return;}
-    if (touch) return;   // telemóvel: sem miniaturas (no iPhone a página reiniciava ao carregar até uma imagem normal de 485 KB)
+    if (touch) {if (+v.dataset.px > 2500000 || +v.dataset.sz > 2048 || /\.(gif|apng|webp)$/i.test(v.dataset.n || '') || fila.indexOf(v) > -1) return; fila.push(v); prox(); return;}   // telemóvel: só imagens normais, 2 de cada vez
     v.src = v.dataset.lsrc;
   };
   const off = function(v) {

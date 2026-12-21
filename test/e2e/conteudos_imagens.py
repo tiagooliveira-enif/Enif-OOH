@@ -31,11 +31,11 @@ try:
             pg.evaluate("[...document.querySelectorAll('[data-a=nav]')].find(e=>e.dataset.v==='conteudos').click()"); time.sleep(3)
             tot = pg.evaluate("document.querySelectorAll('.thumb img').length"); com = pg.evaluate("[...document.querySelectorAll('.thumb img')].filter(i=>i.hasAttribute('src')).length")
             ok(('touch ' if touch else 'rato ') + 'há %d imagens' % tot, tot == N)
-            ok(('touch ' if touch else 'rato ') + 'à entrada só algumas carregam (%d)' % com, (com == 0) if touch else (0 < com <= 12))
+            ok(('touch ' if touch else 'rato ') + 'à entrada só algumas carregam (%d)' % com, 0 < com <= 12)
             pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); time.sleep(3)
             ult = pg.evaluate("[...document.querySelectorAll('.thumb img')].pop().complete && [...document.querySelectorAll('.thumb img')].pop().naturalWidth > 0")
             pri = pg.evaluate("document.querySelector('.thumb img').hasAttribute('src')")
-            ok(('touch ' if touch else 'rato ') + 'no fim carrega as últimas e larga as primeiras', (not ult and not pri) if touch else (ult and not pri))
+            ok(('touch ' if touch else 'rato ') + 'no fim carrega as últimas e larga as primeiras', ult and not pri)
             ok(('touch ' if touch else 'rato ') + 'sem erros nem falhas da página', not errs)
 
         br.close()
