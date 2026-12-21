@@ -18,7 +18,7 @@ try:
     hh = dict(h, Authorization='Bearer ' + tok)
     scr = {'id': 'ECR-001', 'venue': 'Fórum', 'city': 'Braga', 'spot': 'Átrio', 'type': 'Painel horizontal', 'res': '1920×1080', 'limit': 1, 'order': [], 'draft': None, 'loc': {'addr': '', 'lat': None, 'lng': None, 'env': 'centro-comercial', 'pop': None}, 'on': 0, 'off': 24, 'onT': '00:00', 'offT': '23:59'}
     urllib.request.urlopen(urllib.request.Request(B + '/api/sync', data=json.dumps({'ops': [{'op': 'put', 'coll': 'screens', 'id': 'ECR-001', 'doc': scr}]}).encode(), headers=hh, method='POST')).read()
-    import subprocess; subprocess.run(['convert','-size','1920x1080','plasma:fractal','/tmp/img_t.png'],check=True); vid = open('/tmp/img_t.png', 'rb').read(); N = 30
+    import subprocess; subprocess.run(['convert','-size','1920x1080','gradient:red-blue','/tmp/img_t.png'],check=True); vid = open('/tmp/img_t.png', 'rb').read(); N = 30
     for i in range(N):
         urllib.request.urlopen(urllib.request.Request(B + '/api/upload?name=img%03d.png&mime=image/png&screens=ECR-001' % i, data=vid, headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/octet-stream'}, method='PUT')).read()
     with sync_playwright() as p:

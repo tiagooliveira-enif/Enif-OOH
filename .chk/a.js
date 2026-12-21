@@ -1122,14 +1122,14 @@ function lazyThumbs(root) {
       const v = fila.shift(); if (v.getAttribute('src')) continue;
       a++; const fim = function() {v.removeEventListener('load', fim); v.removeEventListener('error', fim); v._fim = null; a--; prox();}; v._fim = fim;
       v.addEventListener('load', fim); v.addEventListener('error', fim);
-      dbg('conteudos: a carregar miniatura img ' + String(v.dataset.lsrc).slice(-12) + ' ' + (v.dataset.px || '?') + ' px');
+      dbg('conteudos: a carregar miniatura img ' + (v.dataset.n || '?') + ' · ' + (v.dataset.px || '?') + ' px · ' + (v.dataset.sz || '?') + ' KB');
       v.src = v.dataset.lsrc;
     }
   };
   const on = function(v) {
     if (v.getAttribute('src')) return;
     if (v.tagName === 'VIDEO') {if (touch) return; v.preload = 'metadata'; v.src = v.dataset.lsrc; return;}
-    if (touch) {if (+v.dataset.px > 2500000 || fila.indexOf(v) > -1) return; fila.push(v); prox(); return;}
+    if (touch) {if (+v.dataset.px > 2500000 || +v.dataset.sz > 1024 || /\.(gif|apng|webp)$/i.test(v.dataset.n || '') || fila.indexOf(v) > -1) return; fila.push(v); prox(); return;}
     v.src = v.dataset.lsrc;
   };
   const off = function(v) {
@@ -2438,7 +2438,7 @@ function viewContentBase() {
     const sel = '';
     const fol = x.folder ? folderById(x.folder) : null;
     const fsel = cG ? '<select data-a-change="mvfolder" data-id="' + x.id + '" aria-label="Pasta"><option value="">Sem pasta</option>' + folders.map(p=>'<option value="' + p.id + '"' + (x.folder === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>' : (fol ? '<span class="muted" style="font-size:13px">Pasta: ' + esc(fol.name) + '</span>' : '');
-    const thumbH = cls=>'<div class="thumb' + cls + '" data-a="content-view" data-id="' + x.id + '" role="button" tabindex="0" aria-label="Ver ' + esc(x.name) + '" style="--tc:var(--c' + (c ? c.color : 6) + ')">' + (x.url ? '<img data-lsrc="' + x.url + '" data-px="' + pxOf(x.res) + '" alt="" decoding="async">' : (x.src && x.type === 'Vídeo' ? '<video data-lsrc="' + x.src + '#t=0.1" preload="none" muted playsinline></video>' : '') + ic(icon)) + '<span class="tag">' + esc(ext) + '</span></div>';
+    const thumbH = cls=>'<div class="thumb' + cls + '" data-a="content-view" data-id="' + x.id + '" role="button" tabindex="0" aria-label="Ver ' + esc(x.name) + '" style="--tc:var(--c' + (c ? c.color : 6) + ')">' + (x.url ? '<img data-lsrc="' + x.url + '" data-px="' + pxOf(x.res) + '" data-sz="' + Math.round(sizeBytes(x.size) / 1024) + '" data-n="' + esc(x.name) + '" alt="" decoding="async">' : (x.src && x.type === 'Vídeo' ? '<video data-lsrc="' + x.src + '#t=0.1" preload="none" muted playsinline></video>' : '') + ic(icon)) + '<span class="tag">' + esc(ext) + '</span></div>';
     const acts = x.ready ? (cG && isAdm() ? '<button class="btn sm ghost" data-a="toggle-house" data-id="' + x.id + '">' + (x.house ? 'Deixar de ser spot da Enif' : 'Usar como spot da Enif') + '</button>' : '') + (cG && (!x.house || isAdm()) ? '<button type="button" class="tile-sel" data-a="cont-screens" data-id="' + x.id + '">Ecrãs permitidos</button>' : '') + (cG && (!x.house || isAdm()) ? '<button type="button" class="tile-sel tile-del" data-a="del-content" data-id="' + x.id + '">Eliminar</button>' : '') : '';
     rowsL.push('<tr><td><div class="cl-main">' + thumbH(' cl-th') + '<div class="cl-n"><strong class="ell" title="' + esc(x.name) + '">' + esc(x.name) + '</strong><span class="muted">' + meta + '</span></div></div></td><td>' + ((pills || x.house) ? '<div class="pills">' + (x.house ? '<span class="pill accent">Spot da Enif</span>' : '') + pills + '</div>' : '<span class="muted">Sem campanha</span>') + '</td><td class="cl-hide">' + (x.ready ? '<span class="muted">' + contScrTxt(x) + '</span>' : '') + '<div class="cl-a">' + acts + '</div></td><td class="cl-hide">' + fsel + '</td><td class="cl-hide">' + expLine(x, cG) + '</td></tr>');
     return '<article class="card tile">' + thumbH('') + '<div class="tile-b"><strong class="ell" title="' + esc(x.name) + '">' + esc(x.name) + '</strong><span class="muted" style="font-size:13px">' + meta + '</span>' + ((pills || x.house) ? '<div class="pills">' + (x.house ? '<span class="pill accent">Spot da Enif</span>' : '') + pills + '</div>' : '<span class="muted" style="font-size:13px">Sem campanha</span>') + expLine(x, cG) + scrLine + sel + fsel + '</div></article>';
