@@ -4567,6 +4567,15 @@ button.avatar {
     flex: 1;
   }
 }
+/* telemóvel: cada cartão tem desfocagem de fundo; com muitos conteúdos o iPhone ficava sem memória gráfica e reiniciava a página.
+   Nos cartões da biblioteca a desfocagem sai e o fundo fica mais opaco (no computador não muda nada). */
+@media (max-width: 760px) {
+  .gallery .card.tile {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(180deg, var(--sheen), transparent 46%), var(--surface-strong);
+  }
+}
 </style>
 </head>
 <body>

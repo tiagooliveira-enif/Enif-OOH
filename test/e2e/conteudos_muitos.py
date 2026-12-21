@@ -39,6 +39,8 @@ try:
             ok(('touch ' if touch else 'rato ') + 'no fim da lista (%d com vídeo)' % fim, (fim == 0) if touch else (ult and not pri and fim <= 20))
             pg.evaluate("window.scrollTo(0, 0)"); time.sleep(1.5)
             ok(('touch ' if touch else 'rato ') + 'ao voltar ao topo', pg.evaluate("document.querySelector('.thumb video').hasAttribute('src')") != touch)
+            bf = pg.evaluate("getComputedStyle(document.querySelector('.gallery .card.tile')).backdropFilter")
+            ok(('touch ' if touch else 'rato ') + 'cartões sem desfocagem em ecrã estreito (%s)' % bf, bf == 'none')
             ok(('touch ' if touch else 'rato ') + 'as miniaturas mantêm o ícone até o vídeo carregar', pg.evaluate("document.querySelectorAll('.thumb svg').length >= 1"))
             ok(('touch ' if touch else 'rato ') + 'sem erros nem falhas da página', not errs)
 
