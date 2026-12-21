@@ -1140,6 +1140,14 @@ function countUp(root) {
     })(t0);
   });
 }
+/* diagnóstico: guarda o último passo; se a página reiniciar sozinha, mostra onde foi (ajuda a perceber falhas no telemóvel) */
+function dbg(t) {try {localStorage.setItem('enif_dbg', t + ' · ' + new Date().toTimeString().slice(0, 8));} catch (e) {}}
+function dbgCheck() {
+  let t = ''; try {t = localStorage.getItem('enif_dbg') || '';} catch (e) {}
+  if (!t || t.indexOf('saiu') > -1 || t.indexOf(': ok') > -1) return;
+  setTimeout(function() {modal('<div class="modal-h"><h2>A página reiniciou</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><p>Último passo antes de reiniciar:</p><p><b>' + esc(t) + '</b></p><p class="muted">Envie-nos uma captura deste ecrã.</p>');}, 600);
+}
+document.addEventListener('visibilitychange', function() {if (document.visibilityState === 'hidden')dbg('saiu');});
 function render() {
   const ok = !!state.user;
   $('#login').hidden = ok; $('#app').hidden = !ok;
@@ -1148,6 +1156,8 @@ function render() {
   if (!allowedNav().some(n=>n[0] === state.view))state.view = 'painel';
   renderNav(); renderWho();
   const v = state.view, el = $('#view');
+  if (!state.dbgShown) {state.dbgShown = true; dbgCheck();}
+  dbg(v + ': a desenhar' + (v === 'conteudos' ? ' (' + contents.length + ' ficheiros: ' + contents.filter(x=>x.type === 'Imagem').length + ' imagens, ' + contents.filter(x=>x.type === 'Vídeo').length + ' vídeos, modo ' + (state.cmode || 'cartões') + ')' : ''));
   if (v === 'painel')el.innerHTML = viewDash();
   else if (v === 'ecras')el.innerHTML = viewScreens();
   else if (v === 'campanhas')el.innerHTML = viewCamp();
@@ -1159,7 +1169,8 @@ function render() {
   if (pe && state.pv !== v) {
     state.pv = v; state.kpiAnim = false; pe.classList.remove('pg-in'); void pe.offsetWidth; pe.classList.add('pg-in');
   }
-  if (pe && v === 'conteudos') {try {lazyThumbs(pe);} catch (e) {}}
+  if (pe && v === 'conteudos') {dbg('conteudos: desenhado, a carregar miniaturas'); try {lazyThumbs(pe);} catch (e) {}}
+  if (v === 'conteudos')setTimeout(function() {if (state.view === 'conteudos')dbg('conteudos: ok');}, 4000); else dbg(v + ': ok');
   // os números sobem uma vez por visita; nos Relatórios os dados chegam depois da página, por isso espera-se pelos cartões
   if (pe && !state.kpiAnim && (v === 'painel' || v === 'relatorios') && pe.querySelector('.kpi .val')) {
     state.kpiAnim = true; try {countUp(pe);} catch (e) {}
