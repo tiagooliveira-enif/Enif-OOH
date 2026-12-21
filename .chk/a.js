@@ -1114,7 +1114,11 @@ function lazyThumbs(root) {
   if (thumbIO) {thumbIO.disconnect(); thumbIO = null;}
   const vs = root.querySelectorAll('[data-lsrc]');
   if (!vs.length) return;
-  const on = function(v) {if (!v.getAttribute('src')) {if (v.tagName === 'VIDEO')v.preload = 'metadata'; v.src = v.dataset.lsrc;}};
+  const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // no telemóvel os vídeos ficam só com o ícone (vários descodificadores de vídeo ao mesmo tempo bloqueiam o iPhone)
+  const on = function(v) {
+    if (v.tagName === 'VIDEO' && touch) return;
+    if (!v.getAttribute('src')) {dbg('conteudos: a carregar miniatura ' + v.tagName.toLowerCase() + ' ' + String(v.dataset.lsrc).slice(-40)); if (v.tagName === 'VIDEO')v.preload = 'metadata'; v.src = v.dataset.lsrc;}
+  };
   const off = function(v) {if (v.getAttribute('src')) {v.removeAttribute('src'); if (v.tagName === 'VIDEO')v.load();}};
   if (!('IntersectionObserver' in window)) {vs.forEach(on); return;}
   thumbIO = new IntersectionObserver(function(es) {
