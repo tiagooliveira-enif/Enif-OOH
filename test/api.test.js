@@ -849,10 +849,21 @@ async function main() {
 
   // ---- resumo semanal por e-mail ao administrador
   {
-    const got = [], fake = (a, sub, t) => { got.push({ a, sub, t }); };
+    const got = [], fake = (a, sub, t, h) => { got.push({ a, sub, t, h }); };
     const w = await weeklyMailTick(fake, true);
     ok('o resumo semanal chega ao administrador', w.sent >= 1 && got[0].a === 'tiago@enif.pt' && /Resumo da semana/.test(got[0].sub));
     ok('o resumo traz ecrãs, campanhas, disco e cópias', ['ECRÃS:', 'ALERTAS ABERTOS:', 'CAMPANHAS:', 'CONTEÚDOS', 'CÓPIAS DE SEGURANÇA:'].every(k => got[0].t.includes(k)));
+    ok('o resumo leva também a página HTML, com estado, números e botão', /<html/.test(got[0].h) && /Resumo da semana/.test(got[0].h) && /Abrir a plataforma/.test(got[0].h) && /ecrãs online/.test(got[0].h) && /passagens em 7 dias/.test(got[0].h));
+    ok('o assunto traz o estado', /^\[Enif DOOH\] Resumo da semana · \S/.test(got[0].sub));
+    ok('a página HTML não leva palavras-passe nem chaves', !/segredo1|playerKey|palavraPasse/i.test(got[0].h));
+    {
+      const MAILX = require('../lib/mail'), raw = MAILX.build({ from: 'Enif <a@enif.pt>' }, { to: 'x@y.pt', subject: 'Resumo', text: 'olá', html: '<p>olá ✦</p>' }, '<id@enif.pt>', new Date());
+      ok('o e-mail com HTML segue em partes alternativas (texto + página)', /Content-Type: multipart\/alternative/.test(raw) && /Content-Type: text\/plain/.test(raw) && /Content-Type: text\/html/.test(raw));
+      const rawA = MAILX.build({ from: 'Enif <a@enif.pt>' }, { to: 'x@y.pt', subject: 'R', text: 'olá', html: '<p>olá</p>', attachments: [{ name: 'a.pdf', type: 'application/pdf', data: Buffer.from('x') }] }, '<id@enif.pt>', new Date());
+      ok('com anexo e HTML, o anexo continua a ir', /multipart\/mixed/.test(rawA) && /multipart\/alternative/.test(rawA) && /filename="a.pdf"/.test(rawA));
+      const rawT = MAILX.build({ from: 'Enif <a@enif.pt>' }, { to: 'x@y.pt', subject: 'R', text: 'olá' }, '<id@enif.pt>', new Date());
+      ok('sem HTML o e-mail continua só texto', /Content-Type: text\/plain/.test(rawT) && !/alternative/.test(rawT));
+    }
     ok('o resumo não leva palavras-passe nem chaves', !/segredo1|playerKey|palavraPasse/i.test(weeklyText()));
     got.length = 0;
     const again = await weeklyMailTick(fake);

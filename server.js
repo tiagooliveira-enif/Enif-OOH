@@ -4,7 +4,7 @@ const isNil = v => v === null || v === undefined;
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
 const S = require('./lib/schedule');
-const MAIL = require('./lib/mail'), REPORT = require('./lib/report');
+const MAIL = require('./lib/mail'), REPORT = require('./lib/report'), WEEKLY = require('./lib/weekly');
 const A = require('./lib/auth');
 const M = require('./lib/media'), CAL = require('./lib/calendar'), POI = require('./lib/poi'), WP = require('./lib/webpush');
 
@@ -761,31 +761,51 @@ function importantAlerts0() {
 }
 /* resumo semanal por e-mail aos administradores: segundas-feiras às 8h (hora de Lisboa) */
 const diaSemana = d => new Date(d + 'T12:00:00Z').getUTCDay();
-function weeklyText() {
-  const ln = S.lisbonNow(TZ), today = ln.date, sv = screenViews(false), L = [];
+/* os números do resumo, num só sítio: o texto simples e a página HTML do e-mail desenham-se a partir daqui */
+function weeklyData() {
+  const ln = S.lisbonNow(TZ), today = ln.date, sv = screenViews(false);
   const cnt = k => sv.screens.filter(x => x.status === k).length, weekEnd = S.addDay(today, 7);
-  L.push('Resumo da semana · ' + today, '');
-  L.push('ECRÃS: ' + sv.screens.length + ' no total · ' + cnt('online') + ' online · ' + cnt('atencao') + ' com atenção · ' + cnt('offline') + ' offline · ' + cnt('fora') + ' desligados fora de horário · ' + cnt('novo') + ' ainda sem ligação');
-  sv.screens.filter(x => x.status === 'offline' || x.status === 'atencao').slice(0, 10).forEach(x => L.push('  - ' + x.venue + ', ' + x.spot + ': ' + (x.status === 'offline' ? 'sem ligação' : 'com falhas')));
-  const wk = Date.now() - 7 * 864e5, prob = sv.screens.map(x => ({ x, b: unexplainedBoots(x.id, wk), v: failingVideos(x.id, wk).filter(f => !f.qIgn).length })).filter(r => r.b >= 2 || r.v > 0);
-  L.push('SAÚDE DOS ECRÃS (7 dias): ' + (prob.length ? prob.length + ' com sinais a ver' : 'sem problemas'));
-  prob.slice(0, 10).forEach(r => L.push('  - ' + r.x.venue + ', ' + r.x.spot + ': ' + (r.b ? r.b + ' reinício(s) sem motivo' : '') + (r.b && r.v ? ' · ' : '') + (r.v ? r.v + ' vídeo(s) a falhar' : '')));
-  L.push('ALERTAS ABERTOS: ' + sv.alerts.length);
-  sv.alerts.slice(0, 8).forEach(a => L.push('  - ' + a.title + (a.screen ? ' (' + a.screen + ')' : '')));
-  const camps = docs('campaigns'), st = c => S.statusOf(c, today);
-  L.push('', 'CAMPANHAS: ' + camps.filter(c => st(c) === 'Ativa').length + ' ativas · ' + camps.filter(c => st(c) === 'Agendada').length + ' agendadas · ' + camps.filter(c => st(c) === 'Pausada').length + ' em pausa');
-  const ini = camps.filter(c => c.start > today && c.start <= weekEnd), fim = camps.filter(c => !c.noEnd && st(c) !== 'Terminada' && c.end >= today && c.end <= weekEnd);
-  L.push('  A começar nos próximos 7 dias: ' + (ini.length ? ini.map(c => c.name + ' (' + c.start + ')').join('; ') : 'nenhuma'));
-  L.push('  A terminar nos próximos 7 dias: ' + (fim.length ? fim.map(c => c.name + ' (' + c.end + ')').join('; ') : 'nenhuma'));
-  const ex = contentsView().filter(f => f.exp && !f.gone && f.exp <= S.addDay(today, 30)).length;
-  L.push('', 'CONTEÚDOS a caducar nos próximos 30 dias: ' + ex);
-  try { const d = fs.statfsSync(DATA); L.push('DISCO DO SERVIDOR: ' + Math.round(Number(d.bavail) / Number(d.blocks) * 100) + ' % livre'); } catch (e) { /* sem ação */ }
-  const bk = backupList(1)[0];
-  let ext = 'não configurada';
-  try { ext = fs.readFileSync(path.join(DATA, 'ultima-copia-externa'), 'utf8').trim().slice(0, 16).replace('T', ' ') || ext; } catch (e) { /* sem ação */ }
-  L.push('CÓPIAS DE SEGURANÇA: última no servidor ' + (bk ? S.lisbonNow(TZ, new Date(bk.t)).date : 'nenhuma') + ' · última externa ' + ext);
+  const wk = Date.now() - 7 * 864e5, camps = docs('campaigns'), st = c => S.statusOf(c, today);
+  const prob = sv.screens.map(x => ({ x, b: unexplainedBoots(x.id, wk), v: failingVideos(x.id, wk).filter(f => !f.qIgn).length })).filter(r => r.b >= 2 || r.v > 0);
+  const d = {
+    today, url: 'https://enifdooh.pt/app/',
+    screens: { total: sv.screens.length, online: cnt('online'), atencao: cnt('atencao'), offline: cnt('offline'), fora: cnt('fora'), novo: cnt('novo'),
+      bad: sv.screens.filter(x => x.status === 'offline' || x.status === 'atencao').slice(0, 10).map(x => ({ venue: x.venue, spot: x.spot, status: x.status })) },
+    health: prob.slice(0, 10).map(r => ({ venue: r.x.venue, spot: r.x.spot, boots: r.b, videos: r.v })), healthN: prob.length,
+    alerts: { n: sv.alerts.length, list: sv.alerts.slice(0, 8).map(a => ({ title: a.title, screen: a.screen || '' })) },
+    campaigns: { ativas: camps.filter(c => st(c) === 'Ativa').length, agendadas: camps.filter(c => st(c) === 'Agendada').length, pausadas: camps.filter(c => st(c) === 'Pausada').length,
+      ini: camps.filter(c => c.start > today && c.start <= weekEnd).map(c => ({ name: c.name, start: c.start })),
+      fim: camps.filter(c => !c.noEnd && st(c) !== 'Terminada' && c.end >= today && c.end <= weekEnd).map(c => ({ name: c.name, end: c.end })) },
+    expiring: contentsView().filter(f => f.exp && !f.gone && f.exp <= S.addDay(today, 30)).length,
+    disk: null, backup: { server: 'nenhuma', ext: 'não configurada' }, calendar: null, plays: { week: 0, prev: 0 }
+  };
+  try { const dk = fs.statfsSync(DATA); d.disk = Math.round(Number(dk.bavail) / Number(dk.blocks) * 100); } catch (e) { /* sem ação */ }
+  const bk = backupList(1)[0]; if (bk) d.backup.server = S.lisbonNow(TZ, new Date(bk.t)).date;
+  try { d.backup.ext = fs.readFileSync(path.join(DATA, 'ultima-copia-externa'), 'utf8').trim().slice(0, 16).replace('T', ' ') || d.backup.ext; } catch (e) { /* sem ação */ }
   const ev = calendarView();
-  if (ev.configured) { const prox = ev.events.filter(e => e.at <= Date.now() + 7 * 864e5); L.push('CALENDÁRIO: ' + prox.length + ' evento(s) de spots nos próximos 7 dias' + prox.slice(0, 5).map(e => '\n  - ' + new Date(e.at).toLocaleString('pt-PT', { timeZone: TZ }) + ' ' + e.title).join('')); }
+  if (ev.configured) { const prox = ev.events.filter(e => e.at <= Date.now() + 7 * 864e5); d.calendar = { n: prox.length, list: prox.slice(0, 5).map(e => ({ when: new Date(e.at).toLocaleString('pt-PT', { timeZone: TZ }), title: e.title })) }; }
+  const pl = (a, b) => Number((q1('SELECT SUM(n) n FROM plays_agg WHERE day>? AND day<=?', a, b) || {}).n) || 0;
+  d.plays = { week: pl(S.addDay(today, -7), today), prev: pl(S.addDay(today, -14), S.addDay(today, -7)) };
+  return d;
+}
+function weeklyText(d = weeklyData()) {
+  const L = [], s = d.screens;
+  L.push('Resumo da semana · ' + d.today, '');
+  L.push('ECRÃS: ' + s.total + ' no total · ' + s.online + ' online · ' + s.atencao + ' com atenção · ' + s.offline + ' offline · ' + s.fora + ' desligados fora de horário · ' + s.novo + ' ainda sem ligação');
+  s.bad.forEach(x => L.push('  - ' + x.venue + ', ' + x.spot + ': ' + (x.status === 'offline' ? 'sem ligação' : 'com falhas')));
+  L.push('SAÚDE DOS ECRÃS (7 dias): ' + (d.healthN ? d.healthN + ' com sinais a ver' : 'sem problemas'));
+  d.health.forEach(r => L.push('  - ' + r.venue + ', ' + r.spot + ': ' + (r.boots ? r.boots + ' reinício(s) sem motivo' : '') + (r.boots && r.videos ? ' · ' : '') + (r.videos ? r.videos + ' vídeo(s) a falhar' : '')));
+  L.push('ALERTAS ABERTOS: ' + d.alerts.n);
+  d.alerts.list.forEach(a => L.push('  - ' + a.title + (a.screen ? ' (' + a.screen + ')' : '')));
+  const c = d.campaigns;
+  L.push('', 'CAMPANHAS: ' + c.ativas + ' ativas · ' + c.agendadas + ' agendadas · ' + c.pausadas + ' em pausa');
+  L.push('  A começar nos próximos 7 dias: ' + (c.ini.length ? c.ini.map(x => x.name + ' (' + x.start + ')').join('; ') : 'nenhuma'));
+  L.push('  A terminar nos próximos 7 dias: ' + (c.fim.length ? c.fim.map(x => x.name + ' (' + x.end + ')').join('; ') : 'nenhuma'));
+  L.push('PASSAGENS NOS ÚLTIMOS 7 DIAS: ' + d.plays.week);
+  L.push('', 'CONTEÚDOS a caducar nos próximos 30 dias: ' + d.expiring);
+  if (d.disk != null) L.push('DISCO DO SERVIDOR: ' + d.disk + ' % livre');
+  L.push('CÓPIAS DE SEGURANÇA: última no servidor ' + d.backup.server + ' · última externa ' + d.backup.ext);
+  if (d.calendar) L.push('CALENDÁRIO: ' + d.calendar.n + ' evento(s) de spots nos próximos 7 dias' + d.calendar.list.map(e => '\n  - ' + e.when + ' ' + e.title).join(''));
   L.push('', 'Abra a plataforma para ver o detalhe.', 'Enif DOOH');
   return L.join('\n');
 }
@@ -795,9 +815,9 @@ async function weeklyMailTick(send, force) {
   const cfg = smtpCfg(); if (!cfg && !send) return { sent: 0 };
   const to = docs('users').filter(u => u.admin && u.active !== false && /@/.test(mailTo(u)) && wantsMail(u, 'weekly')).map(mailTo);
   putDoc('settings', 'weeklyrun', { day: ln.date });
-  const go = send || ((addr, subject, text) => MAIL.send(cfg, { to: addr, subject, text }));
-  let sent = 0, text = weeklyText();
-  for (const addr of to) { try { await go(addr, '[Enif DOOH] Resumo da semana', text); sent++; } catch (e) { console.error('Resumo semanal não enviado:', e.message); } }
+  const go = send || ((addr, subject, text, html) => MAIL.send(cfg, { to: addr, subject, text, html }));
+  let sent = 0; const wd = weeklyData(), text = weeklyText(wd), html = WEEKLY.renderHtml(wd), subject = WEEKLY.assunto(wd);
+  for (const addr of to) { try { await go(addr, subject, text, html); sent++; } catch (e) { console.error('Resumo semanal não enviado:', e.message); } }
   return { sent };
 }
 /* vários avisos do mesmo tipo no mesmo minuto (ex.: 6 ecrãs sem ligação por um corte de luz) seguem numa só mensagem, não em 6 */
@@ -1507,6 +1527,8 @@ const router = async (req, res) => {
     if (!/@/.test(to)) throw new HttpError(400, 'Indique primeiro o seu e-mail nas preferências.');
     const last = testMailAt.get(user.id) || 0; if (Date.now() - last < 15000) throw new HttpError(429, 'Espere uns segundos antes de enviar outro teste.');
     testMailAt.set(user.id, Date.now());
+    const wd = user.admin ? weeklyData() : null;                                   // administrador: o teste é o resumo semanal verdadeiro, com os dados de agora
+    if (wd) { try { await MAIL.send(cfg, { to, subject: '[TESTE] ' + WEEKLY.assunto(wd), text: weeklyText(wd), html: WEEKLY.renderHtml(wd) }); } catch (e) { throw new HttpError(502, 'Não foi possível enviar o e-mail: ' + e.message); } return send(res, 200, { ok: true, to }); }
     try { await MAIL.send(cfg, { to, subject: 'Teste de notificações – Enif DOOH', text: 'Olá,\n\nEste é um e-mail de teste da plataforma Enif DOOH. Se o recebeu, os avisos por e-mail estão a funcionar.\n\nEnif DOOH' }); } catch (e) { throw new HttpError(502, 'Não foi possível enviar o e-mail: ' + e.message); }
     return send(res, 200, { ok: true, to });
   }
