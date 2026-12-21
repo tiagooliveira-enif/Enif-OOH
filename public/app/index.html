@@ -977,8 +977,8 @@ select.inline {
 .t-row {
   display: grid;
   grid-template-columns:
-    minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1.3fr)
-    minmax(0, 1.7fr) 164px;
+    minmax(0, 2.3fr) minmax(0, 1.55fr) minmax(0, 0.95fr)
+    minmax(0, 1.5fr) 164px;
   gap: 12px 28px;
   align-items: center;
   width: 100%;
@@ -2753,6 +2753,12 @@ iframe.prev-media {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 13px;
+}
+.few-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 .few-ctl input {
   width: 64px;
@@ -5963,7 +5969,7 @@ function viewDash() {
   const playing = byScr ? playScr : playCamp;
   const playTog = '<div class="seg" role="group" aria-label="Ver por"><button type="button" data-a="play-view" data-m="camp" aria-pressed="' + (!byScr) + '">Por campanha</button><button type="button" data-a="play-view" data-m="screen" aria-pressed="' + byScr + '">Por ecrã</button></div>';
   const sg = suggestions(), cRep = can('relatorios.ver');
-  const fewCtl = can('ecras.gerir') ? '<div class="few-ctl"><label for="few-min">Avisar ecrãs com menos de</label><input id="few-min" type="number" min="0" max="99" step="1" value="' + state.fewMin + '" data-a-change="few-min"><span>campanhas ativas</span></div>' : '';
+  const fewCtl = can('ecras.gerir') ? '<div class="few-ctl"><label for="few-min">Avisar ecrãs com menos de</label><span class="few-n"><input id="few-min" type="number" min="0" max="99" step="1" value="' + state.fewMin + '" data-a-change="few-min"><span>campanhas ativas</span></span></div>' : '';
   const ai = (sg.length ? sg.slice(0, 6).map(g=>sugHtml(g, cCamp, cSee, cRep)).join('') + (sg.length > 6 ? '<p class="hint">Mais ' + (sg.length - 6) + (sg.length - 6 === 1 ? ' sugestão' : ' sugestões') + ' depois de resolver estas.</p>' : '') : '<div class="empty">Sem sugestões por agora.</div>') + fewCtl;
   const pct = n=>total ? (n / total * 100).toFixed(2) : '0';
   const net = '<div class="netbar" role="img" aria-label="Estado da rede"><i style="width:' + pct(screens.filter(s=>s.status === 'online').length) + '%;background:var(--ok)"></i><i style="width:' + pct(att) + '%;background:var(--warn)"></i><i style="width:' + pct(off) + '%;background:var(--bad)"></i></div>'
@@ -7517,7 +7523,7 @@ function locInfo(s) {
   else {const n = parseInt(s.id.slice(4), 10) || 1; f = (0.75 + ((n * 37) % 11) / 20) * cityF; conf = 'baixa';}
   return {f:f, conf:conf, why:why, hasC:hasC};
 }
-const locTxt = (s, extra)=>{const L = s.loc || {}, lk = !isNil(L.lat) ? '<a href="https://www.google.com/maps?q=' + L.lat + ',' + L.lng + '" target="_blank" rel="noopener">Abrir no mapa</a>' : ''; return (L.addr ? esc(L.addr) : '<span class="muted">Sem morada</span>') + (lk || extra ? '<span style="display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:0">' + lk + (extra || '') + '</span>' : '');};
+const locTxt = (s, extra)=>{const L = s.loc || {}, lk = !isNil(L.lat) ? '<a href="https://www.google.com/maps?q=' + L.lat + ',' + L.lng + '" target="_blank" rel="noopener">Abrir no mapa</a>' : ''; return (L.addr ? esc(L.addr) : '<span class="muted">Sem morada</span>') + (lk ? '<span style="display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:0">' + lk + (extra || '') + '</span>' : (extra ? ' ' + extra : ''));};
 function confBox(s) {
   const i = locInfo(s);
   return '<span class="pill ' + (i.conf === 'alta' ? 'ok' : (i.conf === 'média' ? 'accent' : '')) + '">Confiança ' + i.conf + '</span> <span class="muted">' + (i.why.length ? esc(i.why.join(' · ')) : 'Sem tipo de local indicado') + '</span>' + (i.conf === 'alta' ? '' : '<div class="hint" style="margin-top:4px">Para melhorar: indique o tipo de local, as coordenadas e, se tiver, a contagem de pessoas.</div>');
