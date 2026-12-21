@@ -4576,6 +4576,24 @@ button.avatar {
     background: linear-gradient(180deg, var(--sheen), transparent 46%), var(--surface-strong);
   }
 }
+/* algarismos de largura igual: os números ficam alinhados em coluna e não «dançam» quando mudam */
+#app {
+  font-variant-numeric: tabular-nums;
+}
+/* esboço cinzento enquanto os dados chegam (a luz que passa pára com «reduzir movimento») */
+.sk {
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(150, 160, 180, 0.14) 25%, rgba(150, 160, 180, 0.26) 50%, rgba(150, 160, 180, 0.14) 75%);
+  background-size: 300% 100%;
+  animation: skmove 1.5s ease-in-out infinite;
+}
+@keyframes skmove {
+  from {background-position: 100% 0;}
+  to {background-position: 0 0;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {animation: none;}
+}
 </style>
 </head>
 <body>
@@ -7674,7 +7692,10 @@ function viewReports() {
   const datesF = state.custom ? '<div class="field-inline"><label for="rep-from">De</label><input id="rep-from" type="date" max="' + iso(today) + '" value="' + (state.custom.from ? iso(state.custom.from) : '') + '"></div><div class="field-inline"><label for="rep-to">Até</label><input id="rep-to" type="date" max="' + iso(today) + '" value="' + (state.custom.to ? iso(state.custom.to) : '') + '"></div>' : '';
   const tools = '<div class="tools rep-tools"><div class="field-inline"><span class="lab">Ecrãs</span><button class="btn" data-a="pick-screens">' + ic('monitor') + '<span class="ell" style="max-width:240px">' + (d.err ? '—' : esc(repLabel(d))) + '</span></button></div>' + '<div class="field-inline"><span class="lab">Campanha</span><button class="btn" data-a="pick-camp" aria-haspopup="dialog">' + ic('calendar') + '<span class="ell" style="max-width:240px">' + esc(c0 ? c0.name : 'Todas as campanhas') + '</span></button></div>' + fileSel + '<div class="seg rep-seg" role="group" aria-label="Período"><button data-a="period" data-n="7" aria-pressed="' + (preset === 7) + '">7 dias</button><button data-a="period" data-n="30" aria-pressed="' + (preset === 30) + '">30 dias</button><button data-a="period-custom" aria-pressed="' + (!!state.custom) + '">Personalizado</button></div></div>' + (state.custom ? '<div class="tools rep-dates">' + datesF + '</div>' : '');
   if (d.err) return tools + '<div class="card"><div class="card-b empty">' + esc(d.err) + '</div></div>';
-  if (d.loading) return tools + '<div class="card"><div class="card-b empty">A carregar o relatório…</div></div>';
+  if (d.loading) {
+    const sk = '<div class="card kpi" aria-hidden="true"><div class="sk" style="width:60%;height:12px"></div><div class="sk" style="width:42%;height:28px;margin-top:12px"></div><div class="sk" style="width:50%;height:10px;margin-top:12px"></div></div>';
+    return tools + '<div class="kpis" role="status" aria-label="A carregar o relatório…">' + sk + sk + sk + sk + '</div><div class="card" aria-hidden="true"><div class="card-b"><div class="sk" style="width:32%;height:14px"></div><div class="sk" style="width:100%;height:210px;margin-top:16px"></div></div></div>';
+  }
   if (!recs.length) {
     return tools + '<div class="card"><div class="card-b empty">Sem reproduções em «' + esc(periodTxt(d)) + '» para esta seleção.</div></div>';
   }
