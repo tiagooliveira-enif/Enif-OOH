@@ -37,6 +37,7 @@ try:
         ok('acha a campanha sem acentos e maiúsculas', 'Verão Algarve' in t and 'Sol Tours' in t)
         pg.fill('#gq', 'FORUM'); time.sleep(.3)
         ok('acha o ecrã pelo local', 'Fórum do Minho' in pg.inner_text('#gres') and 'ECR-001' in pg.inner_text('#gres'))
+        ok('o ecrã da pesquisa usa o ícone do «Tipo»', pg.locator('#gres .gr svg.ts').count() >= 1 and pg.evaluate("document.querySelector('#gres .gr svg.ts').getBoundingClientRect().width") == 18)
         pg.fill('#gq', 'zzzz'); time.sleep(.3)
         ok('sem resultados diz «Nada encontrado»', 'Nada encontrado' in pg.inner_text('#gres'))
         pg.fill('#gq', 'ecr-001'); time.sleep(.3); pg.keyboard.press('Enter'); time.sleep(.7)

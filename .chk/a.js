@@ -3890,7 +3890,7 @@ function gSearchRes(q) {
   const sc = can('ecras.ver') ? screens.filter(x=>has(x.id, x.venue, x.spot, x.city)).slice(0, 6) : [];
   const cp = can('campanhas.ver') ? campaigns.filter(c=>has(c.name, c.client, c.id)).slice(0, 6) : [];
   const ct = can('conteudos.ver') ? contents.filter(f=>has(f.name)).slice(0, 6) : [];
-  if (sc.length) out.push('<h3>Ecrãs</h3>' + sc.map(x=>'<button class="gr" data-a="open-screen" data-id="' + x.id + '">' + ic('monitor') + '<span class="grow"><div class="t">' + esc(x.venue + ' · ' + x.spot) + '</div><div class="s">' + esc(x.id + ' · ' + x.city) + '</div></span>' + statusPill(x.status) + '</button>').join(''));
+  if (sc.length) out.push('<h3>Ecrãs</h3>' + sc.map(x=>'<button class="gr" data-a="open-screen" data-id="' + x.id + '">' + tsIcon(x) + '<span class="grow"><div class="t">' + esc(x.venue + ' · ' + x.spot) + '</div><div class="s">' + esc(x.id + ' · ' + x.city) + '</div></span>' + statusPill(x.status) + '</button>').join(''));
   if (cp.length) out.push('<h3>Campanhas</h3>' + cp.map(c=>'<button class="gr" data-a="edit-camp" data-id="' + c.id + '">' + ic('calendar') + '<span class="grow"><div class="t">' + esc(c.name) + '</div><div class="s">' + esc(c.client + ' · ' + statusOf(c)) + '</div></span></button>').join(''));
   if (ct.length) out.push('<h3>Conteúdos</h3>' + ct.map(f=>'<button class="gr" data-a="content-view" data-id="' + f.id + '">' + ic('film') + '<span class="grow"><div class="t">' + esc(f.name) + '</div><div class="s">' + esc(f.type + ' · ' + f.res) + '</div></span></button>').join(''));
   return out.join('') || '<div class="empty">Nada encontrado para «' + esc(q) + '».</div>';
