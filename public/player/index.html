@@ -54,16 +54,69 @@ body {
   display: none;
   place-items: center;
   text-align: center;
-  background: #0b1020;
-  color: #e8ecf8;
+  background: #0a0b0e;
+  color: #f1f2f4;
   font-size: 3vw;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  overflow: hidden;
+}
+#brand .halo {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 36em;
+  height: 25em;
+  margin: -12.5em 0 0 -18em;
+  background: radial-gradient(closest-side, rgba(255, 200, 40, 0.17), rgba(255, 200, 40, 0.06) 55%, transparent);
+  opacity: 0.8;
+}
+#brand .bx {
+  position: relative;
+}
+#brand svg {
+  display: block;
+  width: 2.1em;
+  height: 2.1em;
+  margin: 0 auto 0.6em;
+  filter: drop-shadow(0 0 0.5em rgba(255, 200, 40, 0.4));
+}
+#brand .bw {
+  font-size: 1em;
+  font-weight: 700;
+}
+#brand .bw span {
+  font-weight: 300;
+  color: #c2c5ca;
+  margin-left: 0.3em;
 }
 #brand small {
   display: block;
-  margin-top: 0.33em;
-  font-size: 0.43em;
-  color: #8f9bbd;
+  margin-top: 0.5em;
+  font-size: 0.45em;
+  color: #8d9097;
+}
+/* a arrancar sem playlist: brilho a respirar e pontos a pulsar (parado quando é só a espera por campanhas) */
+#brand.wait .halo {
+  animation: bresp 4s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+#brand.wait small::after {
+  content: "...";
+  animation: bpts 1.5s steps(1) infinite;
+}
+@keyframes bresp {
+  0%, 100% { opacity: 0.5; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes bpts {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #brand.wait .halo { animation: none; }
+  #brand.wait small::after { animation: none; content: "..."; }
 }
 #dbg {
   position: fixed;
@@ -135,7 +188,7 @@ body {
 </head>
 <body>
 <div id="stage"></div>
-<div id="brand"><div>ENIF<small id="brand-t"></small></div></div>
+<div id="brand"><div class="halo"></div><div class="bx"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffc828" d="M12 1.5c.5 5.2 2.5 8.2 5.2 9.6 1.6.8 3.8 1.2 5.3.9-1.5.3-3.7.1-5.3.9-2.7 1.4-4.7 4.4-5.2 9.6-.5-5.2-2.5-8.2-5.2-9.6-1.6-.8-3.8-.6-5.3-.9 1.5.3 3.7-.1 5.3-.9C9.5 9.7 11.5 6.7 12 1.5z"/></svg><div class="bw">Enif<span>DOOH</span></div><small id="brand-t"></small></div></div>
 <div id="off"></div>
 <div id="test"></div>
 <div id="dbg"></div>
@@ -143,7 +196,7 @@ body {
 <script>
 (function() {
 'use strict';
-const VERSION = '29';
+const VERSION = '30';
 const Q = new URLSearchParams(location.search);
 const ls = function(k, v) {try {if (v === undefined) {const x = localStorage.getItem(k); return (x === null || x === undefined) ? null : x;} if (v === null)localStorage.removeItem(k); else localStorage.setItem(k, v);} catch (e) {return null;}};
 const code = Q.get('code') || ls('enif.code'), key = Q.get('key') || ls('enif.key');
@@ -445,9 +498,9 @@ async function playOne(c, id, secs) {
   return ok;
 }
 /* nunca preto: sem nada para mostrar, deixa o último quadro; se não houver, o ecrã da marca */
-function showBrand(msg) {
+function showBrand(msg, wait) {
   cur = {c:null, f:null};
-  if (!stage.children.length) {$('#brand').style.display = 'grid'; $('#brand-t').textContent = msg || '';}
+  if (!stage.children.length) {$('#brand').style.display = 'grid'; $('#brand').classList.toggle('wait', !!wait); $('#brand-t').textContent = msg || '';}
 }
 function hourEntry() {
   const now = lisbon(), day = PL.days[now.date]; let e = day ? day[now.h] : undefined;
@@ -482,7 +535,7 @@ function pick(en) {                         // ficheiro desta passagem (alterna 
 async function loop() {
   for (;;) {
     try {
-      if (!PL) {showBrand('A aguardar playlist…'); await sleep(2000); continue;}
+      if (!PL) {showBrand('A aguardar playlist', true); await sleep(2000); continue;}
       if (proofOn()) {                                                          // comprovativo a decorrer: só os conteúdos escolhidos
         const pid = PROOF.files[proofIdx++ % PROOF.files.length];
         if (!await playOne('__proof', pid, 0)) await sleep(1500);
