@@ -5358,12 +5358,16 @@ function suggestions() {
     if (st === 'Ativa') {
       const e = dayDiff(c.end, today);
       if (e >= 0 && e <= END_WARN)push({id:'end-' + c.id + '-' + iso(c.end), kind:'end', ord:1, c:c, n:e});
+      const sai = {};                                                           // vídeos da mesma campanha que saem no mesmo dia: um só aviso
       c.items.forEach(function(it) {
         if (!it.d1 || !(it.d1 < c.end)) return;
         const v = dayDiff(it.d1, today);
         if (v < 0 || v > SOON) return;
-        const left = c.items.filter(x=>x !== it && itemDays(c, x)[1] > it.d1).length;
-        push({id:'vend-' + c.id + '-' + it.f + '-' + iso(it.d1), kind:'vend', ord:1, c:c, f:fileById(it.f), d1:it.d1, left:left});
+        (sai[iso(it.d1)] = sai[iso(it.d1)] || []).push(it);
+      });
+      Object.keys(sai).forEach(function(k) {
+        const its = sai[k], d1 = its[0].d1, left = c.items.filter(x=>its.indexOf(x) < 0 && itemDays(c, x)[1] > d1).length;
+        push({id:'vend-' + c.id + '-' + its[0].f + '-' + k, kind:'vend', ord:1, c:c, f:fileById(its[0].f), fs:its.map(it=>fileById(it.f)), d1:d1, left:left});
       });
     }
     if (st === 'Terminada' && dayDiff(today, c.end) <= SOON && !state.finalDone[c.id]) {
@@ -5657,8 +5661,10 @@ function sugHtml(g, cCamp, cSee, cRep) {
     txt = esc(g.c.client) + ' · passa em ' + playScreens(g.c).length + (playScreens(g.c).length === 1 ? ' ecrã' : ' ecrãs') + '. Prolongue ou prepare a campanha seguinte.';
     acts = (cCamp ? '<button class="btn sm primary" data-a="extend" data-id="' + g.c.id + '">Prolongar 7 dias</button>' : '') + open + (cCamp ? ig : '');
   } else if (g.kind === 'vend') {
-    ico = 'calendar'; cls = 'warn'; title = 'Vídeo a sair: «' + esc(g.f ? g.f.name : '—') + '»';
-    txt = 'Sai da campanha «' + esc(g.c.name) + '» ' + whenTxt(g.d1) + '. ' + (g.left ? (g.left === 1 ? 'Continua 1 vídeo.' : 'Continuam ' + g.left + ' vídeos.') : 'Depois disso a campanha fica sem vídeo.');
+    const fs = g.fs && g.fs.length > 1 ? g.fs : null, nm = f=>'«' + esc(f ? f.name : '—') + '»';
+    ico = 'calendar'; cls = 'warn';
+    title = fs ? fs.length + ' vídeos a sair da campanha «' + esc(g.c.name) + '»' : 'Vídeo a sair: ' + nm(g.f);
+    txt = (fs ? 'Saem ' + whenTxt(g.d1) + ': ' + fs.map(nm).join(' · ') + '. ' : 'Sai da campanha «' + esc(g.c.name) + '» ' + whenTxt(g.d1) + '. ') + (g.left ? (g.left === 1 ? 'Continua 1 vídeo.' : 'Continuam ' + g.left + ' vídeos.') : 'Depois disso a campanha fica sem vídeo.');
     acts = open + (cCamp ? ig : '');
   } else if (g.kind === 'final') {
     ico = 'download'; cls = 'ok'; title = 'Relatório final de «' + esc(g.c.name) + '»';
