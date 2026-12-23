@@ -7766,7 +7766,7 @@ function viewReports() {
     bars += '<rect class="bar' + (peaks.indexOf(h) > -1 ? ' peak' : '') + '" data-h="' + h + '" data-v="' + Math.round(v) + '" tabindex="0" x="' + (L + h * bw + 3) + '" y="' + y(v) + '" width="' + (bw - 6) + '" height="' + bh + '" rx="3"/>';
     if (h % 3 === 0)bars += '<text class="ax" x="' + (L + h * bw + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + pad(h) + 'h</text>';
   });
-  const chart = '<div class="card"><div class="card-h"><h2>Visualizações por hora do dia</h2><span class="hint">Média diária · barras azuis: horas de pico</span></div><div class="card-b"><svg class="chart" id="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Visualizações estimadas por hora do dia">' + g + bars + '</svg><div class="readout" id="readout">Passe o rato por uma barra para ver o valor.</div></div></div>';
+  const chart = '<div class="card"><div class="card-h"><h2>Visualizações por hora do dia</h2><span class="hint">Média diária · barras destacadas: horas de pico</span></div><div class="card-b"><svg class="chart" id="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Visualizações estimadas por hora do dia">' + g + bars + '</svg><div class="readout" id="readout">Passe o rato por uma barra para ver o valor.</div></div></div>';
   let table;
   if (state.repCamp === 'all') {
     const m = {};
