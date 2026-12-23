@@ -1749,6 +1749,52 @@ iframe.prev-media {
 .chart .bar {
   fill: var(--bar);
 }
+.cs-det {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.cs-det summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.cs-list {
+  display: flex;
+  flex-direction: column;
+}
+.cs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.cs-row:first-child {
+  border-top: 0;
+}
+.cs-n {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cs-n .muted {
+  font-size: 13px;
+}
+.cs-row .pill {
+  white-space: normal;
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .cs-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .cs-row .pill {
+    text-align: left;
+  }
+}
 .chart .bar.peak {
   fill: var(--accent-edge);
 }
@@ -6734,10 +6780,46 @@ function campHist(c) {
   return '<details class="camp-hist"><summary>Histórico de alterações <small class="muted">(' + L.length + ')</small></summary>'
     + (L.length ? L.slice(0, 20).map(a=>'<div class="ch-row"><span class="muted">' + hFmt.format(new Date(a.t)) + '</span><span><b>' + esc(a.who) + '</b> · ' + esc(a.what) + (a.detail ? ' <span class="muted">' + esc(a.detail) + '</span>' : '') + '</span></div>').join('') : '<p class="hint" style="margin:8px 0 0">Ainda sem alterações registadas.</p>') + '</details>';
 }
+/* «A passar nos ecrãs»: por ecrã, diz se a campanha já está a passar, ainda está a chegar ou não está a passar agora (os problemas ficam na ficha do ecrã) */
+const campLP = {};   // por campanha: há quantos segundos cada ecrã a mostrou pela última vez (pedido ao servidor quando se abre a ficha)
+const LP_OK = 1800;  // até 30 min sem passagem ainda conta como «a passar»
+function lpTxt(sec) {return sec < 60 ? 'há instantes' : 'há ' + Math.round(sec / 60) + '\u00A0min';}
+function campScreens(c) {
+  const L = screensOf(c);
+  if (!c || !L.length) return '';
+  const st = statusOf(c), lp = campLP[c.id], el = lp ? (Date.now() - lp.t) / 1000 : 0;
+  const nxt = ()=>{const v = civs(c).map(x=>x[0]).filter(x=>x > hourNow).sort((a, b)=>a - b)[0]; return isNil(v) ? null : v;};
+  const row = function(s) {
+    let k = '', t = '';
+    if (st === 'Agendada') {k = 'n'; t = 'Ainda não começou · entra em ' + dFull.format(c.start);}
+    else if (st === 'Pausada') {k = 'n'; t = 'Não está a passar · campanha em pausa';}
+    else if (st === 'Terminada') {k = 'n'; t = 'Não está a passar · campanha terminada';}
+    else if (s.status === 'novo' || s.status === 'offline') {k = 'warn'; t = 'A chegar ao ecrã · passa quando ele ligar';}
+    else if (!isOnNow(s)) {k = 'n'; t = 'Não está a passar · ecrã desligado a esta hora';}
+    else if (!inIvs(civs(c), hourNow)) {const v = nxt(); k = 'n'; t = v === null ? 'Não está a passar · fora do horário da campanha' : 'Não está a passar · passa às ' + fmtHM(v);}
+    else if (playingOn(s).indexOf(c) < 0) {k = 'n'; t = 'Não está a passar agora';}
+    else if (!lp) {k = 'n'; t = 'A verificar…';}
+    else if (!isNil(lp.m[s.id]) && lp.m[s.id] + el <= LP_OK) {k = 'ok'; t = 'A passar · última passagem ' + lpTxt(lp.m[s.id] + el);}
+    else {k = 'warn'; t = 'A chegar ao ecrã · ainda sem passagem';}
+    return {k:k, h:'<div class="cs-row"><div class="cs-n"><b>' + esc(s.venue) + (s.spot ? ' · ' + esc(s.spot) : '') + '</b><span class="muted">' + esc(s.id) + (s.city ? ' · ' + esc(s.city) : '') + '</span></div><span class="pill ' + k + ' dot">' + t + '</span></div>'};
+  };
+  const R = L.map(row), ok = R.filter(r=>r.k === 'ok').length, arr = R.filter(r=>r.k === 'warn').length;
+  return '<details class="cs-det" data-id="' + esc(c.id) + '"><summary>A passar nos ecrãs <small class="muted">(' + ok + ' de ' + R.length + ' a passar' + (arr ? ' · ' + arr + ' a chegar' : '') + ')</small></summary><div class="cs-list">' + R.map(r=>r.h).join('') + '</div></details>';
+}
+async function campLPLoad(id) {
+  try {const r = await api('GET', '/api/campaigns/' + encodeURIComponent(id) + '/last-plays'); campLP[id] = {t:Date.now(), m:(r && r.last) || {}};} catch (e) {return;}
+  const el = document.querySelector('#modal-root .cs-det'), c = campById(id);
+  if (!el || !c || el.dataset.id !== id) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = campScreens(c);
+  const nu = tmp.firstElementChild; if (!nu) return;
+  if (el.open)nu.open = true;
+  el.replaceWith(nu);
+}
 function campModal(id) {
   const ex = id ? campById(id) : null;
   const ro = !can('campanhas.gerir');
   if (!ex && ro) return;
+  if (ex)delete campLP[ex.id];   // «A passar nos ecrãs» pede sempre dados frescos ao abrir
   const c = ex || {name:'', client:'', venues:[], start:today, end:addDays(today, 14), h0:7, h1:24, ppm:1, priority:'Normal', dur:10, items:[]};
   modal('<form data-form="campaign" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? (ro ? 'Campanha' : 'Editar campanha') : 'Nova campanha') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><fieldset class="fs"' + (ro ? ' disabled' : '') + '><div class="modal-b">'
     + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours"></div></div>'
@@ -6749,11 +6831,12 @@ function campModal(id) {
     + '<div class="grid2"><div class="field"><label for="c-dur">Duração do vídeo (segundos)</label><input id="c-dur" type="number" name="dur" min="3" max="60" step="1" value="' + c.dur + '"></div><div class="field"><label for="c-mod">Modalidade de passagem (mínimo)</label><select id="c-mod" name="mod" data-a-change="mod-change">' + modOpts(c.ppm) + '</select><input id="c-ppm" type="number" name="ppm" min="0.2" max="12" step="any" value="' + c.ppm + '" aria-label="Passagens por minuto (mínimo)" style="margin-top:6px;' + (modIdx(c.ppm) < 0 ? '' : 'display:none') + '"></div></div><p class="hint hint-x" id="ppm-hint" style="margin:-6px 0 14px">' + ppmHint(c.ppm, c.dur) + '</p><div class="grid2"><div class="field"><label for="c-pri">Prioridade</label><select id="c-pri" name="priority">' + ['Alta', 'Normal'].map(p=>'<option' + (p === c.priority ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div></div><p class="hint hint-x" style="margin:-6px 0 14px"><b>Alta:</b> a plataforma garante as passagens por minuto que definiu acima, repetindo a campanha no loop as vezes que forem precisas (as outras passam menos vezes). <b>Normal:</b> passa 1 vez por volta; se o loop for longo, pode ficar abaixo do mínimo e aparece um aviso.</p>'
     + shareField(c) + itemsField(c) + '<div id="asp-hint"></div><div class="field" id="auto-box" hidden><label class="row-check"><input type="checkbox" name="autoVaga"' + (c.autoVaga ? ' checked' : '') + '><span>Se no dia em que a campanha entra já não houver vaga, aumentar uma vaga a estes ecrãs automaticamente</span></label><p class="hint" id="auto-note" style="margin:4px 0 0"></p></div>'
     + (ro ? '' : '<div class="ai-box"><button type="button" class="btn sm" data-a="ai-window">' + ic('spark') + 'Sugerir horário com IA</button><span class="hint" id="ai-msg">A IA escolhe a janela com mais passagem de pessoas, mantendo a mesma duração.</span></div>')
-    + '<p class="err" id="form-err" role="alert"></p>' + campHist(ex) + '</div></fieldset>'
+    + '<p class="err" id="form-err" role="alert"></p>' + (ex ? campScreens(ex) : '') + campHist(ex) + '</div></fieldset>'
     + '<div class="modal-f">' + (ro ? '<button type="button" class="btn primary" data-a="close">Fechar</button>' : (ex && can('campanhas.gerir') ? '<button type="button" class="btn" data-a="del-camp" data-id="' + ex.id + '" style="color:var(--bad)' + (statusOf(ex) === 'Terminada' ? ';margin-right:auto' : '') + '"' + LK() + '>Eliminar</button>' : '') + (ex && statusOf(ex) !== 'Terminada' ? '<button type="button" class="btn" data-a="camp-pause" data-id="' + ex.id + '" style="margin-right:auto">' + ic(statusOf(ex) === 'Pausada' ? 'play' : 'pause') + (statusOf(ex) === 'Pausada' ? 'Retomar campanha' : 'Pausar campanha') + '</button>' : '') + '<button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (ex ? 'Guardar alterações' : 'Criar campanha') + '</button>') + '</div></form>');
   const i = $('#c-name'); if (i && !ro)i.focus();
   aspectHint();
   hintsInit($('#modal-root form[data-form="campaign"]'));
+  if (ex)campLPLoad(ex.id);
 }
 /* cada explicação do formulário fica escondida; ao lado do título do campo há um «i» discreto que a abre */
 function hintsInit(f) {

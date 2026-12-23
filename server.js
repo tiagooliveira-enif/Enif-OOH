@@ -1601,6 +1601,16 @@ const router = async (req, res) => {
     return send(res, 200, { total: tot, rows });
   }
   if (p === '/api/plays' && m === 'GET') return playsApi(res, u, needUser(req, u));
+  if ((r = /^\/api\/campaigns\/([\w.-]+)\/last-plays$/.exec(p)) && m === 'GET') {   // «A passar nos ecrãs» na ficha da campanha: há quanto tempo cada ecrã mostrou a campanha (só as últimas 6 h)
+    const user = needUser(req, u); need(user, 'campanhas.ver');
+    const c = getDoc('campaigns', r[1]); if (!c) throw new HttpError(404, 'Campanha não existe');
+    const now = Date.now(), since = now - 6 * 3600000, last = {};
+    docs('screens').filter(sc => (c.venues || []).includes(sc.venue)).forEach(sc => {
+      const x = q1('SELECT MAX(ts) t FROM plays WHERE screen=? AND ts>=? AND camp=? AND ok=1', sc.id, since, c.id);
+      if (x && x.t) last[sc.id] = Math.max(0, Math.round((now - x.t) / 1000));
+    });
+    return send(res, 200, { last });
+  }
   if ((r = /^\/api\/screens\/([\w.-]+)\/restart$/.exec(p)) && m === 'POST') {
     const user = needUser(req, u); need(user, 'ecras.gerir');
     if (!getDoc('screens', r[1])) throw new HttpError(404, 'Ecrã não existe');
