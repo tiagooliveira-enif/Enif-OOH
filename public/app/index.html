@@ -3430,7 +3430,7 @@ button.avatar {
   white-space: nowrap;
 }
 .field:has(.ci-only-cb:checked) .ci-onlybtn {
-  background: var(--accent, #6c63ff);
+  background: var(--accent);
   border-color: transparent;
   color: var(--accent-ink, #fff);
 }
@@ -7042,7 +7042,9 @@ const MANUAL = {
    ['Veja só um ecrã', 'No seletor «Todos os ecrãs», ao lado da pesquisa, escolha um ecrã: o calendário mostra apenas as campanhas que passam nesse ecrã. Pode juntar com a pesquisa.'],
    ['Abra uma campanha', 'Carregue nela para ver os detalhes ou, se tiver permissão, para a editar.'],
    ['Veja o histórico de alterações', 'No fundo da janela da campanha, «Histórico de alterações» (fechado) lista quem a criou ou alterou e quando. Só o administrador o vê. Se mudar o nome da campanha, o histórico anterior deixa de aparecer, porque é procurado pelo nome.', 'admin'],
-   ['Avisos de ajuste automático', 'Quando um conteúdo é redimensionado para o ecrã (mesma proporção), a playlist mostra o aviso «Ajuste automático». Sai sozinho 2 horas depois de aparecer. Se quiser tirá-los antes, carregue em «Ocultar avisos de ajuste»; «Mostrar» traz-os de volta.'],
+   ['Veja se a campanha está a passar', 'No fundo da janela de uma campanha já criada, «A passar nos ecrãs» (fechado) mostra, ecrã a ecrã, se está a passar (com a última passagem), se ainda está a chegar ao ecrã ou se não está a passar agora e porquê. Os problemas do ecrã ficam na ficha do ecrã.'],
+   ['Aviso «ainda não passou»', 'Se uma campanha devia estar a passar num ecrã online e não passou nos últimos 15 minutos, aparece em «Precisa de atenção», no Painel. Sai sozinho quando a campanha passar. Só aparece no Painel: não há e-mail nem aviso no computador.'],
+   ['Avisos de ajuste automático', 'Quando um conteúdo é redimensionado para o ecrã (mesma proporção), a ficha do ecrã mostra, em «Playlist», uma linha fechada «Ajuste automático» (carregue na setinha para ver a lista). Sai sozinho 2 horas depois de aparecer. Se quiser tirá-los antes, carregue em «Ocultar avisos de ajuste»; «Mostrar» traz-os de volta.'],
    ['Ignore avisos que não importam', 'Na ficha do ecrã, em «Playlist», os avisos de passagens por minuto e os avisos informativos têm o botão «Ignorar». O aviso desaparece e fica guardado na sua conta; se mudar as campanhas ou as horas, volta a aparecer. «Voltar a mostrar» traz de novo os ignorados. Os conflitos graves, como campanhas que ficam de fora por falta de vagas, não se ignoram.', 'campanhas.gerir'],
    ['Eliminar uma campanha', 'Abra a campanha e carregue em «Eliminar», à esquerda. Pede confirmação, diz o que acontece (sai dos ecrãs, do calendário e dos relatórios) e não dá para desfazer. Para parar só por uns dias, use «Pausar campanha». Se enganou nos dados, pode eliminar e criar de novo.', 'campanhas.gerir'],
    ['Pause ou retome', 'Dentro da campanha, «Pausar campanha» tira-a de todos os ecrãs até carregar em «Retomar campanha». Os dias anteriores não mudam nos relatórios.', 'campanhas.gerir']]},

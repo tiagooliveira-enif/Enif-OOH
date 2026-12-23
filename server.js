@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS live(screen TEXT PRIMARY KEY, first_seen INTEGER, las
 CREATE TABLE IF NOT EXISTS boots(screen TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(screen,ts));
 CREATE TABLE IF NOT EXISTS beats(screen TEXT NOT NULL, minute INTEGER NOT NULL, PRIMARY KEY(screen,minute));
 CREATE TABLE IF NOT EXISTS plays(pid TEXT PRIMARY KEY, screen TEXT, camp TEXT, file TEXT, ts INTEGER, day TEXT, hour INTEGER, dur REAL, ok INTEGER);
+CREATE TABLE IF NOT EXISTS camp_saved(camp TEXT PRIMARY KEY, ts INTEGER NOT NULL);                  -- quando cada campanha foi criada ou alterada pela última vez (o aviso «ainda não passou» conta daí)
 CREATE INDEX IF NOT EXISTS plays_ts ON plays(ts);                                -- o painel pergunta «nas últimas 24 h» sem índice lia a tabela toda (com 3 milhões de passagens: 2,3 s por pedido)
 CREATE INDEX IF NOT EXISTS plays_scr_ts ON plays(screen,ts);
 CREATE INDEX IF NOT EXISTS plays_rep ON plays(day,screen,camp,file,hour,ok,dur);   -- cobre a soma dos Relatórios (sem ir à tabela) e as consultas por dia
@@ -387,13 +388,13 @@ function applyOp(user, op) {
     }
   } else if (coll === 'campaigns') {
     const n = cleanCampaign(d, id, old);
-    if (!old) { need(user, 'campanhas.gerir'); putDoc('campaigns', id, n); audit(user, 'Criou a campanha', n.name); return; }
+    if (!old) { need(user, 'campanhas.gerir'); putDoc('campaigns', id, n); run('INSERT OR REPLACE INTO camp_saved(camp,ts) VALUES(?,?)', id, Date.now()); audit(user, 'Criou a campanha', n.name); return; }
     const ch = diffKeys(n, old);
     if (ch.length && !(ch.length === 1 && ch[0] === 'items' && A.can(user, 'conteudos.gerir'))) need(user, 'campanhas.gerir');
     if (ch.length) {
       // se a data de fim mudou, o aviso de fim volta a poder sair para a nova data
       if (ch.indexOf('end') > -1) delete n.warnFor;
-      putDoc('campaigns', id, n);
+      putDoc('campaigns', id, n); run('INSERT OR REPLACE INTO camp_saved(camp,ts) VALUES(?,?)', id, Date.now());
       const op0 = (old.pauses || []).filter(p => !p.to).length, op1 = n.pauses.filter(p => !p.to).length;
       if (ch.indexOf('pauses') > -1 && op1 > op0) audit(user, 'Pausou a campanha', n.name);
       else if (ch.indexOf('pauses') > -1 && op1 < op0) audit(user, 'Retomou a campanha', n.name);
@@ -568,6 +569,42 @@ function underList() {
   underCache = { at: now, list };
   return list;
 }
+/* «ainda não passou»: campanha que, pelo loop, devia estar a passar num ecrã online e não passou nos últimos 15 minutos (ou 2 voltas completas, se o loop for longo).
+   Só conta se a campanha e o ecrã já existem há mais tempo do que isso, o ecrã esteve ligado nesse intervalo e não tem passagens por enviar.
+   Sai sozinho assim que a campanha passa. Só aparece no Painel: não vai por e-mail nem aviso no computador. Guardado 1 minuto. */
+const NOPASS_MS = 15 * 60000;
+let nopassCache = { at: 0, list: [] };
+function nopassList() {
+  const now = Date.now();
+  if (now - nopassCache.at < (process.env.ENIF_NOPASS_CACHE_MS === undefined ? 60000 : +process.env.ENIF_NOPASS_CACHE_MS)) return nopassCache.list;   // (a variável só serve os testes)
+  const ln = S.lisbonNow(TZ), all = docs('campaigns'), camps = all.filter(c => S.statusOf(c, ln.date) === 'Ativa' && !c.house), ctx = sharedCtx(), by = {};
+  if (camps.length) docs('screens').forEach(sc => {
+    const lv = q1('SELECT first_seen,last_seen,queue FROM live WHERE screen=?', sc.id);
+    if (!lv || !lv.first_seen || now - lv.last_seen > ONLINE_MS || lv.queue > 0) return;
+    if (!S.screenOn(sc, ln.h)) return;
+    const lim = sc.limit || 14, cur = S.loopFrom(S.playlistOf(sc, all, ctx, ln.date), lim, ln.date, ln.h, sc, ctx);
+    const win = Math.max(NOPASS_MS, Math.ceil((cur.cycle || 0) * (cur.per || 1) * 2) * 1000);       // pelo menos 15 min, ou duas voltas completas se o loop for longo
+    const bf = S.lisbonNow(TZ, new Date(now - win));
+    if (!S.screenOn(sc, bf.h)) return;
+    const before = S.loopFrom(S.playlistOf(sc, all, ctx, bf.date), lim, bf.date, bf.h, sc, ctx);
+    const beats = q1('SELECT COUNT(*) n FROM beats WHERE screen=? AND minute>=?', sc.id, Math.floor((now - win) / 60000)).n;
+    if (beats < Math.floor(win / 60000 * 0.7)) return;                                             // o ecrã não esteve ligado todo o intervalo
+    cur.loop.forEach(c => {
+      if (c.house || !camps.some(x => x.id === c.id) || !before.loop.some(x => x.id === c.id)) return;
+      const sv = q1('SELECT ts FROM camp_saved WHERE camp=?', c.id);
+      if (now - Math.max(lv.first_seen, sv ? sv.ts : 0) < win) return;                             // campanha ou ecrã acabados de entrar
+      if (q1('SELECT 1 x FROM plays WHERE screen=? AND camp=? AND ok=1 AND ts>=? LIMIT 1', sc.id, c.id, now - win)) return;
+      (by[c.id] = by[c.id] || []).push(sc);
+    });
+  });
+  const day = ln.date, list = Object.keys(by).map(cid => {
+    const c = all.find(x => x.id === cid), scs = by[cid], one = scs.length === 1;
+    return { id: 'np-' + cid + '-' + day, camp: cid, screen: one ? scs[0].id : null, title: '«' + c.name + '» ainda não passou' + (one ? '' : ' em ' + scs.length + ' ecrãs'),
+      detail: (one ? 'O ecrã está online e a campanha devia estar a passar, mas não passou nos últimos 15 minutos.' : 'Os ecrãs ' + scs.map(x => x.id).join(', ') + ' estão online e a campanha devia estar a passar, mas não passou nos últimos 15 minutos.') + ' Pode estar a receber o vídeo; se continuar assim, veja o ecrã. O aviso sai sozinho quando passar.' };
+  });
+  nopassCache = { at: now, list };
+  return list;
+}
 const FAIL_WIN_H = 2;   // janela do aviso «Falhas de reprodução» (horas)
 /* disco do servidor quase cheio (menos de 10 % livre): aparece no Painel e no sino, e vai por e-mail e aviso no computador */
 function srvDiskAlert(date) {
@@ -653,6 +690,7 @@ function screenViews(withKeys) {
     if (resolved.has(u.id)) return;
     alerts.push({ id: u.id, sev: 'warn', screen: u.screen, camp: u.camp, title: u.title, detail: 'Passou ' + u.pct + ' % das passagens previstas nas últimas 24 h (cerca de ' + u.miss + ' em falta). Principal causa: ' + u.cause + '. Não aparece nos relatórios.', time: fmtHM(Date.now()) });
   });
+  nopassList().forEach(u => { if (!resolved.has(u.id)) alerts.push({ id: u.id, sev: 'warn', screen: u.screen, camp: u.camp, title: u.title, detail: u.detail, time: fmtHM(Date.now()) }); });
   { const sd = srvDiskAlert(ln.date); if (sd && !resolved.has(sd.id)) alerts.push(Object.assign(sd, { time: fmtHM(Date.now()) })); }
   { const xa = extBackupAlert(ln.date); if (xa && !resolved.has(xa.id)) alerts.push(Object.assign(xa, { time: fmtHM(Date.now()) })); }
   ((getDoc('settings', 'autovagas') || {}).list || []).forEach(a => {            // aviso geral (não é de um ecrã): fica até ser resolvido
