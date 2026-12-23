@@ -1758,6 +1758,14 @@ iframe.prev-media {
   cursor: pointer;
   font-weight: 600;
 }
+.fit-det {
+  margin: 8px 0;
+}
+.fit-det summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
 .cs-list {
   display: flex;
   flex-direction: column;
@@ -4811,7 +4819,7 @@ const venues = [];
 const screens = [], campaigns = [], contents = [], folders = [], users = [];
 let alerts = [];
 /* ---------- compatibilidade conteúdo-ecrã: mesma proporção; se a resolução não for igual, ajusta-se (diferença máxima de 10 px) ---------- */
-const FIT_PX = 10, FIT_MS = 24 * 3600000;   /* os avisos «Ajuste automático» saem 24 h depois de aparecerem */
+const FIT_PX = 10, FIT_MS = 2 * 3600000;   /* os avisos «Ajuste automático» saem 2 h depois de aparecerem (contadas desde a primeira vez que se abre a ficha) */
 const dimsOf = function(res) {const m = /(\d+)\s*[×x]\s*(\d+)/.exec(res || ''); return m && +m[1] > 0 && +m[2] > 0 ? {w:+m[1], h:+m[2]} : null;};
 function fitOf(f, s) {
   const a = f && f.type !== 'HTML5' ? dimsOf(f.res) : null, b = dimsOf(s.res);   /* a margem oculta não conta para a compatibilidade */
@@ -6108,10 +6116,10 @@ function screenNotes(s) {
       const k = s.id + '-' + f.id + '-' + c.id, seen = state.fitSeen[k] || (state.fitSeen[k] = Date.now());
       if (Date.now() - seen > FIT_MS) return;
       if (hideFit) {nFit++; return;}
-      fitOut.push('<div class="pl-warn info">' + ic('check') + '<span><b>Ajuste automático.</b> «' + esc(f.name) + '» (' + esc(c.name) + ') foi ' + n + '.</span></div>');
+      fitOut.push('<div class="pl-warn info">' + ic('check') + '<span>«' + esc(f.name) + '» (' + esc(c.name) + ') foi ' + n + '.</span></div>');
     });
   });
-  if (fitOut.length)out.push(fitOut.join('') + '<p class="hint"><button class="btn sm ghost" data-a="fit-hide" data-id="' + s.id + '">Ocultar avisos de ajuste</button></p>');
+  if (fitOut.length)out.push('<details class="fit-det"><summary>Ajuste automático <small class="muted">(' + fitOut.length + (fitOut.length === 1 ? ' conteúdo redimensionado' : ' conteúdos redimensionados') + ', mesma proporção)</small></summary>' + fitOut.join('') + '<p class="hint"><button class="btn sm ghost" data-a="fit-hide" data-id="' + s.id + '">Ocultar avisos de ajuste</button></p></details>');
   if (hideFit && nFit)out.push('<p class="hint">' + (nFit === 1 ? '1 aviso de ajuste oculto.' : nFit + ' avisos de ajuste ocultos.') + ' <button class="btn sm ghost" data-a="fit-show" data-id="' + s.id + '">Mostrar</button></p>');
   return out.join('');
 }
@@ -7034,7 +7042,7 @@ const MANUAL = {
    ['Veja só um ecrã', 'No seletor «Todos os ecrãs», ao lado da pesquisa, escolha um ecrã: o calendário mostra apenas as campanhas que passam nesse ecrã. Pode juntar com a pesquisa.'],
    ['Abra uma campanha', 'Carregue nela para ver os detalhes ou, se tiver permissão, para a editar.'],
    ['Veja o histórico de alterações', 'No fundo da janela da campanha, «Histórico de alterações» (fechado) lista quem a criou ou alterou e quando. Só o administrador o vê. Se mudar o nome da campanha, o histórico anterior deixa de aparecer, porque é procurado pelo nome.', 'admin'],
-   ['Avisos de ajuste automático', 'Quando um conteúdo é redimensionado para o ecrã (mesma proporção), a playlist mostra o aviso «Ajuste automático». Sai sozinho 24 horas depois de aparecer. Se quiser tirá-los antes, carregue em «Ocultar avisos de ajuste»; «Mostrar» traz-os de volta.'],
+   ['Avisos de ajuste automático', 'Quando um conteúdo é redimensionado para o ecrã (mesma proporção), a playlist mostra o aviso «Ajuste automático». Sai sozinho 2 horas depois de aparecer. Se quiser tirá-los antes, carregue em «Ocultar avisos de ajuste»; «Mostrar» traz-os de volta.'],
    ['Ignore avisos que não importam', 'Na ficha do ecrã, em «Playlist», os avisos de passagens por minuto e os avisos informativos têm o botão «Ignorar». O aviso desaparece e fica guardado na sua conta; se mudar as campanhas ou as horas, volta a aparecer. «Voltar a mostrar» traz de novo os ignorados. Os conflitos graves, como campanhas que ficam de fora por falta de vagas, não se ignoram.', 'campanhas.gerir'],
    ['Eliminar uma campanha', 'Abra a campanha e carregue em «Eliminar», à esquerda. Pede confirmação, diz o que acontece (sai dos ecrãs, do calendário e dos relatórios) e não dá para desfazer. Para parar só por uns dias, use «Pausar campanha». Se enganou nos dados, pode eliminar e criar de novo.', 'campanhas.gerir'],
    ['Pause ou retome', 'Dentro da campanha, «Pausar campanha» tira-a de todos os ecrãs até carregar em «Retomar campanha». Os dias anteriores não mudam nos relatórios.', 'campanhas.gerir']]},

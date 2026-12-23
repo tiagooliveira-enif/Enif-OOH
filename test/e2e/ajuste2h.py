@@ -1,4 +1,4 @@
-"""Os avisos «Ajuste automático» da playlist aparecem ao início e saem 24 h depois. Também se podem ocultar com um botão. Corre: python3 test/e2e/ajuste24h.py"""
+"""Os avisos «Ajuste automático» da playlist aparecem numa linha fechada (com a contagem) e saem 2 h depois da primeira vez que se abre a ficha. Também se podem ocultar com um botão. Corre: python3 test/e2e/ajuste2h.py"""
 import subprocess, os, json, time, urllib.request, tempfile, threading, http.server, datetime
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -59,7 +59,11 @@ try:
         fs = (me.get('ui') or {}).get('fitSeen') or {}
         ok('a hora do primeiro aviso fica guardada na conta', len(fs) == 1)
         entrar()
-        ok('continua a aparecer nas primeiras 24 h', 'Ajuste automático' in pg.inner_text('body'))
+        ok('continua a aparecer nas primeiras 2 h', 'Ajuste automático' in pg.inner_text('body'))
+        det = pg.locator('.fit-det')
+        ok('vem numa só linha fechada, com a contagem e sem a lista à vista', det.count() == 1 and det.get_attribute('open') is None and 'conteúdo redimensionado' in det.locator('summary').inner_text() and not det.locator('.pl-warn').first.is_visible())
+        det.locator('summary').click(); time.sleep(.3)
+        ok('ao abrir a setinha aparecem os avisos e o botão «Ocultar»', det.locator('.pl-warn').first.is_visible() and det.locator('[data-a=fit-hide]').is_visible())
         pg.click('[data-a=fit-hide]'); time.sleep(.6)
         ok('«Ocultar avisos de ajuste» esconde-os e deixa a nota «oculto»', 'Ajuste automático' not in pg.inner_text('body') and 'oculto' in pg.inner_text('body'))
         time.sleep(1.5); entrar()
@@ -68,11 +72,11 @@ try:
         ok('«Mostrar» traz-os de volta', 'Ajuste automático' in pg.inner_text('body'))
         time.sleep(1.5)
         me = [u for u in call('GET', '/api/state', tok=tok)['users'] if u.get('admin')][0]
-        ui = dict(me.get('ui') or {}); ui['fitSeen'] = {k: int(time.time() * 1000) - 25 * 3600 * 1000 for k in fs}
+        ui = dict(me.get('ui') or {}); ui['fitSeen'] = {k: int(time.time() * 1000) - 3 * 3600 * 1000 for k in fs}
         doc = dict(me); doc['ui'] = ui
         call('POST', '/api/sync', {'ops': [{'op': 'put', 'coll': 'users', 'id': me['id'], 'doc': doc, 'keys': ['ui']}]}, tok)
         entrar()
-        ok('passadas 24 h o aviso sai', 'Ajuste automático' not in pg.inner_text('body'))
+        ok('passadas 2 h o aviso (e a linha toda) sai', 'Ajuste automático' not in pg.inner_text('body') and pg.locator('.fit-det').count() == 0)
         ok('zero erros na consola', not errs)
         br.close()
 finally:
