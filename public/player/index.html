@@ -163,8 +163,10 @@ body {
   inset: 0;
   display: none;
   place-items: center;
-  background: #0b1020;
+  background: radial-gradient(900px 600px at 50% 40%, rgba(255, 200, 40, 0.09), transparent 62%), #0a0b0e;
+  color: #f1f2f4;
   cursor: auto;
+  overflow: hidden;
   z-index: 60;
 }
 #setup form {
@@ -172,17 +174,54 @@ body {
   gap: 12px;
   width: 320px;
 }
+#setup .mk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+#setup svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 8px rgba(255, 200, 40, 0.4));
+}
+#setup .mk b {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+#setup .mk b span {
+  font-weight: 300;
+  color: #c2c5ca;
+  margin-left: 0.3em;
+}
+#setup h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
 #setup input,
 #setup button {
   padding: 12px;
   border-radius: 10px;
-  border: 0;
   font-size: 16px;
 }
+#setup input {
+  background: rgba(28, 29, 32, 0.9);
+  color: #f1f2f4;
+  border: 1px solid rgba(241, 242, 244, 0.12);
+  outline: 0;
+}
+#setup input::placeholder {
+  color: #8d9097;
+}
+#setup input:focus {
+  border-color: rgba(255, 200, 40, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 200, 40, 0.12);
+}
 #setup button {
-  background: #1d5fe5;
-  color: #fff;
+  background: #f1f2f4;
+  color: #0a0b0e;
   font-weight: 600;
+  border: 0;
 }
 </style>
 </head>
@@ -192,7 +231,7 @@ body {
 <div id="off"></div>
 <div id="test"></div>
 <div id="dbg"></div>
-<div id="setup"><form id="setup-f"><h2>Configurar ecrã</h2><input name="code" placeholder="Código (ex.: ECR-001)" required><input name="key" placeholder="Chave do ecrã" required><button>Guardar e iniciar</button></form></div>
+<div id="setup"><form id="setup-f"><div class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffc828" d="M12 1.5c.5 5.2 2.5 8.2 5.2 9.6 1.6.8 3.8 1.2 5.3.9-1.5.3-3.7.1-5.3.9-2.7 1.4-4.7 4.4-5.2 9.6-.5-5.2-2.5-8.2-5.2-9.6-1.6-.8-3.8-.6-5.3-.9 1.5.3 3.7-.1 5.3-.9C9.5 9.7 11.5 6.7 12 1.5z"/></svg><b>Enif<span>DOOH</span></b></div><h2>Configurar ecrã</h2><input name="code" placeholder="Código (ex.: ECR-001)" required><input name="key" placeholder="Chave do ecrã" required><button>Guardar e iniciar</button></form></div>
 <script>
 (function() {
 'use strict';
