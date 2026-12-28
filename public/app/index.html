@@ -6030,7 +6030,7 @@ function viewDash() {
     return '<button type="button" class="stile ' + (pl.length ? '' : dot) + '" data-a="open-screen" data-id="' + s.id + '"' + (pl.length ? ' title="' + esc(pl.map(c=>c.name).join(' · ')) + '"' : '') + '><span class="st-h"><i class="dot ' + dot + '"></i><span class="st-n">' + esc(s.venue) + '</span></span><span class="st-s">' + esc(s.spot) + '</span>' + val + '</button>';
   }).join('') + '</div>' : '<div class="empty">Ainda não há ecrãs.</div>';
   const playing = byScr ? playScr : playCamp;
-  const playTog = '<div class="seg" role="group" aria-label="Ver por"><button type="button" data-a="play-view" data-m="camp" aria-pressed="' + (!byScr) + '">Por campanha</button><button type="button" data-a="play-view" data-m="screen" aria-pressed="' + byScr + '">Por ecrã</button></div>';
+  const playTog = '<div class="seg" role="group" aria-label="Ver por"><button type="button" data-a="play-view" data-m="screen" aria-pressed="' + byScr + '">Por ecrã</button><button type="button" data-a="play-view" data-m="camp" aria-pressed="' + (!byScr) + '">Por campanha</button></div>';
   const sg = suggestions(), cRep = can('relatorios.ver');
   const fewCtl = can('ecras.gerir') ? '<div class="few-ctl"><label for="few-min">Avisar ecrãs com menos de</label><span class="few-n"><input id="few-min" type="number" min="0" max="99" step="1" value="' + state.fewMin + '" data-a-change="few-min"><span>campanhas ativas</span></span></div>' : '';
   const ai = (sg.length ? sg.slice(0, 6).map(g=>sugHtml(g, cCamp, cSee, cRep)).join('') + (sg.length > 6 ? '<p class="hint">Mais ' + (sg.length - 6) + (sg.length - 6 === 1 ? ' sugestão' : ' sugestões') + ' depois de resolver estas.</p>' : '') : '<div class="empty">Sem sugestões por agora.</div>') + fewCtl;
@@ -7067,7 +7067,7 @@ const MANUAL = {
    ['Reciclagem', 'Apagado o prazo, o ficheiro vai para a «Reciclagem» durante 30 dias, onde «Restaurar» o devolve à biblioteca. Depois é apagado de vez; os relatórios das campanhas terminadas mantêm-se. O botão «Eliminar tudo» (no topo da Reciclagem) apaga de vez tudo o que lá está, depois de pedir confirmação; não se pode desfazer.', 'conteudos.gerir'],
    ['Mudar os prazos', 'O administrador altera os dias na barra por cima da biblioteca.', 'admin']]}],
   tips:[['A associação de um conteúdo a uma campanha faz-se na própria campanha, onde define as datas.'], ['Prefira vídeo MP4 (H.264) e confira o espaço do servidor no topo da página.']]},
- relatorios:{t:'Relatórios', intro:'Aqui vê quanto as campanhas passaram e quantas pessoas viram, e exporta o relatório para o cliente. Tem dois separadores: «Visão geral», para qualquer período, e «Resumo anual por cliente», para o que cada cliente teve num ano.', blocks:[
+ relatorios:{t:'Relatórios', intro:'Aqui vê quanto as campanhas passaram e quantas pessoas viram, e exporta o relatório para o cliente. Tem dois separadores: «Visão geral», para qualquer período, e «Resumo anual por cliente», para o que cada cliente teve num ano, num semestre ou num trimestre.', blocks:[
   {h:'Consultar os números (Visão geral)', steps:[
    ['Escolha o período', '7 dias, 30 dias ou «Personalizado», onde indica as datas de início e fim.'],
    ['Filtre o que quer ver', 'Carregue em «Campanha» para abrir a lista: pesquise pelo nome da campanha ou do cliente, ou escolha num dos grupos (A decorrer, Agendadas, Terminadas). Ao escolher uma campanha, o período passa a ser o da própria campanha. Depois escolha o «Vídeo» (quando a campanha tem vários) e os «Ecrãs».'],
@@ -7075,8 +7075,8 @@ const MANUAL = {
    ['Veja os detalhes', 'O gráfico mostra as horas com mais visualizações, a tabela «Por ecrã» compara os ecrãs e o «Registo de emissão» lista o que passou.']]},
   {h:'Resumo anual por cliente', steps:[
    ['Abra o separador', 'No topo de «Relatórios», carregue em «Resumo anual por cliente». O outro separador, «Visão geral», é onde escolhe um período à sua medida.'],
-   ['Escolha o cliente e o ano', 'Os clientes são os que estão escritos nas campanhas; nomes que só mudam nas maiúsculas, nos acentos ou nos espaços contam como o mesmo cliente. Abre no ano passado, se houver dados. Só conta o que passou entre 1 de janeiro e 31 de dezembro desse ano (no ano em curso, até hoje), mesmo que a campanha tenha começado antes ou acabe depois.'],
-   ['Leia o resumo', 'Em cima, uma frase-resumo e o número de campanhas, as passagens, as visualizações estimadas e os ecrãs. As passagens e as visualizações mostram a diferença face ao ano anterior (só aparece se o cliente já tinha campanhas nesse ano; no ano em curso compara o mesmo período). As campanhas que existiram nesse ano mas não passaram aparecem com «Sem passagens». Depois, uma tabela por campanha (com as datas em que passou nesse ano) e outra por mês.'],
+   ['Escolha o cliente, o ano e o período', 'Os clientes são os que estão escritos nas campanhas; nomes que só mudam nas maiúsculas, nos acentos ou nos espaços contam como o mesmo cliente. Abre no ano passado, se houver dados. Em «Período» escolhe «Ano inteiro», um semestre ou um trimestre. Só conta o que passou dentro desse período (num período que ainda não acabou, até hoje), mesmo que a campanha tenha começado antes ou acabe depois.'],
+   ['Leia o resumo', 'Em cima, uma frase-resumo e o número de campanhas, as passagens, as visualizações estimadas e os ecrãs. As passagens e as visualizações mostram a diferença face ao mesmo período do ano anterior (só aparece se o cliente já tinha campanhas nesse ano). As campanhas que existiram nesse período mas não passaram aparecem com «Sem passagens». Depois, uma tabela por campanha (com as datas em que passou) e outra por mês.'],
    ['Descarregue e envie', 'Com permissão para exportar, «Exportar PDF» cria um documento só com texto e números, sem imagens: totais, resumo, por campanha, gráfico e tabela por mês, os ecrãs onde passou e notas. Fica pronto para enviar ao cliente.']]},
   {h:'Exportar o relatório', need:'relatorios.exportar', go:1, steps:[
    ['Carregue em «Exportar PDF»', 'No topo da página. Abre a janela onde escolhe o que vai no relatório.'],
@@ -7834,13 +7834,29 @@ function anYears() {
   let y0 = today.getFullYear(); campaigns.forEach(function(c) {y0 = Math.min(y0, c.start.getFullYear());});
   const l = []; for (let y = today.getFullYear(); y >= y0; y--)l.push(y); return l;
 }
-function anRange(Y) {
-  const f = parseISO(Y + '-01-01'); let t = parseISO(Y + '-12-31'); if (t > today)t = today;
-  return t < f ? null : {from:f, to:t, N:dayDiff(t, f) + 1, custom:true};
+/* períodos: ano inteiro, semestres e trimestres */
+const AN_PERS = [['ano', 'Ano inteiro', ''], ['s1', '1.º semestre', 'jan a jun'], ['s2', '2.º semestre', 'jul a dez'], ['t1', '1.º trimestre', 'jan a mar'], ['t2', '2.º trimestre', 'abr a jun'], ['t3', '3.º trimestre', 'jul a set'], ['t4', '4.º trimestre', 'out a dez']];
+const AN_M = {ano:[0, 11], s1:[0, 5], s2:[6, 11], t1:[0, 2], t2:[3, 5], t3:[6, 8], t4:[9, 11]};
+const anPerName = pk=>(AN_PERS.filter(p=>p[0] === pk)[0] || AN_PERS[0])[1];
+/* a lista do seletor: «Ano inteiro» e, em grupos, os semestres e os trimestres, cada um com os meses que cobre */
+function anPerOpts(pk) {
+  const o = p=>'<option value="' + p[0] + '"' + (p[0] === pk ? ' selected' : '') + '>' + p[1] + (p[2] ? ' (' + p[2] + ')' : '') + '</option>';
+  const g = (t, ks)=>'<optgroup label="' + t + '">' + AN_PERS.filter(p=>ks.indexOf(p[0]) > -1).map(o).join('') + '</optgroup>';
+  return o(AN_PERS[0]) + g('Semestres', ['s1', 's2']) + g('Trimestres', ['t1', 't2', 't3', 't4']);
 }
-/* o ano anterior, para comparar: o ano inteiro, ou o mesmo período (do 1 de janeiro ao mesmo dia) se o ano em curso ainda não acabou */
+function anPerTxt(pk, Y, lead, short) {
+  if (pk === 'ano' || !AN_M[pk]) return lead ? 'Em ' + Y : String(Y);
+  if (short) return anPerName(pk).replace('semestre', 'sem.').replace('trimestre', 'trim.') + ' ' + Y;
+  return (lead ? 'No ' : '') + anPerName(pk) + ' de ' + Y;
+}
+function anRange(Y, pk) {
+  const k = AN_M[pk] ? pk : 'ano', m = AN_M[k], f = parseISO(iso(new Date(Y, m[0], 1))), e = parseISO(iso(new Date(Y, m[1] + 1, 0)));
+  const t = e > today ? today : e;
+  return t < f ? null : {from:f, to:t, N:dayDiff(t, f) + 1, custom:true, pend:e, pk:k};
+}
+/* o mesmo período do ano anterior (se o período ainda não acabou, só até ao mesmo dia) */
 function anPrevRange(R) {
-  const Y = R.from.getFullYear() - 1, e = R.to, f = parseISO(Y + '-01-01');
+  const Y = R.from.getFullYear() - 1, e = R.to, f = parseISO(Y + '-' + pad(R.from.getMonth() + 1) + '-01');
   let t = new Date(Y, e.getMonth(), e.getDate()); if (t.getMonth() !== e.getMonth())t = new Date(Y, e.getMonth() + 1, 0);
   return {from:f, to:parseISO(iso(t)), N:dayDiff(t, f) + 1, custom:true};
 }
@@ -7869,7 +7885,7 @@ function anData() {
   if (!can('relatorios.ver')) return {err:'Não tem permissão para ver relatórios.'};
   const cl = anClients(); if (!cl.length) return {empty:true};
   if (!cl.some(c=>c.k === A.cli))A.cli = cl[0].k;
-  const R = anRange(A.year); if (!R) return {err:'Este ano ainda não começou.'};
+  const R = anRange(A.year, A.per || 'ano'); if (!R) return {err:'Este período ainda não começou.'};
   const cs = campaigns.filter(c=>anKey(c.client) === A.cli), ids = cs.map(c=>c.id);
   const rows = getRows('anual', R.from, R.to, ids);
   if (!rows) {
@@ -7897,15 +7913,15 @@ function anDelta(cur, prev, D) {
   return (p > 0 ? '+' : (p < 0 ? '−' : '')) + fmt.format(Math.abs(p)) + '\u00A0% face a ' + D.pyear;
 }
 function anSummary(D) {
-  const Y = D.R.from.getFullYear(), part = D.R.to < parseISO(Y + '-12-31'), nS = D.scr.length;
+  const Y = D.R.from.getFullYear(), part = D.R.to < D.R.pend, nS = D.scr.length;
   const mp = D.mon.map(m=>m.plays), mx = Math.max.apply(null, mp), bi = mp.indexOf(mx);
-  return (part ? 'Em ' + Y + ' (até hoje)' : 'Em ' + Y) + ', ' + D.cli + ' teve ' + D.nC + '\u00A0' + (D.nC === 1 ? 'campanha' : 'campanhas') + ' em ' + nS + '\u00A0' + (nS === 1 ? 'ecrã' : 'ecrãs') + ', com ' + fmt.format(D.totP) + '\u00A0passagens e cerca de ' + fmt.format(D.totI) + '\u00A0visualizações estimadas.' + (mx > 0 ? ' O mês mais forte foi ' + AN_MES[bi].toLowerCase() + '.' : '');
+  return anPerTxt(D.R.pk, Y, true) + (part ? ' (até hoje)' : '') + ', ' + D.cli + ' teve ' + D.nC + '\u00A0' + (D.nC === 1 ? 'campanha' : 'campanhas') + ' em ' + nS + '\u00A0' + (nS === 1 ? 'ecrã' : 'ecrãs') + ', com ' + fmt.format(D.totP) + '\u00A0passagens e cerca de ' + fmt.format(D.totI) + '\u00A0visualizações estimadas.' + (mx > 0 ? ' O mês mais forte foi ' + AN_MES[bi].toLowerCase() + '.' : '');
 }
 function viewAnnual() {
-  const A = state.anual, cl = anClients(), ys = anYears();
+  const A = state.anual, cl = anClients(), ys = anYears(), pk = A.per || 'ano';
   head('Relatórios', 'O que cada cliente teve num ano, pronto a enviar', (can('relatorios.exportar') ? '<button class="btn primary" data-a="anual-pdf">' + ic('download') + 'Exportar PDF</button>' : ''));
   if (cl.length && !cl.some(c=>c.k === A.cli))A.cli = cl[0].k;
-  const tools = '<div class="tools rep-tools"><div class="field-inline"><label for="an-cli">Cliente</label><select id="an-cli">' + cl.map(c=>'<option value="' + esc(c.k) + '"' + (c.k === A.cli ? ' selected' : '') + '>' + esc(c.n) + '</option>').join('') + '</select></div><div class="field-inline"><label for="an-ano">Ano</label><select id="an-ano">' + ys.map(y=>'<option value="' + y + '"' + (y === A.year ? ' selected' : '') + '>' + y + (y === today.getFullYear() ? ' (até hoje)' : '') + '</option>').join('') + '</select></div></div>';
+  const tools = '<div class="tools rep-tools"><div class="field-inline"><label for="an-cli">Cliente</label><select id="an-cli">' + cl.map(c=>'<option value="' + esc(c.k) + '"' + (c.k === A.cli ? ' selected' : '') + '>' + esc(c.n) + '</option>').join('') + '</select></div><div class="field-inline"><label for="an-ano">Ano</label><select id="an-ano">' + ys.map(y=>'<option value="' + y + '"' + (y === A.year ? ' selected' : '') + '>' + y + (y === today.getFullYear() ? ' (até hoje)' : '') + '</option>').join('') + '</select></div><div class="field-inline"><label for="an-per">Período</label><select id="an-per">' + anPerOpts(pk) + '</select></div></div>';
   const D = anData();
   if (D.empty) return tools + '<div class="card"><div class="card-b empty">Ainda não há campanhas com cliente.</div></div>';
   if (D.err) return tools + '<div class="card"><div class="card-b empty">' + esc(D.err) + '</div></div>';
@@ -7913,12 +7929,12 @@ function viewAnnual() {
     const sk = '<div class="card kpi" aria-hidden="true"><div class="sk" style="width:60%;height:12px"></div><div class="sk" style="width:42%;height:28px;margin-top:12px"></div><div class="sk" style="width:50%;height:10px;margin-top:12px"></div></div>';
     return tools + '<div class="kpis" role="status" aria-label="A carregar o resumo…">' + sk + sk + sk + sk + '</div>';
   }
-  if (!D.recs.length) return tools + '<div class="card"><div class="card-b empty">Sem reproduções de «' + esc(D.cli) + '» em ' + A.year + '.' + (D.zero.length ? ' As ' + D.zero.length + '\u00A0campanhas do ano não tiveram passagens.' : '') + '</div></div>';
+  if (!D.recs.length) return tools + '<div class="card"><div class="card-b empty">Sem reproduções de «' + esc(D.cli) + '» em ' + anPerTxt(pk, A.year) + '.' + (D.zero.length ? ' As ' + D.zero.length + '\u00A0campanhas do período não tiveram passagens.' : '') + '</div></div>';
   const nScr = D.scr.length, per = dMesExt.format(D.R.from) + ' a ' + dMesExt.format(D.R.to);
   const dP = D.prev ? anDelta(D.totP, D.prev.totP, D) : null, dI = D.prev ? anDelta(D.totI, D.prev.totI, D) : null;
   const dn = (t, def)=>t ? (/^[+−]/.test(t) ? '<span style="font-weight:600;color:' + (t.charAt(0) === '+' ? 'var(--ok)' : 'inherit') + '">' + t.replace(/ face a .*/, '') + '</span> face a ' + D.pyear : esc(t)) : def;
   const kpis = '<div class="kpis">'
-    + '<div class="card kpi"><div class="label">Campanhas</div><div class="val">' + D.nC + '</div><div class="note">' + (D.zero.length ? D.zero.length + '\u00A0sem passagens' : esc(D.cli) + ' · ' + A.year) + '</div></div>'
+    + '<div class="card kpi"><div class="label">Campanhas</div><div class="val">' + D.nC + '</div><div class="note">' + (D.zero.length ? D.zero.length + '\u00A0sem passagens' : esc(D.cli) + ' · ' + anPerTxt(pk, A.year, 0, 1)) + '</div></div>'
     + '<div class="card kpi"><div class="label">Passagens</div><div class="val">' + fmt.format(D.totP) + '</div><div class="note">' + dn(dP, 'Em todo o período') + '</div></div>'
     + '<div class="card kpi"><div class="label">Visualizações estimadas</div><div class="val">' + fmt.format(D.totI) + '</div><div class="note">' + dn(dI, 'Estimativa') + '</div></div>'
     + '<div class="card kpi"><div class="label">Ecrãs</div><div class="val">' + nScr + '</div><div class="note">Onde as campanhas passaram</div></div></div>';
@@ -7927,12 +7943,13 @@ function viewAnnual() {
     + D.zero.map(c=>'<tr><td><b>' + esc(c.name) + '</b><div class="muted">Sem passagens</div></td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>').join('');
   const tCamp = '<div class="card" data-nolim="1"><div class="card-h"><h2>Por campanha</h2><span class="hint">' + D.nC + (D.nC === 1 ? ' campanha' : ' campanhas') + '</span></div><div class="scroll-x" style="margin-top:8px"><table class="tbl tbl-camp"><thead><tr><th>Campanha</th><th class="num">Ecrãs</th><th class="num">Passagens</th><th class="num">Visualizações</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   const mMax = Math.max.apply(null, D.mon.map(m=>m.plays)) || 1, mEnd = D.R.to.getMonth();
-  const mRows = D.mon.slice(0, mEnd + 1).map(function(m, i) {
+  const mRows = D.mon.slice(D.R.from.getMonth(), mEnd + 1).map(function(m, k) {
+    const i = D.R.from.getMonth() + k;
     const on = m.plays > 0;
     return '<tr><td><b>' + AN_MES[i] + '</b></td><td class="num">' + (on ? m.c.size : '—') + '</td><td class="num">' + (on ? fmt.format(m.plays) : '—') + '</td><td class="num">' + (on ? fmt.format(m.impr) : '—') + '</td><td style="width:28%"><span style="display:block;height:6px;border-radius:99px;background:var(--line)"><i style="display:block;height:100%;width:' + (m.plays / mMax * 100).toFixed(1) + '%;border-radius:99px;background:var(--brand-deep)"></i></span></td></tr>';
   }).join('');
   const tMes = '<div class="card" data-nolim="1"><div class="card-h"><h2>Por mês</h2></div><div class="scroll-x" style="margin-top:8px"><table class="tbl tbl-camp an-mes"><thead><tr><th>Mês</th><th class="num">Campanhas</th><th class="num">Passagens</th><th class="num">Visualizações</th><th></th></tr></thead><tbody>' + mRows + '</tbody></table></div></div>';
-  const nota = '<details class="fit-det" style="margin:12px 2px 0"><summary>Sobre estes números</summary><p class="hint">Período: ' + esc(per) + '. Só contam as passagens desse período, mesmo que a campanha tenha começado antes ou acabe depois, e em qualquer ecrã onde tenham passado. A comparação é com ' + (D.R.to < parseISO(A.year + '-12-31') ? 'o mesmo período de ' : '') + D.pyear + '. As campanhas que existiram nesse ano mas não passaram aparecem na lista, sem números. As visualizações são estimadas a partir da afluência de cada local e não são uma contagem exata. O PDF leva esta informação, mais a lista de ecrãs, sem imagens.</p></details>';
+  const nota = '<details class="fit-det" style="margin:12px 2px 0"><summary>Sobre estes números</summary><p class="hint">Período: ' + esc(per) + '. Só contam as passagens desse período, mesmo que a campanha tenha começado antes ou acabe depois, e em qualquer ecrã onde tenham passado. A comparação é com ' + (pk !== 'ano' || D.R.to < D.R.pend ? 'o mesmo período de ' : '') + D.pyear + '. As campanhas que existiram nesse ano mas não passaram aparecem na lista, sem números. As visualizações são estimadas a partir da afluência de cada local e não são uma contagem exata. O PDF leva esta informação, mais a lista de ecrãs, sem imagens.</p></details>';
   return tools + resumo + kpis + '<div class="stack">' + tCamp + tMes + '</div>' + nota;
 }
 function buildAnnualPdf(D) {
@@ -7941,7 +7958,7 @@ function buildAnnualPdf(D) {
   const doc = new JS({unit:'pt', format:'a4', orientation:'landscape'});
   const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight(), M = 40;
   const ink = [21, 26, 34], mut = [62, 70, 84], acc = [255, 230, 81], peak = [244, 184, 0], bar = [236, 226, 172];
-  const LH = 92, Y = D.R.from.getFullYear();
+  const LH = 92, Y = D.R.from.getFullYear(), pk = D.R.pk;
   let y = M + LH + 28;
   const title = function(t) {
     if (y > PH - 110) {doc.addPage(); y = M;}
@@ -7950,7 +7967,7 @@ function buildAnnualPdf(D) {
   };
   try {doc.addImage(LOGO_PNG, 'PNG', M, M, LH * LOGO_RATIO, LH);} catch (e) {/* sem ação */}
   montUse(doc, 'Bold'); doc.setFontSize(22); doc.setTextColor(ink[0], ink[1], ink[2]);
-  doc.text('Resumo anual de campanhas', PW - M, M + 40, {align:'right'});
+  doc.text(pk === 'ano' ? 'Resumo anual de campanhas' : 'Resumo de campanhas', PW - M, M + 40, {align:'right'});
   doc.setFontSize(11);
   const s2 = 'Visibilidade com Inteligência', s1 = 'Enif DOOH - ';
   montUse(doc, 'Italic'); const w2 = doc.getTextWidth(s2);
@@ -7959,7 +7976,7 @@ function buildAnnualPdf(D) {
   doc.text(s1, PW - M - w2, M + 62, {align:'right'});
   doc.setFontSize(10);
   const stamp = new Intl.DateTimeFormat('pt-PT', {dateStyle:'long', timeStyle:'short'}).format(new Date());
-  [['Cliente: ', D.cli], ['Ano: ', String(Y)], ['Período: ', dMesExt.format(D.R.from) + ' a ' + dMesExt.format(D.R.to)]].forEach(function(l) {
+  [['Cliente: ', D.cli], ['Ano: ', String(Y)], ['Período: ', (pk === 'ano' ? '' : anPerName(pk) + ' · ') + dMesExt.format(D.R.from) + ' a ' + dMesExt.format(D.R.to)]].forEach(function(l) {
     montUse(doc, 'Light'); doc.setTextColor(mut[0], mut[1], mut[2]); doc.text(l[0], M, y);
     const lw = doc.getTextWidth(l[0]); montUse(doc, 'Medium'); doc.setTextColor(ink[0], ink[1], ink[2]);
     doc.splitTextToSize(pdfTxt(l[1]), PW - 2 * M - lw).forEach(function(ln) {doc.text(ln, M + lw, y); y += 13;});
@@ -7985,7 +8002,7 @@ function buildAnnualPdf(D) {
   title('Por campanha'); y += 6;
   tbl([['Campanha', 'Período', 'Ecrãs', 'Passagens', 'Visualizações']], D.bc.map(o=>[o.c.name, o.a === null ? '—' : pdfTxt(anDM(o.a) + ' a ' + anDM(o.b)), String(o.scr.size), pdfTxt(fmt.format(o.plays)), pdfTxt(fmt.format(o.impr))]).concat(D.zero.map(c=>[c.name, 'Sem passagens', '—', '—', '—'])), {columnStyles:{2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right'}}});
   if (y + 400 > PH - 40) {doc.addPage(); y = M;}   // o gráfico e os 12 meses ficam na mesma página
-  const nm = D.R.to.getMonth() + 1, mp = D.mon.slice(0, nm).map(m=>m.plays), mx = Math.max.apply(null, mp) || 1, bi = mp.indexOf(Math.max.apply(null, mp));
+  const m0 = D.R.from.getMonth(), nm = D.R.to.getMonth() - m0 + 1, mp = D.mon.slice(m0, m0 + nm).map(m=>m.plays), mx = Math.max.apply(null, mp) || 1, bi = mp.indexOf(Math.max.apply(null, mp));
   title('Passagens por mês'); y += 14;
   const x0 = M + 34, cw = PW - 2 * M - 34, ch = 100, bw = cw / nm, yb = y + ch;
   montUse(doc, 'Light'); doc.setFontSize(7); doc.setTextColor(mut[0], mut[1], mut[2]);
@@ -7993,13 +8010,13 @@ function buildAnnualPdf(D) {
   doc.setDrawColor(232, 235, 240); doc.line(x0, y + ch / 2, x0 + cw, y + ch / 2);
   doc.setDrawColor(210, 214, 221); doc.line(x0, yb, x0 + cw, yb);
   mp.forEach(function(v, i) {
-    const bh = v / mx * ch, c = (i === bi && v > 0) ? peak : bar;
-    doc.setFillColor(c[0], c[1], c[2]); doc.rect(x0 + i * bw + 5, yb - bh, bw - 10, bh, 'F');
-    doc.text(AN_MES[i].slice(0, 3), x0 + i * bw + bw / 2, yb + 11, {align:'center'});
+    const bh = v / mx * ch, c = (i === bi && v > 0) ? peak : bar, bwd = Math.min(bw - 10, 56);   // com poucos meses as barras não ficam enormes
+    doc.setFillColor(c[0], c[1], c[2]); doc.rect(x0 + i * bw + (bw - bwd) / 2, yb - bh, bwd, bh, 'F');
+    doc.text(AN_MES[m0 + i].slice(0, 3), x0 + i * bw + bw / 2, yb + 11, {align:'center'});
   });
   y = yb + 30;
   title('Por mês'); y += 6;
-  tbl([['Mês', 'Campanhas', 'Passagens', 'Visualizações']], D.mon.slice(0, nm).map((m, i)=>m.plays > 0 ? [AN_MES[i], String(m.c.size), pdfTxt(fmt.format(m.plays)), pdfTxt(fmt.format(m.impr))] : [AN_MES[i], '—', '—', '—']), {columnStyles:{1:{halign:'right'}, 2:{halign:'right'}, 3:{halign:'right'}}});
+  tbl([['Mês', 'Campanhas', 'Passagens', 'Visualizações']], D.mon.slice(m0, m0 + nm).map((m, i)=>m.plays > 0 ? [AN_MES[m0 + i], String(m.c.size), pdfTxt(fmt.format(m.plays)), pdfTxt(fmt.format(m.impr))] : [AN_MES[m0 + i], '—', '—', '—']), {columnStyles:{1:{halign:'right'}, 2:{halign:'right'}, 3:{halign:'right'}}});
   title('Ecrãs onde passou'); y += 6;
   tbl([['Ecrã', 'Local', 'Cidade', 'Passagens', 'Visualizações']], D.scr.map(z=>[z.s.id + ' · ' + z.s.spot, z.s.venue, z.s.city, pdfTxt(fmt.format(z.plays)), pdfTxt(fmt.format(z.impr))]), {columnStyles:{3:{halign:'right', cellWidth:72}, 4:{halign:'right', cellWidth:84}}});
   if (y > PH - 150) {doc.addPage(); y = M;}
@@ -8007,7 +8024,7 @@ function buildAnnualPdf(D) {
   montUse(doc, 'Light'); doc.setFontSize(9); doc.setTextColor(mut[0], mut[1], mut[2]);
   ['Passagens: vezes que os vídeos passaram nos ecrãs, só dentro do período indicado, em qualquer ecrã onde as campanhas do cliente tenham passado.',
     'Visualizações estimadas: pessoas que viram o ecrã, calculadas a partir da afluência de cada local; não são uma contagem exata.',
-    D.prev ? 'Comparação feita com ' + (D.R.to < parseISO(Y + '-12-31') ? 'o mesmo período de ' : '') + D.pyear + '.' : '',
+    D.prev ? 'Comparação feita com ' + (pk !== 'ano' || D.R.to < D.R.pend ? 'o mesmo período de ' : '') + D.pyear + '.' : '',
     D.zero.length ? 'Campanhas sem passagens: existiram neste período mas não passaram em nenhum ecrã.' : ''].filter(Boolean).forEach(function(t) {
     doc.splitTextToSize(pdfTxt('•  ' + t), PW - 2 * M).forEach(function(ln) {doc.text(ln, M, y); y += 12;});
     y += 3;
@@ -8017,7 +8034,7 @@ function buildAnnualPdf(D) {
     doc.setPage(i); montUse(doc, 'Light'); doc.setFontSize(8); doc.setTextColor(mut[0], mut[1], mut[2]);
     doc.setFillColor(acc[0], acc[1], acc[2]); doc.rect(M, PH - 32, PW - 2 * M, 2, 'F');
     doc.text('Enif DOOH', M, PH - 18);
-    doc.text(pdfTxt(D.cli + ' · ' + Y), PW / 2, PH - 18, {align:'center'});
+    doc.text(pdfTxt(D.cli + ' · ' + anPerTxt(pk, Y, 0, 1)), PW / 2, PH - 18, {align:'center'});
     doc.text('Página ' + i + ' de ' + pages, PW - M, PH - 18, {align:'right'});
   }
   return doc;
@@ -8033,7 +8050,7 @@ function anualPdf() {
   try {
     const slug = D.cli.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cliente';
     const blob = new Blob([buf], {type:'application/pdf'}), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'resumo-anual-' + slug + '-' + D.R.from.getFullYear() + '.pdf';
+    a.href = URL.createObjectURL(blob); a.download = (D.R.pk === 'ano' ? 'resumo-anual-' + slug + '-' + D.R.from.getFullYear() : 'resumo-' + slug + '-' + D.R.from.getFullYear() + '-' + D.R.pk) + '.pdf';
     document.body.appendChild(a); a.click();
     setTimeout(function() {URL.revokeObjectURL(a.href); a.remove();}, 2000);
     toast('Resumo anual em PDF guardado.');
@@ -9512,6 +9529,7 @@ document.addEventListener('change', function(e) {
   else if (ac === 'cscr') {state.cscr = t.value; render();}
   else if (t.id === 'an-cli' && state.anual) {state.anual.cli = t.value; render();}
   else if (t.id === 'an-ano' && state.anual) {state.anual.year = +t.value; render();}
+  else if (t.id === 'an-per' && state.anual) {state.anual.per = t.value; render();}
   else if (t.id === 'rep-file') {state.repFile = t.value; state.logLimit = 10; render();}
   else if (t.id === 'mail-f-camp' || t.id === 'mail-f-st' || t.id === 'mail-f-from' || t.id === 'mail-f-to') {
     const k = {'mail-f-camp':'camp', 'mail-f-st':'st', 'mail-f-from':'from', 'mail-f-to':'to'}[t.id]; state.mailF[k] = t.value; render();}

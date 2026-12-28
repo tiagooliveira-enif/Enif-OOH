@@ -29,6 +29,7 @@ try:
             pg.goto(B + '/app/'); pg.wait_for_selector('#lg-email'); pg.fill('#lg-email', 't@x.pt'); pg.fill('#lg-pass', 'segredo12')
             pg.click('form[data-form=login] button[type=submit]'); pg.wait_for_selector('[data-a=nav][data-v=utilizadores]', state='attached'); time.sleep(1.2)
             if w == 1280:
+                ok('Painel: «Por ecrã» vem primeiro e «Por campanha» depois', pg.evaluate("[...document.querySelectorAll('[data-a=play-view]')].map(b=>b.dataset.m)") == ['screen', 'camp'])
                 ok('Painel: sem ecrãs ligados não diz «Tudo a funcionar»', 'Ainda sem ecrãs ligados' in pg.inner_text('#view') and 'Tudo a funcionar' not in pg.inner_text('#view'))
             pg.evaluate("[...document.querySelectorAll('[data-a=nav]')].find(e=>e.dataset.v==='utilizadores').click()"); time.sleep(.8)
             ok('%d px: Utilizadores tem 4 separadores com o estilo dos outros (chips) e a linha por baixo' % w, pg.locator('.chips.ut-tabs .chip').count() == 4 and 'border-bottom' in (pg.get_attribute('.chips.ut-tabs', 'style') or ''))
