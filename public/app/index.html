@@ -6624,7 +6624,7 @@ function viewAvail() {
   return grid + occHtml(list) + search;
 }
 function viewCamp() {
-  const tabs = '<div class="chips" style="margin:0 0 12px">' + [['cal', 'Calendário'], ['disp', 'Disponibilidade']].map(t=>'<button class="chip" data-a="camp-tab" data-t="' + t[0] + '" aria-pressed="' + (state.ctab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
+  const tabs = '<div class="chips" style="margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)">' + [['cal', 'Calendário'], ['disp', 'Disponibilidade']].map(t=>'<button class="chip" data-a="camp-tab" data-t="' + t[0] + '" aria-pressed="' + (state.ctab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
   if (state.ctab === 'disp') {head('Campanhas', 'Vagas livres por ecrã e por hora', can('campanhas.gerir') ? newCampBtn : ''); return tabs + viewAvail();}
   const days = campDays();
   const mes = campSpan() === 'mes';
@@ -7986,7 +7986,7 @@ function anualPdf() {
   } catch (e) {toast('Não foi possível guardar o PDF.');}
 }
 function viewReports() {
-  const tabs = '<div class="chips" style="margin:0 0 12px">' + [[0, 'Visão geral'], [1, 'Resumo anual por cliente']].map(t=>'<button class="chip" data-a="rep-tab" data-t="' + t[0] + '" aria-pressed="' + (!!state.anual === !!t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
+  const tabs = '<div class="chips" style="margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)">' + [[0, 'Visão geral'], [1, 'Resumo anual por cliente']].map(t=>'<button class="chip" data-a="rep-tab" data-t="' + t[0] + '" aria-pressed="' + (!!state.anual === !!t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
   return tabs + (state.anual ? viewAnnual() : viewReports0());
 }
 function viewReports0() {
