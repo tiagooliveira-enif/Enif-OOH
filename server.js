@@ -1179,6 +1179,8 @@ function playsApi(res, u, user) {
   if (!isDate(from) || !isDate(to) || to < from) throw bad('Período inválido.');
   const args = [from, to]; let where = 'day>=? AND day<=?';
   const camp = u.searchParams.get('camp'); if (camp) { where += ' AND camp=?'; args.push(camp); }
+  const cms = (u.searchParams.get('camps') || '').split(',').filter(Boolean).slice(0, 500);   // várias campanhas de uma vez (resumo anual por cliente)
+  if (cms.length) { where += ` AND camp IN (${cms.map(() => '?').join(',')})`; args.push(...cms); }
   const scr = (u.searchParams.get('screens') || '').split(',').filter(Boolean).slice(0, 500);
   if (scr.length) { where += ` AND screen IN (${scr.map(() => '?').join(',')})`; args.push(...scr); }
   const rows = q(`SELECT screen s, camp c, file f, day d, hour h, SUM(n) n, SUM(bad) bad, ROUND(SUM(sec)) sec FROM plays_agg WHERE ${where} GROUP BY screen,camp,file,day,hour`, ...args);

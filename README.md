@@ -55,6 +55,7 @@ python3 test/e2e/app.py      # interface real num browser: entrar, páginas, car
 python3 test/e2e/ver_agora.py   # «Ver agora»: o botão pede uma imagem ao player real, que a envia; a janela da app mostra-a
 python3 test/e2e/calendario_mes.py   # calendário das campanhas por mês (portátil e telemóvel) e a semana como segunda opção
 python3 test/e2e/escolher_campanha.py   # Relatórios: lista de campanhas com pesquisa, grupos por estado e período automático
+python3 test/e2e/resumo_anual.py   # Relatórios › Resumo anual por cliente: separadores, cliente e ano, só as passagens do ano (31/12 e 1/1), por campanha e por mês, PDF com os mesmos números
 python3 test/e2e/listas_pesquisa.py   # listas com pesquisa nos filtros de ecrã (Campanhas) e de local (Disponibilidade)
 python3 test/e2e/pesquisa.py   # pesquisa global (lupa e Cmd/Ctrl+K) e histórico da campanha
 python3 test/e2e/compativeis.py   # carregar conteúdos: só os ecrãs compatíveis, «Marcar todos» / «Desmarcar todos»
@@ -128,6 +129,8 @@ Em Campanhas › Disponibilidade, por ecrã e para o mês atual (de hoje), o seg
 ## Relatórios
 
 As **passagens** são reais (registadas pelo player). As **visualizações** são uma estimativa: a audiência do ecrã em cada hora (modelo por tipo de local, cidade e curva do dia) repartida pelo tempo que cada vídeo esteve no ar.
+
+Dois separadores: **Visão geral** (qualquer período, campanha, vídeo e ecrãs; «Exportar PDF» com resumo, gráfico, registo de emissão e imagens) e **Resumo anual por cliente**: escolhe-se o cliente (o texto escrito em «Cliente» das campanhas) e o ano e vê-se, só com números, as campanhas do cliente, as passagens, as visualizações estimadas, os ecrãs, uma tabela por campanha e outra por mês. Só contam as passagens de 1 de janeiro a 31 de dezembro (no ano em curso, até hoje), mesmo que a campanha comece antes ou acabe depois, e em qualquer ecrã onde tenham passado. O PDF (`resumo-anual-<cliente>-<ano>.pdf`, permissão de exportar) leva os mesmos números e a lista de ecrãs, sem imagens. O servidor só devolve as passagens das campanhas do cliente (`GET /api/plays?from&to&camps=C1,C2`, até 500).
 
 ## Regras do loop
 

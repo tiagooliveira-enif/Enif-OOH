@@ -420,6 +420,8 @@ async function main() {
     const gz = await fetch(base + `/api/plays?from=${today}&to=${today}`, { headers: { Authorization: 'Bearer ' + top, 'Accept-Encoding': 'gzip' } });
     ok('respostas grandes seguem comprimidas quando o navegador aceita', gz.headers.get('content-encoding') === 'gzip' || (await gz.clone().text()).length < 1024); }
   ok('relatório com filtros', (await call('GET', `/api/plays?from=${today}&to=${today}&camp=XX`, undefined, top)).j.rows.length === 0);
+  { const sum = rs => rs.reduce((a, x) => a + x.n, 0), one = await call('GET', `/api/plays?from=${today}&to=${today}&camp=C1`, undefined, top), many = await call('GET', `/api/plays?from=${today}&to=${today}&camps=C1,XX`, undefined, top), none = await call('GET', `/api/plays?from=${today}&to=${today}&camps=XX,YY`, undefined, top);
+    ok('relatório com várias campanhas de uma vez (camps=…) dá o mesmo que a campanha só e ignora as que não existem', one.s === 200 && many.s === 200 && sum(one.j.rows) > 0 && sum(many.j.rows) === sum(one.j.rows) && none.j.rows.length === 0); }
   ok('relatório exige permissão', (await call('GET', `/api/plays?from=${today}&to=${today}`, undefined, tcn)).s === 403);
   ok('período inválido recusado', (await call('GET', '/api/plays?from=x&to=y', undefined, top)).s === 400);
 
