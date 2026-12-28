@@ -57,6 +57,7 @@ python3 test/e2e/calendario_mes.py   # calendário das campanhas por mês (port�
 python3 test/e2e/escolher_campanha.py   # Relatórios: lista de campanhas com pesquisa, grupos por estado e período automático
 python3 test/e2e/resumo_anual.py   # Relatórios › Resumo anual por cliente: separadores, cliente e ano, só as passagens do ano (31/12 e 1/1), por campanha e por mês, PDF com os mesmos números
 python3 test/e2e/ajustes_gerais.py   # Utilizadores: separadores iguais aos outros (4 em linha no telemóvel), aviso com escudo, texto do Painel sem ecrãs ligados, campo «Cliente» a sugerir os existentes
+python3 test/e2e/mapa_rede.py   # Painel: cartão «Rede ao vivo» (mapa de Portugal por cidade, VNF e nomes em maiúsculas, ecrãs sem posição, cliques) e colunas do Painel com a mesma altura (computador e telemóvel)
 python3 test/e2e/listas_pesquisa.py   # listas com pesquisa nos filtros de ecrã (Campanhas) e de local (Disponibilidade)
 python3 test/e2e/pesquisa.py   # pesquisa global (lupa e Cmd/Ctrl+K) e histórico da campanha
 python3 test/e2e/compativeis.py   # carregar conteúdos: só os ecrãs compatíveis, «Marcar todos» / «Desmarcar todos»

@@ -1081,6 +1081,50 @@ button.t-row:hover {
   border-top: 1px solid var(--line);
 }
 
+/* Painel: as duas colunas ficam com a mesma altura; os cartões esticam um pouco em vez de deixarem um buraco */
+.cols.pn { align-items: stretch; }
+.cols.pn > .stack > .card, .cols.pn > .stack > .pn-cal { flex: 1 1 auto; }
+.cols.pn > .stack > .pn-cal, .cols.pn > .stack > .pn-net, .cols.pn > .stack > .pn-disk { flex-grow: 0.12; }   /* os cartões pequenos quase não esticam; quem absorve a diferença são os grandes */
+.cols.pn > .stack > .pn-ai { flex-grow: 0.5; }
+.pn-cal { display: flex; flex-direction: column; }
+.pn-cal > .card { flex: 1 1 auto; }
+.cols.pn.pn-measure { align-items: start; }
+.cols.pn.pn-measure > .stack > * { flex: none; }
+/* mapa da rede ao vivo (Painel) */
+.pn-map .mp-body { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.mapbox { position: relative; width: 100%; max-width: 200px; margin: 0 auto; aspect-ratio: 250 / 480; }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapbox path { fill: var(--field); stroke: var(--line-strong); stroke-width: 1.2; stroke-linejoin: round; }
+.mk { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; border-radius: 50%; border: 2px solid var(--solid); background: var(--ok); box-shadow: var(--shadow-sm); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; display: grid; place-items: center; }
+.mk.warn { background: var(--warn); }
+.mk.bad { background: var(--bad); }
+.mk.idle { background: var(--line-strong); }
+.mk.ok::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--ok); opacity: 0; animation: mkp 2.8s ease-out infinite; pointer-events: none; }
+@keyframes mkp { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mk.ok::after { animation: none; } }
+.mk[aria-pressed="true"] { outline: 2px solid var(--accent-edge); outline-offset: 2px; }
+.mk:hover, .mk:focus-visible, .mk[aria-pressed="true"] { z-index: 3; }
+.mk-l { display: none; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); padding: 2px 8px; border-radius: 999px; background: var(--solid); border: 1px solid var(--line-strong); box-shadow: var(--shadow-sm); font-size: 11px; font-weight: 600; color: var(--fg); white-space: nowrap; pointer-events: none; }
+.mk:hover .mk-l, .mk:focus-visible .mk-l, .mk[aria-pressed="true"] .mk-l { display: block; }
+.mp-list { display: flex; flex-direction: column; min-width: 0; }
+.mp-city { border-bottom: 1px solid var(--line); }
+.mp-city:last-child { border-bottom: 0; }
+.mp-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 4px; border: 0; background: none; text-align: left; border-radius: 12px; }
+.mp-row:hover { background: var(--field); }
+.mp-n { font-weight: 600; }
+.mp-c { margin-left: auto; font-variant-numeric: tabular-nums; }
+.mp-s { min-width: 0; flex: 0 1 190px; text-align: right; font-size: 13px; }
+.mp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
+.mp-dot.warn { background: var(--warn); }
+.mp-dot.bad { background: var(--bad); }
+.mp-dot.idle { background: var(--line-strong); }
+.mp-sub { display: flex; flex-direction: column; gap: 2px; padding: 0 4px 10px 19px; }
+.mp-scr { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; background: var(--field); border-radius: 12px; text-align: left; }
+.mp-scr:hover { background: var(--field-hover); }
+@media (max-width: 720px) { .pn-map .mp-body { grid-template-columns: 1fr; } .mapbox { max-width: 190px; } .mp-s { display: none; } }
+.pn-map { container-type: inline-size; }
+@container (max-width: 440px) { .pn-map .mp-body { grid-template-columns: minmax(0, 1fr); } .mapbox { max-width: 190px; } .mp-s { display: none; } }
+.mp-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3603,6 +3647,9 @@ button.avatar {
   .pn-ai {
     order: 3;
   }
+  .pn-map {
+    order: 3;
+  }
   .pn-cal {
     order: 4;
   }
@@ -3614,6 +3661,7 @@ button.avatar {
   }
   .pn-att,
   .pn-play,
+  .pn-map,
   .pn-ai,
   .pn-cal,
   .pn-net,
@@ -5928,6 +5976,7 @@ function render() {
   if (pe && !state.kpiAnim && (v === 'painel' || v === 'relatorios') && pe.querySelector('.kpi .val')) {
     state.kpiAnim = true; try {countUp(pe);} catch (e) {}
   }
+  if (v === 'painel')balancePanel();
   limitRows();   // aplica já o limite de 10 linhas (sem esperar pelo observador, que deixava a lista toda aberta por uns instantes a cada atualização)
   checkNotifs();
 }
@@ -5970,6 +6019,78 @@ function userModal(id) {
 
 /* ---------- painel ---------- */
 let playMode = 'screen';   // por defeito «Por ecrã»
+/* ---------- mapa da rede ---------- */
+const mpNorm = t=>String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const mpDict = {};
+[['Lisboa', -9.14, 38.72], ['Porto', -8.61, 41.15], ['Braga', -8.43, 41.55], ['Faro', -7.93, 37.02], ['Coimbra', -8.43, 40.21], ['Aveiro', -8.65, 40.64], ['Leiria', -8.81, 39.74], ['Setúbal', -8.89, 38.52], ['Évora', -7.91, 38.57], ['Santarém', -8.69, 39.24], ['Viseu', -7.91, 40.66], ['Guarda', -7.27, 40.54], ['Castelo Branco', -7.5, 39.82], ['Portalegre', -7.43, 39.29], ['Beja', -7.86, 38.02], ['Viana do Castelo', -8.83, 41.69], ['Vila Real', -7.74, 41.3], ['Bragança', -6.76, 41.81], ['Guimarães', -8.29, 41.44], ['Matosinhos', -8.69, 41.18], ['Amadora', -9.23, 38.75], ['Cascais', -9.42, 38.7], ['Sintra', -9.38, 38.8], ['Oeiras', -9.31, 38.69], ['Almada', -9.16, 38.68], ['Albufeira', -8.25, 37.09], ['Portimão', -8.54, 37.14], ['Loulé', -8.02, 37.14], ['Vila Nova de Gaia', -8.61, 41.13], ['Maia', -8.62, 41.23], ['Barcelos', -8.62, 41.53], ['Vila Nova de Famalicão', -8.52, 41.41], ['Tomar', -8.41, 39.6], ['Caldas da Rainha', -9.13, 39.4], ['Covilhã', -7.5, 40.28], ['Chaves', -7.47, 41.74], ['Sines', -8.87, 37.95], ['Alentejo', -7.9, 38.4]].forEach(function(c) {mpDict[mpNorm(c[0])] = {n:c[0], ll:[c[1], c[2]]};});
+[['vnf', 'Vila Nova de Famalicão'], ['famalicao', 'Vila Nova de Famalicão'], ['gaia', 'Vila Nova de Gaia'], ['vila nova gaia', 'Vila Nova de Gaia']].forEach(function(a) {mpDict[a[0]] = mpDict[mpNorm(a[1])];});
+/* contorno simplificado de Portugal continental (longitude, latitude) */
+const mpOut = [[-8.87, 41.87], [-8.62, 42.03], [-8.2, 42.15], [-7.95, 42.05], [-7.55, 41.95], [-7.15, 41.9], [-6.8, 41.97], [-6.55, 41.98], [-6.2, 41.6], [-6.4, 41.4], [-6.7, 41.2], [-6.95, 41.03], [-6.85, 40.7], [-6.9, 40.45], [-7.05, 40.2], [-6.95, 39.95], [-7.1, 39.7], [-7.3, 39.6], [-7.4, 39.3], [-7.15, 38.95], [-7.2, 38.75], [-7.35, 38.4], [-7.3, 38.15], [-7.15, 37.95], [-7.45, 37.5], [-7.42, 37.14], [-7.8, 37.04], [-8.2, 37.04], [-8.6, 37.05], [-8.95, 36.99], [-8.85, 37.5], [-8.8, 38.0], [-8.78, 38.45], [-8.9, 38.5], [-9.2, 38.42], [-9.25, 38.65], [-9.5, 38.78], [-9.4, 39.0], [-9.3, 39.3], [-9.4, 39.4], [-9.1, 39.65], [-8.95, 40.0], [-8.85, 40.3], [-8.75, 40.65], [-8.65, 41.05], [-8.7, 41.4], [-8.85, 41.8]];
+const mpXY = ll=>[(ll[0] + 9.65) * 0.78 * 90, (42.2 - ll[1]) * 90];
+/* agrupa os ecrãs por cidade; a posição vem da morada do ecrã (ficha) e, se faltar, do nome da cidade ou do local */
+function mpGroups() {
+  const g = {}, ord = [];
+  screens.forEach(function(s) {
+    const hit = mpDict[mpNorm(s.city)] || mpDict[mpNorm(s.venue)];
+    const k = hit ? hit.n : (mpNorm(s.city) || '—'), own = s.loc && s.loc.lat != null && s.loc.lng != null ? [s.loc.lng, s.loc.lat] : null;
+    if (!g[k]) {g[k] = {n:hit ? hit.n : (String(s.city || '—').toLowerCase().replace(/(^|\s)\S/g, c=>c.toUpperCase())), ll:null, s:[]}; ord.push(k);}
+    g[k].s.push(s);
+    if (own && !g[k].ownLl) g[k].ownLl = own;
+    if (hit && !g[k].ll) g[k].ll = hit.ll;
+  });
+  return ord.map(function(k) {const x = g[k]; x.ll = x.ownLl || x.ll; return x;});
+}
+const mpTone = list=>list.some(s=>s.status === 'offline') ? 'bad' : (list.some(s=>s.status === 'atencao') ? 'warn' : (list.some(s=>s.status === 'online') ? 'ok' : 'idle'));
+function mpMap(sel) {
+  const d = 'M' + mpOut.map(function(p) {const q = mpXY(p); return q[0].toFixed(1) + ',' + q[1].toFixed(1);}).join('L') + 'Z';
+  const mk = mpGroups().filter(g=>g.ll).map(function(g) {
+    const q = mpXY(g.ll), t = mpTone(g.s), n = g.s.length;
+    return '<button type="button" class="mk ' + t + '" style="left:' + (q[0] / 2.5).toFixed(2) + '%;top:' + (q[1] / 4.8).toFixed(2) + '%" data-a="map-city" data-c="' + esc(g.n) + '" aria-pressed="' + (sel === g.n) + '" aria-label="' + esc(g.n + ': ' + n + (n === 1 ? ' ecrã' : ' ecrãs')) + '">' + (n > 1 ? n : '') + '<span class="mk-l">' + esc(g.n) + '</span></button>';
+  }).join('');
+  return '<div class="mapbox"><svg viewBox="0 0 250 480" aria-hidden="true"><path d="' + d + '"/></svg>' + mk + '</div>';
+}
+function mpList(sel) {
+  const dc = s=>s.status === 'offline' ? 'bad' : (s.status === 'atencao' ? 'warn' : (s.status === 'online' ? '' : 'idle'));
+  const G = mpGroups().sort((a, b)=>b.s.length - a.s.length || a.n.localeCompare(b.n, 'pt'));
+  return '<div class="mp-list">' + G.map(function(g) {
+    const t = mpTone(g.s), n = g.s.length, open = sel === g.n;
+    const bad = g.s.filter(s=>s.status === 'offline').length, att = g.s.filter(s=>s.status === 'atencao').length;
+    const note = bad ? bad + ' sem ligação' : (att ? att + ' a precisar de atenção' : (!g.ll ? 'Sem posição no mapa' : (t === 'ok' ? '' : 'Sem sinal')));
+    return '<div class="mp-city"><button type="button" class="mp-row" data-a="map-city" data-c="' + esc(g.n) + '" aria-expanded="' + open + '"><i class="mp-dot ' + (t === 'ok' ? '' : t) + '"></i><span class="mp-n">' + esc(g.n) + '</span><span class="mp-c">' + n + '\u00A0' + (n === 1 ? 'ecrã' : 'ecrãs') + '</span><span class="mp-s muted">' + note + '</span></button>'
+      + (open ? '<div class="mp-sub">' + g.s.map(s=>'<button type="button" class="mp-scr" data-a="open-screen" data-id="' + esc(s.id) + '"><i class="mp-dot ' + dc(s) + '"></i>' + esc(s.venue + ' · ' + s.spot) + '</button>').join('') + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+/* reparte os cartões pequenos do Painel pelas duas colunas, para ficarem com a menor diferença de altura (sem buraco preto por baixo da mais curta);
+   o que sobrar é absorvido por todos os cartões da coluna, que esticam um pouco */
+function balancePanel() {
+  const pn = document.querySelector('#view .cols.pn'); if (!pn) return;
+  const st = pn.querySelectorAll(':scope > .stack'); if (st.length !== 2) return;
+  if (getComputedStyle(pn).display !== 'grid') return;   // telemóvel: uma só coluna, pela ordem de sempre
+  const A = st[0], B = st[1], cards = Array.from(pn.querySelectorAll('[data-bal]')).sort((x, y)=>x.dataset.bal - y.dataset.bal);
+  if (!cards.length) return;
+  pn.classList.add('pn-measure');
+  cards.forEach(c=>B.appendChild(c));
+  const gap = parseFloat(getComputedStyle(B).rowGap) || 0, hs = cards.map(c=>c.offsetHeight);
+  let a = A.offsetHeight, b = Math.max(0, B.offsetHeight - hs.reduce((t, h)=>t + h + gap, 0));
+  // experimenta todas as repartições possíveis (são poucos cartões) e fica com a de menor diferença de altura
+  let best = 0, diff = Math.abs(a - (b + hs.reduce((t, h)=>t + h + gap, 0)));   // ponto de partida: todos à direita
+  for (let m = 1; m < (1 << cards.length); m++) {
+    let x = a, y = b;
+    cards.forEach(function(c, i) {if (m & (1 << i))x += hs[i] + gap; else y += hs[i] + gap;});
+    if (Math.abs(x - y) < diff - 1) {diff = Math.abs(x - y); best = m;}
+  }
+  cards.forEach(function(c, i) {if (best & (1 << i))A.appendChild(c);});
+  pn.classList.remove('pn-measure');
+}
+let balT = 0;
+window.addEventListener('resize', function() {clearTimeout(balT); balT = setTimeout(function() {if (state.view === 'painel')balancePanel();}, 120);});
+if (document.fonts && document.fonts.ready)document.fonts.ready.then(function() {if (state.view === 'painel')balancePanel();});
+function netMapCard() {
+  if (!screens.length || !can('ecras.ver')) return '';
+  const sel = state.mapSel || '';
+  return '<div class="card pn-map"><div class="card-h"><h2>Rede ao vivo</h2></div><div class="card-b"><div class="mp-body">' + mpMap(sel) + mpList(sel) + '</div></div></div>';
+}
+
 /* o texto por baixo de «Ecrãs online»: só diz «Tudo a funcionar» quando há ecrãs a funcionar e nenhum com problema */
 function screensNote(total, online, att) {
   const off = screens.filter(s=>s.status === 'offline').length;
@@ -6041,10 +6162,11 @@ function viewDash() {
     + '<div class="card pn-att"><div class="card-h"><h2>Precisa de atenção</h2>' + (cSee ? '<button class="btn sm ghost" data-a="nav" data-v="ecras">Ver todos os ecrãs</button>' : '') + '</div><div class="card-b">' + al + '</div></div>'
     + '<div class="card pn-play"><div class="card-h"><h2>A reproduzir agora</h2>' + playTog + '</div><div class="card-b">' + playing + '</div></div>'
     + '</div><div class="stack">'
-    + '<div class="pn-cal">' + calCard() + '</div>'
-    + '<div class="card pn-ai' + (sg.length ? ' has' : '') + '"><div class="card-h"><h2>' + ic('spark') + 'Sugestões da IA</h2></div><div class="card-b">' + ai + '</div></div>'
-    + '<div class="card pn-net"><div class="card-h"><h2>Estado da rede</h2></div><div class="card-b">' + net + '</div></div>'
-    + (can('conteudos.ver') ? '<div class="card pn-disk"><div class="card-h"><h2>Armazenamento</h2></div><div class="card-b">' + diskCard() + '</div></div>' : '')
+    + netMapCard()
+    + '<div class="pn-cal" data-bal="1">' + calCard() + '</div>'
+    + '<div class="card pn-ai' + (sg.length ? ' has' : '') + '" data-bal="2"><div class="card-h"><h2>' + ic('spark') + 'Sugestões da IA</h2></div><div class="card-b">' + ai + '</div></div>'
+    + '<div class="card pn-net" data-bal="3"><div class="card-h"><h2>Estado da rede</h2></div><div class="card-b">' + net + '</div></div>'
+    + (can('conteudos.ver') ? '<div class="card pn-disk" data-bal="4"><div class="card-h"><h2>Armazenamento</h2></div><div class="card-b">' + diskCard() + '</div></div>' : '')
     + '</div></div>';
 }
 /* ---------- ecrãs ---------- */
@@ -6957,6 +7079,7 @@ const MANUAL = {
    ['Dê o alerta como resolvido', 'Depois de tratar do problema, carregue em «Marcar como resolvido» para o alerta sair da lista.', 'alertas.resolver']]},
   {h:'Estado da rede, calendário e pesquisa', steps:[
    ['Confira o que está no ar', 'Em «A reproduzir agora» vê o que passa neste momento. «Por campanha» mostra cada campanha e em quantos ecrãs passa; «Por ecrã» mostra cada ecrã num cartão, com a bolinha de estado (verde, amarela ou vermelha) e o número de campanhas que estão a passar. Os ecrãs com problema vêm primeiro: sem ligação, por emparelhar e nada a passar agora. Com 6 ou mais ecrãs abre sozinho em «Por ecrã», e pode mudar quando quiser.'],
+   ['Veja onde estão os ecrãs', 'O cartão «Rede ao vivo» mostra um mapa de Portugal com um ponto por cidade: verde quando está tudo a funcionar (com um pulso suave), amarelo quando há atenção e vermelho quando algum ecrã está sem ligação. Carregue numa cidade, no mapa ou na lista, para ver os ecrãs dela, e noutro ecrã da lista para o abrir. A posição vem da morada que está na ficha do ecrã (em «Localização»); se faltar, usa-se o nome da cidade ou do local. Os ecrãs que não conseguir colocar ficam só na lista, com «Sem posição no mapa». Os cartões do Painel mudam de coluna sozinhos para as duas colunas ficarem com a mesma altura.', 'ecras.ver'],
    ['Veja o Calendário', 'O cartão «Calendário» lê só os eventos com a palavra definida (por exemplo «SPOTS DIGITAIS»). Quando faltam 48 horas exatas para um evento aparece «Verificar Evento». Carregue em + para ver os detalhes e em «Lida» para o aviso desaparecer.'],
    ['Mude a palavra do Calendário', 'No cartão, o campo «Palavra» define que eventos são lidos. Só quem gere ecrãs a vê.', 'ecras.gerir'],
    ['Pesquise em tudo', 'A lupa no topo, em qualquer página (ou Cmd+K no Mac, Ctrl+K no Windows), abre «Pesquisar». Escreva parte do nome, sem acentos nem maiúsculas, e vê os ecrãs, as campanhas e os conteúdos a que tem acesso. Enter abre o primeiro resultado e as setas do teclado escolhem outro.'],
@@ -9185,6 +9308,7 @@ const actions = {
     if (state.notifTab === 'out' || state.notifTab === 'pref')notifModal(state.notifTab);
   },
   'play-view':function(t) {playMode = t.dataset.m; render();},
+  'map-city':function(t) {state.mapSel = state.mapSel === t.dataset.c ? '' : t.dataset.c; render();},
   'exp-all':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = true;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync); const fx = document.querySelector('#modal-root form[data-form=export]'), cc = $('#exp-camp-cnt'); if (fx && cc)cc.textContent = expCampLive(fx);},
   'exp-none':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = false; i.indeterminate = false;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync); const fx = document.querySelector('#modal-root form[data-form=export]'), cc = $('#exp-camp-cnt'); if (fx && cc)cc.textContent = expCampLive(fx);},
   'lim-toggle':function(t) {const k = t.dataset.k; if (limOpen.has(k))limOpen.delete(k); else limOpen.add(k); limitRows();},
