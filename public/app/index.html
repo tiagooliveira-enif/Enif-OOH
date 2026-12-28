@@ -468,6 +468,18 @@ svg.i {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 440px) {
+  .chips.ut-tabs {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .chips.ut-tabs .chip {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+}
 .seg {
   display: inline-flex;
   gap: 2px;
@@ -1616,40 +1628,6 @@ iframe.prev-media {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.seg.ut {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.seg.ut button {
-  flex: 0 0 auto;
-  padding: 8px 18px;
-  border: 1px solid var(--edge);
-  background: var(--field);
-  box-shadow: inset 0 1px 0 var(--hi);
-}
-.seg.ut button[aria-pressed="true"] {
-  border-color: var(--accent-text);
-  background: var(--surface-strong);
-  box-shadow:
-    var(--shadow-sm),
-    inset 0 1px 0 var(--hi);
-}
-@media (max-width: 440px) {
-  .seg.ut {
-    gap: 6px;
-  }
-  .seg.ut button {
-    flex: 1 1 calc(50% - 3px);
-    padding: 8px 10px;
-  }
 }
 .pn-net .card-h,
 .pn-disk .card-h {
@@ -5964,9 +5942,9 @@ function viewUsers() {
       + '<div class="u-side"><button class="btn sm" data-a="edit-user" data-id="' + u.id + '">Editar</button></div></div>';
   }).join('');
   const adm = !!(state.user && state.user.admin), tab = adm ? (state.utab || 'contas') : 'contas';
-  const tabs = adm ? '<div class="seg ut" role="group" aria-label="Secções" style="margin:0 0 14px">' + [['contas', 'Contas'], ['seguranca', 'Segurança'], ['copias', 'Cópias'], ['auditoria', 'Auditoria']].map(t=>'<button type="button" data-a="utab" data-t="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>' : '';
+  const tabs = adm ? '<div class="chips ut-tabs" role="group" aria-label="Secções" style="margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)">' + [['contas', 'Contas'], ['seguranca', 'Segurança'], ['copias', 'Cópias'], ['auditoria', 'Auditoria']].map(t=>'<button type="button" class="chip" data-a="utab" data-t="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>' : '';
   if (tab !== 'contas') {const sec = securityHtml(); return tabs + (sec && sec[tab] ? sec[tab] : '');}
-  return tabs + '<div class="note">' + ic('alert') + '<p>Só o administrador cria e altera contas; mais ninguém tem esta secção. Cada pessoa só entra com os dados que o administrador lhe der.</p></div>'
+  return tabs + '<div class="note">' + ic('shield') + '<p>Só o administrador cria e altera contas; mais ninguém tem esta secção. Cada pessoa só entra com os dados que o administrador lhe der.</p></div>'
     + '<div class="card"><div class="card-b">' + rows + '</div></div>';
 }
 function userModal(id) {
@@ -5992,6 +5970,14 @@ function userModal(id) {
 
 /* ---------- painel ---------- */
 let playMode = 'screen';   // por defeito «Por ecrã»
+/* o texto por baixo de «Ecrãs online»: só diz «Tudo a funcionar» quando há ecrãs a funcionar e nenhum com problema */
+function screensNote(total, online, att) {
+  const off = screens.filter(s=>s.status === 'offline').length;
+  if (att || off) return [off ? off + ' sem ligação' : '', att ? att + ' a precisar de atenção' : ''].filter(Boolean).join(' · ');
+  if (!total) return 'Ainda sem ecrãs';
+  if (!online) return screens.every(s=>s.status === 'novo') ? 'Ainda sem ecrãs ligados' : 'Nenhum ecrã online';
+  return 'Tudo a funcionar';
+}
 function viewDash() {
   const h = now.getHours();
   const pn = String((state.user && state.user.name) || '').trim().split(/\s+/)[0];
@@ -6008,7 +5994,7 @@ function viewDash() {
   const G = allIssues();
   const impr = dashImpr();
   const kpis = '<div class="kpis">'
-    + '<div class="card kpi"><div class="label">Ecrãs online</div><div class="val">' + online + ' <small>/ ' + total + '</small></div><div class="note">' + (att ? att + ' a precisar de atenção' : 'Tudo a funcionar') + '</div></div>'
+    + '<div class="card kpi"><div class="label">Ecrãs online</div><div class="val">' + online + ' <small>/ ' + total + '</small></div><div class="note">' + screensNote(total, online, att) + '</div></div>'
     + '<div class="card kpi"><div class="label">Campanhas ativas</div><div class="val">' + act + '</div><div class="note">' + sched + ' agendada' + (sched === 1 ? '' : 's') + '</div></div>'
     + '<div class="card kpi' + (shownAlerts().length + G.length ? ' alert' : '') + '"><div class="label">Alertas abertos</div><div class="val">' + (shownAlerts().length + G.length) + '</div><div class="note">' + (crit ? crit + ' crítico' + (crit === 1 ? '' : 's') : 'Nenhum crítico') + '</div></div>'
     + '<div class="card kpi"><div class="label">Visualizações estimadas hoje</div><div class="val">' + (isNil(impr) ? '—' : fmt.format(impr)) + '</div><div class="note">Até às ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div></div>'
@@ -6834,7 +6820,7 @@ function campModal(id) {
   if (ex)delete campLP[ex.id];   // «A passar nos ecrãs» pede sempre dados frescos ao abrir
   const c = ex || {name:'', client:'', venues:[], start:today, end:addDays(today, 14), h0:7, h1:24, ppm:1, priority:'Normal', dur:10, items:[]};
   modal('<form data-form="campaign" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? (ro ? 'Campanha' : 'Editar campanha') : 'Nova campanha') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><fieldset class="fs"' + (ro ? ' disabled' : '') + '><div class="modal-b">'
-    + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours"></div></div>'
+    + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours" list="c-client-l" autocomplete="off"><datalist id="c-client-l">' + anClients().map(x=>'<option value="' + esc(x.n) + '"></option>').join('') + '</datalist></div></div>'
     + pauseNote(ex) + secField(c)
     + '<div class="field"><label for="c-sales">E-mail do comercial (opcional)</label><input id="c-sales" name="sales" type="email" inputmode="email" autocomplete="off" list="c-sales-l" value="' + esc(c.sales || '') + '" placeholder="Ex.: comercial@enif.pt"><datalist id="c-sales-l">' + (function() {const seen = {}, out = []; campaigns.forEach(function(x) {const m = String(x.sales || '').trim().toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(m) + '"></option>');}}); users.filter(function(u) {return u.active;}).forEach(function(u) {const m = String(u.email || '').toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(u.email) + '"></option>');}}); return out.join('');})() + '</datalist><span class="hint hint-x">No fim da campanha envio-lhe automaticamente o relatório final, com as imagens dos conteúdos, para poder mostrá-lo ao cliente.</span></div>' + mailStatusLine(ex)
     + '<div class="field"><span class="lab">Onde passa</span><div class="checks">' + venues.map(v=>'<label><input type="checkbox" name="venue" value="' + esc(v) + '"' + (c.venues.indexOf(v) > -1 ? ' checked' : '') + '>' + esc(v) + '</label>').join('') + '</div></div>'
