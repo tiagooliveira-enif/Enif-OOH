@@ -7202,7 +7202,7 @@ const MANUAL = {
    ['Pesquise em tudo', 'A lupa no topo, em qualquer página (ou Cmd+K no Mac, Ctrl+K no Windows), abre «Pesquisar». Escreva parte do nome, sem acentos nem maiúsculas, e vê os ecrãs, as campanhas e os conteúdos a que tem acesso. Enter abre o primeiro resultado e as setas do teclado escolhem outro.'],
    ['Leia as sugestões da IA', 'A plataforma sugere o que fazer a seguir, por exemplo uma campanha que está a terminar. Carregue no botão da sugestão para agir logo.'],
    ['Veja a rede e o armazenamento', '«Estado da rede» mostra quantos ecrãs estão online, em atenção e offline. «Armazenamento» tem duas barras: «Conteúdos» mostra o espaço do servidor onde ficam os vídeos e imagens (o «Livre» é o que ainda pode carregar; quando passar dos 80 %, apague conteúdos que já não usa) e «Cópias de segurança» mostra o espaço do disco das cópias. Com menos de 10 % de disco livre no servidor aparece também o aviso «Disco do servidor quase cheio» no Painel e no sino (e vai por e-mail ao administrador).', 'conteudos.ver']]}],
-  tips:[['As visualizações são estimativas, não contagens exatas.'], ['Quando uma lista tem mais de 10 linhas, só vê as 10 primeiras: «Ver tudo» abre as restantes e «Mostrar só 10» volta a recolher. Em «A reproduzir agora» são os 14 primeiros ecrãs («Mostrar só 14»).']]},
+  tips:[['As visualizações são estimativas, não contagens exatas.'], ['Quando uma lista tem mais de 10 linhas, só vê as 10 primeiras: «Ver tudo» abre as restantes e «Mostrar só 10» volta a recolher. Em «A reproduzir agora» são os 14 primeiros ecrãs («Mostrar só 14»), e no telemóvel os 8 primeiros («Mostrar só 8»).']]},
  ecras:{t:'Ecrãs', intro:'Aqui vê todos os ecrãs da rede, o estado de cada um e o que estão a passar.', blocks:[
   {h:'Encontrar e ver um ecrã', steps:[
    ['Procure ou filtre', 'Escreva o local, a cidade ou o código na pesquisa, ou use os filtros Online, Atenção, Offline, Conflitos e Por enviar.'],
@@ -10148,7 +10148,7 @@ document.addEventListener('submit', function(e) {
 });
 
 /* ---------- listas compridas: 10 linhas e o botão «Ver tudo» ---------- */
-const LIM = 10, LIM_PLAY = 14, LIM_ROWS = ['item', 'crow', 'ni', 'log', 'pl-item', 'pl-warn', 'stile'], limOpen = new Set();
+const LIM = 10, LIM_PLAY = 14, LIM_PLAY_NARROW = 8, LIM_ROWS = ['item', 'crow', 'ni', 'log', 'pl-item', 'pl-warn', 'stile'], limOpen = new Set();
 const NARROW = window.matchMedia('(max-width: 700px)'), LIM_NARROW = 3;   /* no telemóvel, «Precisa de atenção» mostra só 3 alertas */
 function limitRows() {
   const groups = [];
@@ -10169,7 +10169,7 @@ function limitRows() {
     const rows = g.rows, n = rows.length; if (!n || !g.after) return;
     const nx = g.after.nextElementSibling, old = nx && nx.classList.contains('lim-more') ? nx : null;
     const card = g.box.closest('.card, .modal'), h = card && card.querySelector('h2, h3'), title = h ? h.textContent.trim() : '';
-    const lim = (g.kind === 'item' && title === 'Precisa de atenção' && NARROW.matches) ? LIM_NARROW : (/\.stile$/.test(g.kind || '') && title === 'A reproduzir agora' ? LIM_PLAY : LIM);
+    const lim = (/\.item$/.test(g.kind || '') && title === 'Precisa de atenção' && NARROW.matches) ? LIM_NARROW : (/\.stile$/.test(g.kind || '') && title === 'A reproduzir agora' ? (NARROW.matches ? LIM_PLAY_NARROW : LIM_PLAY) : LIM);
     if (n <= lim) {rows.forEach(function(r) {r.classList.remove('lim-h');}); if (old)old.remove(); return;}
     const key = title + '|' + (g.kind || 'tabela'), open = limOpen.has(key), mark = n + ':' + open + ':' + lim;
     if (rows[0].dataset.lim === mark && old) return;
