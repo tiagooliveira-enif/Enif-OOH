@@ -93,12 +93,21 @@ function cspOfHtml(buf, key) {
   const txt = buf.toString('utf8'); while ((x = re.exec(txt))) hs.push(crypto.createHash('sha256').update(x[1], 'utf8').digest('base64'));
   const v = cspFor(hs); CSP_CACHE.set(key, { m, v }); return v;
 }
+const ZIP_CACHE = new Map();   // páginas e ficheiros estáticos comprimidos uma só vez por versão (em vez de a cada pedido)
 const send = (res, code, body, type = 'application/json; charset=utf-8', extra = {}) => {
   const https = res.req && String(res.req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
   let out = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
-  const zip = out.length > 1024 && /json|html|javascript|css|svg|csv|text\/plain/.test(type) && res.req && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] || '')) && !extra['Content-Encoding'];   // respostas grandes (relatórios, a própria página) seguem comprimidas: 5 a 10 vezes mais pequenas
-  if (zip) out = zlib.gzipSync(out, { level: 4 });
-  res.writeHead(code, Object.assign({ 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' }, extra['Content-Security-Policy'] ? {} : (/html/.test(type) && res.cspKey ? { 'Content-Security-Policy': cspOfHtml(body, res.cspKey) } : (/html/.test(type) ? { 'Content-Security-Policy': cspFor([]) } : {})), zip ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}, https ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}, extra));
+  const zip = out.length > 1024 && /json|html|javascript|css|svg|csv|text\/plain/.test(type) && res.req && /\b(gzip|br)\b/.test(String(res.req.headers['accept-encoding'] || '')) && !extra['Content-Encoding'];   // respostas grandes (relatórios, a própria página) seguem comprimidas: 5 a 10 vezes mais pequenas
+  const enc = zip && /\bbr\b/.test(String(res.req.headers['accept-encoding'] || '')) && extra.ETag ? 'br' : 'gzip';   // a página (ficheiro estático) usa brotli, cerca de um quarto mais pequena que gzip
+  if (zip) {
+    const ck = extra.ETag ? enc + '|' + extra.ETag + '|' + type + '|' + out.length : null, hit = ck ? ZIP_CACHE.get(ck) : null;
+    if (hit) out = hit;
+    else {
+      out = enc === 'br' ? zlib.brotliCompressSync(out, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 } }) : zlib.gzipSync(out, { level: 4 });
+      if (ck) { if (ZIP_CACHE.size > 40) ZIP_CACHE.clear(); ZIP_CACHE.set(ck, out); }
+    }
+  }
+  res.writeHead(code, Object.assign({ 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' }, extra['Content-Security-Policy'] ? {} : (/html/.test(type) && res.cspKey ? { 'Content-Security-Policy': cspOfHtml(body, res.cspKey) } : (/html/.test(type) ? { 'Content-Security-Policy': cspFor([]) } : {})), zip ? { 'Content-Encoding': enc, Vary: 'Accept-Encoding' } : {}, https ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}, extra));
   res.end(out);
 };
 function readJson(req, limit = 3e6) {
