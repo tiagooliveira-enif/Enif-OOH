@@ -1113,7 +1113,8 @@ button.t-row:hover {
 .mp-row:hover { background: var(--field); }
 .mp-n { font-weight: 600; }
 .mp-c { margin-left: auto; font-variant-numeric: tabular-nums; }
-.mp-s { min-width: 0; flex: 0 1 190px; text-align: right; font-size: 13px; }
+.mp-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.mp-s { font-size: 12px; }
 .mp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
 .mp-dot.warn { background: var(--warn); }
 .mp-dot.bad { background: var(--bad); }
@@ -1121,10 +1122,9 @@ button.t-row:hover {
 .mp-sub { display: flex; flex-direction: column; gap: 2px; padding: 0 4px 10px 19px; }
 .mp-scr { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; background: var(--field); border-radius: 12px; text-align: left; }
 .mp-scr:hover { background: var(--field-hover); }
-@media (max-width: 720px) { .pn-map .mp-body { grid-template-columns: 1fr; } .mapbox { max-width: 190px; } .mp-s { display: none; } }
+@media (max-width: 720px) { .pn-map .mp-body { grid-template-columns: 1fr; } .mapbox { max-width: 190px; } }
 .pn-map { container-type: inline-size; }
-@container (max-width: 440px) { .pn-map .mp-body { grid-template-columns: minmax(0, 1fr); } .mapbox { max-width: 190px; } .mp-s { display: none; } }
-.mp-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 440px) { .pn-map .mp-body { grid-template-columns: minmax(0, 1fr); } .mapbox { max-width: 190px; } }
 .stiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6056,7 +6056,7 @@ function mpList(sel) {
     const t = mpTone(g.s), n = g.s.length, open = sel === g.n;
     const bad = g.s.filter(s=>s.status === 'offline').length, att = g.s.filter(s=>s.status === 'atencao').length;
     const note = bad ? bad + ' sem ligação' : (att ? att + ' a precisar de atenção' : (!g.ll ? 'Sem posição no mapa' : (t === 'ok' ? '' : 'Sem sinal')));
-    return '<div class="mp-city"><button type="button" class="mp-row" data-a="map-city" data-c="' + esc(g.n) + '" aria-expanded="' + open + '"><i class="mp-dot ' + (t === 'ok' ? '' : t) + '"></i><span class="mp-n">' + esc(g.n) + '</span><span class="mp-c">' + n + '\u00A0' + (n === 1 ? 'ecrã' : 'ecrãs') + '</span><span class="mp-s muted">' + note + '</span></button>'
+    return '<div class="mp-city"><button type="button" class="mp-row" data-a="map-city" data-c="' + esc(g.n) + '" aria-expanded="' + open + '"><i class="mp-dot ' + (t === 'ok' ? '' : t) + '"></i><span class="mp-t"><span class="mp-n">' + esc(g.n) + '</span>' + (note ? '<span class="mp-s muted">' + note + '</span>' : '') + '</span><span class="mp-c">' + n + '\u00A0' + (n === 1 ? 'ecrã' : 'ecrãs') + '</span></button>'
       + (open ? '<div class="mp-sub">' + g.s.map(s=>'<button type="button" class="mp-scr" data-a="open-screen" data-id="' + esc(s.id) + '"><i class="mp-dot ' + dc(s) + '"></i>' + esc(s.venue + ' · ' + s.spot) + '</button>').join('') + '</div>' : '') + '</div>';
   }).join('') + '</div>';
 }
@@ -6162,8 +6162,8 @@ function viewDash() {
     + '<div class="card pn-att"><div class="card-h"><h2>Precisa de atenção</h2>' + (cSee ? '<button class="btn sm ghost" data-a="nav" data-v="ecras">Ver todos os ecrãs</button>' : '') + '</div><div class="card-b">' + al + '</div></div>'
     + '<div class="card pn-play"><div class="card-h"><h2>A reproduzir agora</h2>' + playTog + '</div><div class="card-b">' + playing + '</div></div>'
     + '</div><div class="stack">'
+    + '<div class="pn-cal">' + calCard() + '</div>'   // fixo no topo da coluna da direita (não muda de coluna)
     + netMapCard()
-    + '<div class="pn-cal" data-bal="1">' + calCard() + '</div>'
     + '<div class="card pn-ai' + (sg.length ? ' has' : '') + '" data-bal="2"><div class="card-h"><h2>' + ic('spark') + 'Sugestões da IA</h2></div><div class="card-b">' + ai + '</div></div>'
     + '<div class="card pn-net" data-bal="3"><div class="card-h"><h2>Estado da rede</h2></div><div class="card-b">' + net + '</div></div>'
     + (can('conteudos.ver') ? '<div class="card pn-disk" data-bal="4"><div class="card-h"><h2>Armazenamento</h2></div><div class="card-b">' + diskCard() + '</div></div>' : '')
