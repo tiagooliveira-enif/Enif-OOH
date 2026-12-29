@@ -2813,6 +2813,9 @@ iframe.prev-media {
   display: grid;
   gap: 2px;
 }
+.cal-set > summary {
+  margin: 10px 0 2px;
+}
 .cal-info {
   margin: 6px 0 0;
   font-size: 12px;
@@ -5455,7 +5458,7 @@ function calCard() {
   }).join('') : '<div class="muted">' + (!state.cal ? 'A ler o calendário…' : (state.cal.configured ? 'Sem eventos a verificar.' : 'Calendário ainda não ligado.')) + '</div>';
   const c = state.cal, info = '<p class="hint cal-info">' + (c && !c.configured ? 'O administrador liga-o escrevendo o endereço secreto do Google Calendar no enif-config.json.' : 'Lê só eventos com «' + esc(c ? c.kw : '') + '». Avisa ' + CAL_WARN_H + '\u00A0h antes' + (L.later.length ? ' · mais ' + L.later.length + ' à frente' : '') + '.') + (c && c.error ? ' <b>Não foi possível ler o calendário: ' + esc(c.error) + '</b>' : '') + '</p>';
   const ctl = adm && state.cal && state.cal.configured ? '<div class="cal-kw"><label for="cal-kw">Palavra</label><input id="cal-kw" type="text" value="' + esc(state.cal ? state.cal.kw : '') + '" data-a-change="cal-kw"></div>' : '';
-  return '<div class="card cal-card"><div class="card-h"><h2>' + ic('calendar') + 'Calendário' + (L.warn.length ? ' <span class="pill warn">' + L.warn.length + '</span>' : '') + '</h2></div><div class="card-b">' + body + info + ctl + '</div></div>';
+  return '<div class="card cal-card"><div class="card-h"><h2>' + ic('calendar') + 'Calendário' + (L.warn.length ? ' <span class="pill warn">' + L.warn.length + '</span>' : '') + '</h2></div><div class="card-b">' + body + (c && c.configured ? '<details class="proof-log cal-set"' + (state.calSet ? ' open' : '') + '><summary class="sec-t">' + (ctl ? 'Definições' : 'Como funciona') + '</summary>' + info + ctl + '</details>' : info + ctl) + '</div></div>';
 }
 function suggestions() {
   const list = [], G = allIssues(), dis = state.dismissed, now = Date.now();
@@ -9763,7 +9766,7 @@ document.addEventListener('change', function(e) {
     if (!guard('ecras.gerir')) return;
     const kw = t.value.trim();
     if (!kw) {toast('Escreva a palavra a procurar.'); render(); return;}
-    api('POST', '/api/calendar/keyword', {kw:kw}).then(function(r) {state.cal = r; toast('A ler só eventos com «' + kw + '».'); render();}).catch(function(e) {toast(e.message); render();});
+    api('POST', '/api/calendar/keyword', {kw:kw}).then(function(r) {state.cal = r; state.calSet = true; toast('A ler só eventos com «' + kw + '».'); render();}).catch(function(e) {toast(e.message); render();});
   }
   else if (ac === 'clean-cfg') {
     if (!isAdm()) {toast('Só o administrador pode fazer isto.'); return;}
