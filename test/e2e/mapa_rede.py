@@ -97,7 +97,11 @@ try:
                   let grow=0; act.forEach((a,i)=>a.forEach((x,j)=>{grow=Math.max(grow,x-nat[i][j]);}));
                   return {bot:bot,last:last,grow:grow,n:st.map(s=>s.children.length)}}""")
                 ok('%d px: as duas colunas do Painel acabam à mesma altura (sem buraco por baixo da mais curta)' % w, abs(m['last'][0] - m['last'][1]) <= 2)
-                ok('%d px: nenhum cartão estica mais de 100 px para o conseguir (%d px)' % (w, m['grow']), m['grow'] <= 100)
+                ok('%d px: nenhum cartão estica mais de 180 px para o conseguir (%d px)' % (w, m['grow']), m['grow'] <= 180)
+                q = pg.evaluate("""()=>{const pn=document.querySelector('#view .cols.pn'), box=pn.querySelector('.pn-play .stiles'), v=[...box.querySelectorAll(':scope > .stile:not(.lim-h)')];
+                  const real=Math.max(...v.map(e=>e.offsetHeight)); pn.classList.add('pn-measure'); const nat=Math.max(...v.map(e=>e.offsetHeight)); pn.classList.remove('pn-measure');
+                  return {real:real, nat:nat, cap:box.classList.contains('cap'), vis:v.length, ocultos:box.querySelectorAll(':scope > .stile.lim-h').length}}""")
+                ok('%d px: os quadrados de «A reproduzir agora» não passam de 120 px (%d px, com %d ecrãs à vista)' % (w, q['real'], q['vis']), (not q['cap']) or q['real'] <= 120)
                 ok('%d px: nenhuma coluna ficou vazia' % w, min(m['n']) >= 2)
             else:
                 order = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")

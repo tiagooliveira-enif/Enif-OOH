@@ -1093,6 +1093,7 @@ button.t-row:hover {
 .pn-play > .card-b { flex: 1 1 auto; display: flex; flex-direction: column; }
 .pn-play > .card-b > .stiles { flex: 1 1 auto; align-content: stretch; }
 .pn-play .stiles .lim-more { align-self: center; justify-self: center; }
+.pn-play .stiles.cap { grid-auto-rows: minmax(min-content, var(--tcap, auto)); }   /* os quadrados só crescem um pouco; o resto da folga enche-se com mais ecrãs */
 .pn-cal > .card { flex: 0 0 auto; }
 .cols.pn.pn-measure { align-items: start; }
 .cols.pn.pn-measure > .stack > * { flex: none; }
@@ -6146,9 +6147,17 @@ function balancePanel() {
   const pn = document.querySelector('#view .cols.pn'); if (!pn) return;
   const st = pn.querySelectorAll(':scope > .stack'); if (st.length !== 2) return;
   pn.querySelectorAll('[data-frz]').forEach(function(e) {delete e.dataset.frz; e.style.flex = ''; e.style.height = '';});   // soltar os cartões fixados por uma cidade aberta no mapa
-  if (getComputedStyle(pn).display !== 'grid') return;   // telemóvel: uma só coluna, pela ordem de sempre
+  const pbox = pn.querySelector('.pn-play .stiles');
+  if (getComputedStyle(pn).display !== 'grid') {   // telemóvel: uma só coluna, pela ordem de sempre
+    if (pbox) {pbox.classList.remove('cap'); pbox.style.removeProperty('--tcap');}
+    if (playExtra) {playExtra = 0; limitRows();}
+    return;
+  }
+  if (pbox) {pbox.classList.remove('cap'); pbox.style.removeProperty('--tcap');}
+  if (playExtra) playExtra = 0;
+  limitRows();
   const A = st[0], B = st[1], cards = Array.from(pn.querySelectorAll('[data-bal]')).sort((x, y)=>x.dataset.bal - y.dataset.bal);
-  if (!cards.length) return;
+  if (!cards.length) {fillPlay(pn, A, B); return;}
   pn.classList.add('pn-measure');
   cards.forEach(c=>B.appendChild(c));
   const gap = parseFloat(getComputedStyle(B).rowGap) || 0, hs = cards.map(c=>c.offsetHeight);
@@ -6162,6 +6171,25 @@ function balancePanel() {
   }
   cards.forEach(function(c, i) {if (best & (1 << i))A.appendChild(c);});
   pn.classList.remove('pn-measure');
+  fillPlay(pn, A, B);
+}
+/* «A reproduzir agora»: se a coluna da esquerda tem folga, mostra mais ecrãs em vez de aumentar os quadrados (que só crescem um pouco) */
+function fillPlay(pn, A, B) {
+  const box = pn.querySelector('.pn-play .stiles'); if (!box || !box.querySelector(':scope > .stile.lim-h')) return;
+  const nat = function() {pn.classList.add('pn-measure'); const r = [A.offsetHeight, B.offsetHeight]; pn.classList.remove('pn-measure'); return r;};
+  pn.classList.add('pn-measure');
+  const first = box.querySelector(':scope > .stile:not(.lim-h)'), th = first ? Math.ceil(first.offsetHeight) : 0;
+  pn.classList.remove('pn-measure');
+  if (!th) return;
+  box.style.setProperty('--tcap', (th + 24) + 'px'); box.classList.add('cap');
+  const hid = box.querySelectorAll(':scope > .stile.lim-h').length;
+  let best = 0;
+  for (let k = 1; k <= Math.ceil(hid / 2); k++) {
+    playExtra = k * 2; limitRows();
+    const r = nat(); if (r[0] <= r[1] + 20) best = k; else break;
+  }
+  playExtra = best * 2; limitRows();
+  if (!box.querySelector(':scope > .stile.lim-h')) {box.classList.remove('cap'); box.style.removeProperty('--tcap');}   // já se vêem todos: a folga que resta reparte-se pelos quadrados
 }
 let balT = 0;
 window.addEventListener('resize', function() {clearTimeout(balT); balT = setTimeout(function() {if (state.view === 'painel')balancePanel();}, 120);});
@@ -10123,6 +10151,7 @@ document.addEventListener('submit', function(e) {
 });
 
 /* ---------- listas compridas: 10 linhas e o botão «Ver tudo» ---------- */
+let playExtra = 0;   // ecrãs a mais em «A reproduzir agora» quando a coluna tem folga (ver fillPlay)
 const LIM = 10, LIM_ROWS = ['item', 'crow', 'ni', 'log', 'pl-item', 'pl-warn', 'stile'], limOpen = new Set();
 const NARROW = window.matchMedia('(max-width: 700px)'), LIM_NARROW = 3;   /* no telemóvel, «Precisa de atenção» mostra só 3 alertas */
 function limitRows() {
@@ -10144,7 +10173,7 @@ function limitRows() {
     const rows = g.rows, n = rows.length; if (!n || !g.after) return;
     const nx = g.after.nextElementSibling, old = nx && nx.classList.contains('lim-more') ? nx : null;
     const card = g.box.closest('.card, .modal'), h = card && card.querySelector('h2, h3'), title = h ? h.textContent.trim() : '';
-    const lim = (g.kind === 'item' && title === 'Precisa de atenção' && NARROW.matches) ? LIM_NARROW : LIM;
+    const lim = (g.kind === 'item' && title === 'Precisa de atenção' && NARROW.matches) ? LIM_NARROW : (g.kind === 'stile' && title === 'A reproduzir agora' ? LIM + playExtra : LIM);
     if (n <= lim) {rows.forEach(function(r) {r.classList.remove('lim-h');}); if (old)old.remove(); return;}
     const key = title + '|' + (g.kind || 'tabela'), open = limOpen.has(key), mark = n + ':' + open + ':' + lim;
     if (rows[0].dataset.lim === mark && old) return;
