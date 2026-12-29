@@ -114,7 +114,7 @@ try:
             else:
                 order = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")
                 got = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].sort((a,b)=>(+getComputedStyle(a).order)-(+getComputedStyle(b).order)||0).map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")
-                ok('%d px: no telemóvel a ordem dos cartões é a combinada (com e sem alertas)' % w, got.split()[:5] == ['pn-att', 'pn-play', 'pn-map', 'pn-cal', 'pn-ai'] if com else got.split()[:4] == ['pn-map', 'pn-play', 'pn-cal', 'pn-ai'])
+                ok('%d px: no telemóvel a ordem dos cartões é a combinada (com e sem alertas)' % w, got.split()[:5] == ['pn-att', 'pn-play', 'pn-cal', 'pn-ai', 'pn-map'] if com else got.split()[:4] == ['pn-play', 'pn-cal', 'pn-ai', 'pn-map'])
                 vis = pg.locator('.pn-play .stile:not(.lim-h)').count()
                 ok('%d px: no telemóvel «A reproduzir agora» mostra só 8 ecrãs, com «Ver tudo»' % w, vis == 8 and pg.locator('.pn-play .lim-more button').inner_text() == 'Ver tudo')
                 pg.click('.pn-play .lim-more button'); time.sleep(.5)
