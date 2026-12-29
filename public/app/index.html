@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
 <style>
 /* Liquid Glass: translucent, blurred surfaces floating over soft colour fields, with a bright specular edge.
    Large panels blur what is behind them; small controls stay translucent without blur to keep it light.
@@ -4831,6 +4831,7 @@ const fmt = new Intl.NumberFormat('pt-PT', {useGrouping:'always'});
 const compact = new Intl.NumberFormat('pt-PT', {notation:'compact', maximumFractionDigits:1});
 const esc = s=>String(s).replace(/[&<>"']/g, c=>({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 let now = new Date(), hourNow = 0, today = now;
+let prepT = 0, themeMode = null, proofPollAt = 0;
 function tick() {now = new Date(); hourNow = now.getHours() + now.getMinutes() / 60; today = new Date(now.getFullYear(), now.getMonth(), now.getDate());}
 tick();
 const addDays = (d, n)=>new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -5987,9 +5988,9 @@ function countUp(root) {
   });
 }
 /* diagnóstico: guarda o último passo; se a página reiniciar sozinha, mostra onde foi (ajuda a perceber falhas no telemóvel) */
-function dbg(t) {try {localStorage.setItem('enif_dbg', t + ' · ' + new Date().toTimeString().slice(0, 8));} catch (e) {}}
+function dbg(t) {try {localStorage.setItem('enif_dbg', t + ' · ' + new Date().toTimeString().slice(0, 8));} catch (e) {/* sem ação */}}
 function dbgCheck() {
-  let t = ''; try {t = localStorage.getItem('enif_dbg') || '';} catch (e) {}
+  let t = ''; try {t = localStorage.getItem('enif_dbg') || '';} catch (e) {/* sem ação */}
   if (!t || t.indexOf('saiu') > -1 || t.indexOf(': ok') > -1) return;
   setTimeout(function() {modal('<div class="modal-h"><h2>A página reiniciou</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><p>Último passo antes de reiniciar:</p><p><b>' + esc(t) + '</b></p><p class="muted">Envie-nos uma captura deste ecrã.</p>');}, 600);
 }
@@ -6015,11 +6016,11 @@ function render() {
   if (pe && state.pv !== v) {
     state.pv = v; state.kpiAnim = false; pe.classList.remove('pg-in'); void pe.offsetWidth; pe.classList.add('pg-in');
   }
-  if (pe && v === 'conteudos') {dbg('conteudos: desenhado, a carregar miniaturas'); try {lazyThumbs(pe);} catch (e) {}}
+  if (pe && v === 'conteudos') {dbg('conteudos: desenhado, a carregar miniaturas'); try {lazyThumbs(pe);} catch (e) {/* sem ação */}}
   if (v === 'conteudos')setTimeout(function() {if (state.view === 'conteudos')dbg('conteudos: ok');}, 4000); else dbg(v + ': ok');
   // os números sobem uma vez por visita; nos Relatórios os dados chegam depois da página, por isso espera-se pelos cartões
   if (pe && !state.kpiAnim && (v === 'painel' || v === 'relatorios') && pe.querySelector('.kpi .val')) {
-    state.kpiAnim = true; try {countUp(pe);} catch (e) {}
+    state.kpiAnim = true; try {countUp(pe);} catch (e) {/* sem ação */}
   }
   if (v === 'painel')balancePanel();
   limitRows();   // aplica já o limite de 10 linhas (sem esperar pelo observador, que deixava a lista toda aberta por uns instantes a cada atualização)
@@ -6077,7 +6078,7 @@ function mpGroups() {
   const g = {}, ord = [];
   screens.forEach(function(s) {
     const hit = mpDict[mpNorm(s.city)] || mpDict[mpNorm(s.venue)];
-    const k = hit ? hit.n : (mpNorm(s.city) || '—'), own = s.loc && s.loc.lat != null && s.loc.lng != null ? [s.loc.lng, s.loc.lat] : null;
+    const k = hit ? hit.n : (mpNorm(s.city) || '—'), own = s.loc && !isNil(s.loc.lat) && !isNil(s.loc.lng) ? [s.loc.lng, s.loc.lat] : null;
     if (!g[k]) {g[k] = {n:hit ? hit.n : (String(s.city || '—').toLowerCase().replace(/(^|\s)\S/g, c=>c.toUpperCase())), ll:null, s:[]}; ord.push(k);}
     g[k].s.push(s);
     if (own && !g[k].ownLl) g[k].ownLl = own;
@@ -6161,7 +6162,7 @@ function balancePanel() {
   pn.classList.add('pn-measure');
   cards.forEach(c=>B.appendChild(c));
   const gap = parseFloat(getComputedStyle(B).rowGap) || 0, hs = cards.map(c=>c.offsetHeight);
-  let a = A.offsetHeight, b = Math.max(0, B.offsetHeight - hs.reduce((t, h)=>t + h + gap, 0));
+  const a = A.offsetHeight, b = Math.max(0, B.offsetHeight - hs.reduce((t, h)=>t + h + gap, 0));
   // experimenta todas as repartições possíveis (são poucos cartões) e fica com a de menor diferença de altura
   let best = 0, diff = Math.abs(a - (b + hs.reduce((t, h)=>t + h + gap, 0)));   // ponto de partida: todos à direita
   for (let m = 1; m < (1 << cards.length); m++) {
@@ -7056,7 +7057,7 @@ function campModal(id) {
   const ex = id ? campById(id) : null;
   const ro = !can('campanhas.gerir');
   if (!ex && ro) return;
-  if (ex)delete campLP[ex.id];   // «A passar nos ecrãs» pede sempre dados frescos ao abrir
+  if (ex) delete campLP[ex.id];   // «A passar nos ecrãs» pede sempre dados frescos ao abrir
   const c = ex || {name:'', client:'', venues:[], start:today, end:addDays(today, 14), h0:7, h1:24, ppm:1, priority:'Normal', dur:10, items:[]};
   modal('<form data-form="campaign" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? (ro ? 'Campanha' : 'Editar campanha') : 'Nova campanha') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><fieldset class="fs"' + (ro ? ' disabled' : '') + '><div class="modal-b">'
     + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours" list="c-client-l" autocomplete="off"><datalist id="c-client-l">' + anClients().map(x=>'<option value="' + esc(x.n) + '"></option>').join('') + '</datalist></div></div>'
@@ -8617,7 +8618,7 @@ function exportModal() {
     + '<div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + ic('download') + 'Exportar PDF</button></div></form>');
   document.querySelectorAll('#modal-root .exp-camp').forEach(expSync);
 }
-const pdfTxt = s=>String(s).replace(/[  ]/g, ' ');
+const pdfTxt = s=>String(s).replace(/[\u00A0\u202F]/g, ' ');
 function buildPdf(d, o) {
   const JS = window.jspdf && window.jspdf.jsPDF;
   if (!JS) throw new Error('sem-jspdf');
@@ -9161,7 +9162,6 @@ function upAllSync(g) {
 }
 const upAllLabel = x=>{const ok = screens.filter(z=>fitOf(x, z).ok), ch = x.screens || screens.map(z=>z.id); return ok.length && ok.every(z=>ch.indexOf(z.id) > -1) ? 'Desmarcar todos' : 'Marcar todos';};
 document.addEventListener('change', function(e) {const g = e.target.closest && e.target.closest('[data-up]'); if (g && /^us/.test(e.target.name || ''))upAllSync(g);});
-var prepT = 0;
 document.addEventListener('change', function(e) {
   const f = e.target.closest && e.target.closest('form[data-form="proof"]');
   if (!f || e.target.name !== 'file') return;
@@ -9717,7 +9717,6 @@ const actions = {
   logout:function() {flushSave().then(function() {api('POST', '/api/logout', {}).catch(function() {}); setToken(null); state.user = null; state.loginDrawn = false; state.loginMsg = ''; setArr(screens, []); setArr(campaigns, []); setArr(contents, []); setArr(folders, []); setArr(users, []); alerts = []; base = emptyBase(); closeModal(); render();});},
   theme:function(t) {const rr = document.documentElement; rr.classList.add('th-fade'); setTimeout(function() {rr.classList.remove('th-fade');}, 220); applyTheme(t.dataset.m); try {localStorage.setItem('enif-theme', t.dataset.m);} catch (e) {/* sem ação */}}
 };
-var themeMode = null;
 function applyTheme(m) {
   const r = document.documentElement; themeMode = m;
   if (m === 'light' || m === 'dark')r.setAttribute('data-theme', m); else r.removeAttribute('data-theme');
@@ -9728,7 +9727,6 @@ function applyTheme(m) {
 }
 try {matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {if (themeMode !== 'light' && themeMode !== 'dark')applyTheme(themeMode);});} catch (e) {/* sem ação */}
 setInterval(function() {if (state.user)checkNotifs();}, NSEC);
-var proofPollAt = 0;
 setInterval(function() {
   screens.forEach(function(s) {
     if (!s.proof) return;

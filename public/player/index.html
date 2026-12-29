@@ -242,7 +242,8 @@ const code = Q.get('code') || ls('enif.code'), key = Q.get('key') || ls('enif.ke
 const HB = (+Q.get('hb') || 10) * 1000, FLUSH = (+Q.get('flush') || 20) * 1000, REFRESH = (+Q.get('refresh') || 60) * 1000;   // (parâmetros só para testes)
 const $ = function(s) {return document.querySelector(s);};
 const stage = $('#stage'), dbg = $('#dbg');
-let PL = null, cache = null, have = {}, counter = {}, cur = {c:null, f:null}, stats = {plays:0, fails:0, net:'?', cached:0, err:''};
+const have = {}, stats = {plays:0, fails:0, net:'?', cached:0, err:''};
+let PL = null, cache = null, counter = {}, cur = {c:null, f:null};
 let PROOF = null, cancelFn = null, proofIdx = 0;
 let acks = 0, lastSpotAt = Date.now(), lastFrameAt = Date.now(), testUntil = 0;
   const FIT_PX = 10;

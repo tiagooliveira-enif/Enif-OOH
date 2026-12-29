@@ -841,7 +841,7 @@ function weeklyText(d = weeklyData()) {
   L.push('  A terminar nos próximos 7 dias: ' + (c.fim.length ? c.fim.map(x => x.name + ' (' + x.end + ')').join('; ') : 'nenhuma'));
   L.push('PASSAGENS NOS ÚLTIMOS 7 DIAS: ' + d.plays.week);
   L.push('', 'CONTEÚDOS a caducar nos próximos 30 dias: ' + d.expiring);
-  if (d.disk != null) L.push('DISCO DO SERVIDOR: ' + d.disk + ' % livre');
+  if (d.disk !== null && d.disk !== undefined) L.push('DISCO DO SERVIDOR: ' + d.disk + ' % livre');
   L.push('CÓPIAS DE SEGURANÇA: última no servidor ' + d.backup.server + ' · última externa ' + d.backup.ext);
   if (d.calendar) L.push('CALENDÁRIO: ' + d.calendar.n + ' evento(s) de spots nos próximos 7 dias' + d.calendar.list.map(e => '\n  - ' + e.when + ' ' + e.title).join(''));
   L.push('', 'Abra a plataforma para ver o detalhe.', 'Enif DOOH');
@@ -1084,7 +1084,8 @@ function media(req, res, u, id) {
   const h = { 'Content-Type': f.mime || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' };
   if (/html/.test(f.mime)) h['Content-Security-Policy'] = 'sandbox allow-scripts';
   if (r && (r[1] || r[2])) {
-    let a = r[1] ? +r[1] : size - +r[2], b = r[1] && r[2] ? +r[2] : size - 1;
+    const a = r[1] ? +r[1] : size - +r[2];
+    let b = r[1] && r[2] ? +r[2] : size - 1;
     if (a > b || a >= size) { res.writeHead(416, { 'Content-Range': 'bytes */' + size }); return res.end(); }
     b = Math.min(b, size - 1);
     res.writeHead(206, Object.assign(h, { 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 }));
