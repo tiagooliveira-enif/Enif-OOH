@@ -101,8 +101,16 @@ try:
                 q = pg.evaluate("""()=>{const pn=document.querySelector('#view .cols.pn'), box=pn.querySelector('.pn-play .stiles'), v=[...box.querySelectorAll(':scope > .stile:not(.lim-h)')];
                   const real=Math.max(...v.map(e=>e.offsetHeight)); pn.classList.add('pn-measure'); const nat=Math.max(...v.map(e=>e.offsetHeight)); pn.classList.remove('pn-measure');
                   return {real:real, nat:nat, cap:box.classList.contains('cap'), vis:v.length, ocultos:box.querySelectorAll(':scope > .stile.lim-h').length}}""")
-                ok('%d px: os quadrados de «A reproduzir agora» não passam de 120 px (%d px, com %d ecrãs à vista)' % (w, q['real'], q['vis']), (not q['cap']) or q['real'] <= 120)
+                ok('%d px: os quadrados de «A reproduzir agora» não passam de 130 px (%d px, com %d ecrãs à vista)' % (w, q['real'], q['vis']), (not q['cap']) or q['real'] <= 130)
                 ok('%d px: nenhuma coluna ficou vazia' % w, min(m['n']) >= 2)
+                if pg.locator('.pn-play .lim-more button').count():
+                    pg.click('.pn-play .lim-more button'); time.sleep(.8)
+                    g2 = pg.evaluate("""()=>{const pn=document.querySelector('#view .cols.pn'), st=[...pn.querySelectorAll(':scope > .stack')];
+                      const act=st.map(s=>[...s.children].map(c=>c.offsetHeight)); pn.classList.add('pn-measure');
+                      const nat=st.map(s=>[...s.children].map(c=>c.offsetHeight)); pn.classList.remove('pn-measure');
+                      let grow=0; act.forEach((a,i)=>a.forEach((v,j)=>{grow=Math.max(grow,v-nat[i][j]);})); return grow}""")
+                    ok('%d px: com «Ver tudo» aberto nenhum cartão fica com buraco dentro (cresce %d px)' % (w, g2), g2 <= 100)
+                    pg.click('.pn-play .lim-more button'); time.sleep(.6)
             else:
                 order = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")
                 got = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].sort((a,b)=>(+getComputedStyle(a).order)-(+getComputedStyle(b).order)||0).map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")

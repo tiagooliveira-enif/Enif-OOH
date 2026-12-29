@@ -18,7 +18,7 @@ def call(m, p, body=None, tok=None):
     h = {'Content-Type': 'application/json'}
     if tok: h['Authorization'] = 'Bearer ' + tok
     return json.loads(urllib.request.urlopen(urllib.request.Request(B + p, data=json.dumps(body).encode() if body is not None else None, headers=h, method=m)).read() or b'null')
-N = 14
+N = 30
 def scr(i, nome):
     return {'id': 'ECR-%03d' % i, 'venue': nome, 'city': 'Braga', 'spot': 'Centro', 'type': 'Painel horizontal', 'res': '1920×1080', 'limit': 14, 'order': [], 'draft': None, 'on': 0, 'off': 24, 'loc': {'addr': '', 'lat': None, 'lng': None, 'env': 'rua', 'pop': None}}
 try:
@@ -42,7 +42,8 @@ try:
             const f = () => { window.__vis.push(document.querySelectorAll('.stile:not(.lim-h)').length); if (window.__run) requestAnimationFrame(f); };
             requestAnimationFrame(f);
         }""")
-        ok('há mais de 10 ecrãs e a lista mostra só 10', pg.locator(SEL).count() == N and pg.locator(SEL + ':not(.lim-h)').count() == 10)
+        v0 = pg.locator(SEL + ':not(.lim-h)').count()   # o Painel mostra 10 ecrãs e, se a coluna tiver folga, mais algumas linhas
+        ok('há mais de 10 ecrãs e a lista não os mostra todos (%d de %d)' % (v0, N), pg.locator(SEL).count() == N and 10 <= v0 < N)
         def esperar_redesenho(k):   # a página redesenhou-se quando o cartão que marcámos deixa de existir
             pg.evaluate("window.__n0 = document.querySelector('.stile, #q')"); mexer(k)
             for _ in range(60):
@@ -52,7 +53,7 @@ try:
         ok('a página redesenha-se sozinha quando algo muda', esperar_redesenho(1))
         time.sleep(.5)
         vis = pg.evaluate('window.__vis')
-        ok('lista fechada: nenhuma imagem mostrou mais de 10 linhas (vistas %d imagens)' % len(vis), len(vis) > 20 and max(vis) <= 10)
+        ok('lista fechada: nenhuma imagem mostrou mais linhas do que as %d de sempre (vistas %d imagens)' % (v0, len(vis)), len(vis) > 20 and max(vis) <= v0)
         pg.evaluate('window.__vis = []')
         pg.click('[data-a=lim-toggle]'); time.sleep(.4)
         ok('«Ver tudo» abre a lista toda', pg.locator(SEL + ':not(.lim-h)').count() == N)
