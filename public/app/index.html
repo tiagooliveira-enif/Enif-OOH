@@ -6141,6 +6141,7 @@ function viewDash() {
     const s0 = g.screens[0];
     return '<div class="item"><span class="ico warn">' + ic('alert') + '</span><div class="grow"><div class="title">Conflito na playlist · <span class="muted" style="font-weight:500">' + esc(g.venue) + (g.screens.length > 1 ? ' (' + g.screens.length + ' ecrãs)' : ', ' + esc(s0.spot)) + '</span></div><div class="muted">' + issueText(g.i) + '</div>' + (cSee ? '<div class="acts"><button class="btn sm" data-a="open-screen" data-id="' + s0.id + '">Ver ecrã</button></div>' : '') + '</div></div>';
   }).join('');
+  const semAl = !(plAl + alReal);   // sem alertas: o cartão «Precisa de atenção» desaparece e o calendário sobe para o seu lugar
   const al = (plAl + alReal) || '<div class="empty">Sem alertas. Está tudo em ordem.</div>';
   const an = activeNow();
   const byScr = playMode === 'screen';
@@ -6164,10 +6165,10 @@ function viewDash() {
   const net = '<div class="netbar" role="img" aria-label="Estado da rede"><i style="width:' + pct(screens.filter(s=>s.status === 'online').length) + '%;background:var(--ok)"></i><i style="width:' + pct(att) + '%;background:var(--warn)"></i><i style="width:' + pct(off) + '%;background:var(--bad)"></i></div>'
     + '<div class="legend"><span style="--lc:var(--ok)">Online <b>' + screens.filter(s=>s.status === 'online').length + '</b></span><span style="--lc:var(--warn)">Atenção <b>' + att + '</b></span><span style="--lc:var(--bad)">Offline <b>' + off + '</b></span>' + (fora ? '<span style="--lc:var(--line-strong)" title="Fora do horário e sem sinal">Desligado · sem sinal <b>' + fora + '</b></span>' : '') + (fresh ? '<span style="--lc:var(--line-strong)">Por emparelhar <b>' + fresh + '</b></span>' : '') + '</div>';
   return kpis + '<div class="cols pn"><div class="stack">'
-    + '<div class="card pn-att"><div class="card-h"><h2>Precisa de atenção</h2>' + (cSee ? '<button class="btn sm ghost" data-a="nav" data-v="ecras">Ver todos os ecrãs</button>' : '') + '</div><div class="card-b">' + al + '</div></div>'
+    + (semAl ? '<div class="pn-cal">' + calCard() + '</div>' : '<div class="card pn-att"><div class="card-h"><h2>Precisa de atenção</h2>' + (cSee ? '<button class="btn sm ghost" data-a="nav" data-v="ecras">Ver todos os ecrãs</button>' : '') + '</div><div class="card-b">' + al + '</div></div>')
     + '<div class="card pn-play"><div class="card-h"><h2>A reproduzir agora</h2>' + playTog + '</div><div class="card-b">' + playing + '</div></div>'
     + '</div><div class="stack">'
-    + '<div class="pn-cal">' + calCard() + '</div>'   // fixo no topo da coluna da direita (não muda de coluna)
+    + (semAl ? '' : '<div class="pn-cal">' + calCard() + '</div>')   // com alertas: topo da coluna da direita
     + netMapCard()
     + '<div class="card pn-ai' + (sg.length ? ' has' : '') + '" data-bal="2"><div class="card-h"><h2>' + ic('spark') + 'Sugestões da IA</h2></div><div class="card-b">' + ai + '</div></div>'
     + '<div class="card pn-net" data-bal="3"><div class="card-h"><h2>Estado da rede</h2></div><div class="card-b">' + net + '</div></div>'
@@ -7075,7 +7076,7 @@ const MANUAL = {
  painel:{t:'Painel', intro:'O painel mostra, num relance, como está a rede de ecrãs e o que precisa da sua atenção.', blocks:[
   {h:'Ler o painel', steps:[
    ['Veja os números do topo', 'Ecrãs online, campanhas ativas, alertas abertos e visualizações estimadas de hoje. Se algum número estiver a vermelho, comece por aí.'],
-   ['Trate do que precisa de atenção', 'Em «Precisa de atenção» aparecem os alertas: ecrãs sem sinal, disco quase cheio, conflitos na playlist. Carregue em «Ver ecrã» para abrir o ecrã em causa. No telemóvel mostra os 3 mais importantes; «Ver todos os ecrãs» abre os restantes.', 'ecras.ver'],
+   ['Trate do que precisa de atenção', 'Em «Precisa de atenção» aparecem os alertas: ecrãs sem sinal, disco quase cheio, conflitos na playlist. Quando não há alertas, este cartão desaparece e o Calendário sobe para o lugar dele. Carregue em «Ver ecrã» para abrir o ecrã em causa. No telemóvel mostra os 3 mais importantes; «Ver todos os ecrãs» abre os restantes.', 'ecras.ver'],
    ['Perceba o aviso «abaixo do contratado»', 'Quando uma campanha passa menos de 90 % das passagens previstas nas últimas 24 h, aparece um alerta com a causa principal (por exemplo, um ecrã sem sinal). Carregue em «Ver campanha» ou «Ver ecrã». Um ecrã sem internet não conta: continua a passar e guarda as passagens, e só depois de voltar e as enviar é que a plataforma faz a conta e, se ficou mesmo abaixo, avisa. Este aviso é só interno: não aparece nos relatórios.', 'campanhas.ver']]},
   {h:'Avisos e alertas', steps:[
    ['Receba os avisos importantes por e-mail', 'O administrador recebe um e-mail quando um ecrã fica sem ligação há 15 minutos ou mais, uma campanha fica quase sem passagens, o disco está quase cheio ou a cópia de segurança falha, e outro quando o problema se resolve. Às segundas-feiras às 8h recebe também um resumo da semana (ecrãs, alertas, campanhas, disco e cópias). Escolha em «Notificações > Preferências» (coluna E-mail).', 'admin'],

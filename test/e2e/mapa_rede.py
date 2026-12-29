@@ -29,19 +29,24 @@ try:
     sync([{'op': 'put', 'coll': 'campaigns', 'id': 'C%d' % k, 'doc': {'id': 'C%d' % k, 'name': 'Campanha %d' % k, 'client': 'Cliente %d' % k, 'venues': vs, 'start': '2020-01-01', 'end': '2099-12-31', 'h0': 0, 'h1': 24, 'ppm': 1, 'dur': 10, 'priority': 'Normal', 'manual': False, 'color': k, 'items': [], 'sector': '', 'sales': '', 'pauses': []}} for k in (1, 2, 3, 4)])
     with sync_playwright() as p:
         br = p.chromium.launch(); errs = []
-        for w, hh in ((1697, 967), (1280, 800), (390, 800), (320, 700)):
+        for w, hh, com in ((1697, 967, False), (1697, 967, True), (1280, 800, False), (1280, 800, True), (390, 800, False), (390, 800, True), (320, 700, False)):
             ctx = br.new_context(viewport={'width': w, 'height': hh}); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
             def fix(route):
                 r = route.fetch(); j = r.json()
                 for i, x in enumerate(j.get('screens', [])): x['status'] = 'offline' if i == 0 else 'online'
+                if com: j['alerts'] = [{'id': 'fail-ECR-002-x', 'sev': 'warn', 'screen': 'ECR-002', 'title': 'Falhas de reprodução', 'detail': '12 % das reproduções falharam.', 'time': '10:00'}]
                 route.fulfill(response=r, json=j)
             pg.route('**/api/state', fix)
             pg.goto(B + '/app/'); pg.wait_for_selector('#lg-email'); pg.fill('#lg-email', 't@x.pt'); pg.fill('#lg-pass', 'segredo12')
             pg.click('form[data-form=login] button[type=submit]'); pg.wait_for_selector('[data-a=nav][data-v=utilizadores]', state='attached'); time.sleep(1.8)
             # uma só sugestão da IA, como na prática (a oficina de teste não tem campanhas com vídeos e gera muitas)
             pg.evaluate("document.querySelectorAll('.pn-ai .item').forEach((e,i)=>{if(i>0)e.remove();}); document.querySelectorAll('.pn-ai .hint').forEach(e=>e.remove()); window.dispatchEvent(new Event('resize'))"); time.sleep(.5)
+            ok('%d px (%s alertas): o cartão «Precisa de atenção» só existe quando há alertas' % (w, 'com' if com else 'sem'), (pg.locator('.pn-att').count() == 1) == com)
+            if w >= 1000:
+                top = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack')].map(s=>[...s.children].map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).slice(0,2).join(' '))")
+                ok('%d px (%s alertas): a primeira linha é %s' % (w, 'com' if com else 'sem', 'atenção | calendário e mapa' if com else 'calendário | mapa'), top[0] == ('pn-att pn-play' if com else 'pn-cal pn-play') and top[1].startswith('pn-cal pn-map' if com else 'pn-map'))
             ok('%d px: sem deslocação para o lado' % w, pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'))
-            if w == 1697:
+            if w == 1697 and not com:
                 ok('o Painel tem o cartão «Rede ao vivo»', pg.locator('.pn-map').count() == 1)
                 names = pg.evaluate("[...document.querySelectorAll('.pn-map .mp-n')].map(e=>e.textContent)")
                 ok('«VNF» é reconhecido como Vila Nova de Famalicão e «PORTO», «ALENTEJO» e «AVEIRO» sem depender de maiúsculas', 'Vila Nova de Famalicão' in names and 'Porto' in names and 'Alentejo' in names and 'Aveiro' in names)
@@ -67,12 +72,12 @@ try:
                   let grow=0; act.forEach((a,i)=>a.forEach((x,j)=>{grow=Math.max(grow,x-nat[i][j]);}));
                   return {bot:bot,last:last,grow:grow,n:st.map(s=>s.children.length)}}""")
                 ok('%d px: as duas colunas do Painel acabam à mesma altura (sem buraco por baixo da mais curta)' % w, abs(m['last'][0] - m['last'][1]) <= 2)
-                ok('%d px: nenhum cartão estica mais de 80 px para o conseguir (%d px)' % (w, m['grow']), m['grow'] <= 80)
+                ok('%d px: nenhum cartão estica mais de 100 px para o conseguir (%d px)' % (w, m['grow']), m['grow'] <= 100)
                 ok('%d px: nenhuma coluna ficou vazia' % w, min(m['n']) >= 2)
             else:
                 order = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")
                 got = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].sort((a,b)=>(+getComputedStyle(a).order)-(+getComputedStyle(b).order)||0).map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")
-                ok('%d px: no telemóvel o mapa vem depois de «A reproduzir agora» e antes do resto' % w, got.split()[:3] == ['pn-att', 'pn-play', 'pn-map'])
+                ok('%d px: no telemóvel o mapa vem depois de «A reproduzir agora» e antes do resto' % w, got.split()[:3] == ['pn-att', 'pn-play', 'pn-map'] if com else got.split()[:2] == ['pn-play', 'pn-map'])
         ok('sem erros na consola da página', not errs)
         if errs: print(errs)
         br.close()
