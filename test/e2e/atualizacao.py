@@ -42,8 +42,8 @@ try:
             const f = () => { window.__vis.push(document.querySelectorAll('.stile:not(.lim-h)').length); if (window.__run) requestAnimationFrame(f); };
             requestAnimationFrame(f);
         }""")
-        v0 = pg.locator(SEL + ':not(.lim-h)').count()   # o Painel mostra 10 ecrãs e, se a coluna tiver folga, mais algumas linhas
-        ok('há mais de 10 ecrãs e a lista não os mostra todos (%d de %d)' % (v0, N), pg.locator(SEL).count() == N and 10 <= v0 < N)
+        v0 = pg.locator(SEL + ':not(.lim-h)').count()   # «A reproduzir agora» mostra os 14 primeiros ecrãs
+        ok('há mais de 14 ecrãs e a lista mostra só 14 (%d de %d)' % (v0, N), pg.locator(SEL).count() == N and v0 == 14 and v0 < N)
         def esperar_redesenho(k):   # a página redesenhou-se quando o cartão que marcámos deixa de existir
             pg.evaluate("window.__n0 = document.querySelector('.stile, #q')"); mexer(k)
             for _ in range(60):

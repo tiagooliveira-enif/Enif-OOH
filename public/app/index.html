@@ -6151,12 +6151,10 @@ function balancePanel() {
   if (getComputedStyle(pn).display !== 'grid') {   // telemóvel: uma só coluna, pela ordem de sempre
     if (pbox) {pbox.classList.remove('cap'); pbox.style.removeProperty('--tcap');}
     pn.classList.remove('pn-rag');
-    if (playExtra) {playExtra = 0; limitRows();}
     return;
   }
   if (pbox) {pbox.style.setProperty('--tcap', '104px'); pbox.classList.add('cap');}
   pn.classList.remove('pn-rag');
-  if (playExtra) playExtra = 0;
   limitRows();
   const A = st[0], B = st[1], cards = Array.from(pn.querySelectorAll('[data-bal]')).sort((x, y)=>x.dataset.bal - y.dataset.bal);
   if (!cards.length) {fillPlay(pn, A, B); return;}
@@ -6175,22 +6173,13 @@ function balancePanel() {
   pn.classList.remove('pn-measure');
   fillPlay(pn, A, B);
 }
-/* «A reproduzir agora»: os quadrados têm altura certa (104 px); se a coluna da esquerda tem folga, mostra mais ecrãs (os que deixam as colunas mais parecidas).
+/* «A reproduzir agora»: os quadrados têm altura certa (104 px).
    O que sobrar (até 90 px) reparte-se um pouco pelos cartões; se a diferença for maior (por ex. com «Ver tudo» aberto) os cartões ficam do tamanho do conteúdo e a coluna mais curta acaba mais cedo. */
 function fillPlay(pn, A, B) {
   const box = pn.querySelector('.pn-play .stiles');
   const nat = function() {pn.classList.add('pn-measure'); const r = [A.offsetHeight, B.offsetHeight]; pn.classList.remove('pn-measure'); return r;};
   pn.classList.remove('pn-rag');
   if (box) {box.style.setProperty('--tcap', '104px'); box.classList.add('cap');}
-  if (box && box.querySelector(':scope > .stile.lim-h')) {
-    const hid = box.querySelectorAll(':scope > .stile.lim-h').length;
-    let best = 0;
-    for (let k = 1; k <= Math.ceil(hid / 2); k++) {   // mais uma linha de ecrãs enquanto a esquerda não passar a direita em mais de 40 px
-      playExtra = k * 2; limitRows();
-      const r = nat(); if (r[0] <= r[1] + 40) best = k; else break;
-    }
-    playExtra = best * 2; limitRows();
-  }
   let r = nat();
   if (box && r[0] < r[1]) {   // a coluna da esquerda ainda é mais curta: os quadrados crescem um pouco (até 24 px)
     const rows = Math.ceil(box.querySelectorAll(':scope > .stile:not(.lim-h)').length / 2) || 1;
@@ -7213,7 +7202,7 @@ const MANUAL = {
    ['Pesquise em tudo', 'A lupa no topo, em qualquer página (ou Cmd+K no Mac, Ctrl+K no Windows), abre «Pesquisar». Escreva parte do nome, sem acentos nem maiúsculas, e vê os ecrãs, as campanhas e os conteúdos a que tem acesso. Enter abre o primeiro resultado e as setas do teclado escolhem outro.'],
    ['Leia as sugestões da IA', 'A plataforma sugere o que fazer a seguir, por exemplo uma campanha que está a terminar. Carregue no botão da sugestão para agir logo.'],
    ['Veja a rede e o armazenamento', '«Estado da rede» mostra quantos ecrãs estão online, em atenção e offline. «Armazenamento» tem duas barras: «Conteúdos» mostra o espaço do servidor onde ficam os vídeos e imagens (o «Livre» é o que ainda pode carregar; quando passar dos 80 %, apague conteúdos que já não usa) e «Cópias de segurança» mostra o espaço do disco das cópias. Com menos de 10 % de disco livre no servidor aparece também o aviso «Disco do servidor quase cheio» no Painel e no sino (e vai por e-mail ao administrador).', 'conteudos.ver']]}],
-  tips:[['As visualizações são estimativas, não contagens exatas.'], ['Quando uma lista tem mais de 10 linhas, só vê as 10 primeiras: «Ver tudo» abre as restantes e «Mostrar só 10» volta a recolher.']]},
+  tips:[['As visualizações são estimativas, não contagens exatas.'], ['Quando uma lista tem mais de 10 linhas, só vê as 10 primeiras: «Ver tudo» abre as restantes e «Mostrar só 10» volta a recolher. Em «A reproduzir agora» são os 14 primeiros ecrãs («Mostrar só 14»).']]},
  ecras:{t:'Ecrãs', intro:'Aqui vê todos os ecrãs da rede, o estado de cada um e o que estão a passar.', blocks:[
   {h:'Encontrar e ver um ecrã', steps:[
    ['Procure ou filtre', 'Escreva o local, a cidade ou o código na pesquisa, ou use os filtros Online, Atenção, Offline, Conflitos e Por enviar.'],
@@ -10159,8 +10148,7 @@ document.addEventListener('submit', function(e) {
 });
 
 /* ---------- listas compridas: 10 linhas e o botão «Ver tudo» ---------- */
-let playExtra = 0;   // ecrãs a mais em «A reproduzir agora» quando a coluna tem folga (ver fillPlay)
-const LIM = 10, LIM_ROWS = ['item', 'crow', 'ni', 'log', 'pl-item', 'pl-warn', 'stile'], limOpen = new Set();
+const LIM = 10, LIM_PLAY = 14, LIM_ROWS = ['item', 'crow', 'ni', 'log', 'pl-item', 'pl-warn', 'stile'], limOpen = new Set();
 const NARROW = window.matchMedia('(max-width: 700px)'), LIM_NARROW = 3;   /* no telemóvel, «Precisa de atenção» mostra só 3 alertas */
 function limitRows() {
   const groups = [];
@@ -10181,7 +10169,7 @@ function limitRows() {
     const rows = g.rows, n = rows.length; if (!n || !g.after) return;
     const nx = g.after.nextElementSibling, old = nx && nx.classList.contains('lim-more') ? nx : null;
     const card = g.box.closest('.card, .modal'), h = card && card.querySelector('h2, h3'), title = h ? h.textContent.trim() : '';
-    const lim = (g.kind === 'item' && title === 'Precisa de atenção' && NARROW.matches) ? LIM_NARROW : (/\.stile$/.test(g.kind || '') && title === 'A reproduzir agora' ? LIM + playExtra : LIM);
+    const lim = (g.kind === 'item' && title === 'Precisa de atenção' && NARROW.matches) ? LIM_NARROW : (/\.stile$/.test(g.kind || '') && title === 'A reproduzir agora' ? LIM_PLAY : LIM);
     if (n <= lim) {rows.forEach(function(r) {r.classList.remove('lim-h');}); if (old)old.remove(); return;}
     const key = title + '|' + (g.kind || 'tabela'), open = limOpen.has(key), mark = n + ':' + open + ':' + lim;
     if (rows[0].dataset.lim === mark && old) return;
