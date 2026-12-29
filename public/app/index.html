@@ -1087,6 +1087,11 @@ button.t-row:hover {
 .cols.pn > .stack > .pn-cal, .cols.pn > .stack > .pn-net, .cols.pn > .stack > .pn-disk { flex-grow: 0.12; }   /* os cartões pequenos quase não esticam; quem absorve a diferença são os grandes */
 .cols.pn > .stack > .pn-ai { flex-grow: 0.5; }
 .pn-cal { display: flex; flex-direction: column; }
+/* «A reproduzir agora»: a folga reparte-se pelas linhas dos ecrãs, em vez de ficar um espaço vazio por baixo de «Ver tudo» */
+.pn-play { display: flex; flex-direction: column; }
+.pn-play > .card-b { flex: 1 1 auto; display: flex; flex-direction: column; }
+.pn-play > .card-b > .stiles { flex: 1 1 auto; align-content: stretch; }
+.pn-play .stiles .lim-more { align-self: center; justify-self: center; }
 .pn-cal > .card { flex: 1 1 auto; }
 .cols.pn.pn-measure { align-items: start; }
 .cols.pn.pn-measure > .stack > * { flex: none; }
