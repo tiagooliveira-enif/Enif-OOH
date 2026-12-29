@@ -1108,7 +1108,11 @@ button.t-row:hover {
 .mk.idle { background: var(--line-strong); }
 .mk.ok::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--ok); opacity: 0; animation: mkp 2.8s ease-out infinite; pointer-events: none; }
 @keyframes mkp { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .mk.ok::after { animation: none; } }
+@keyframes mkin { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes mkchg { 0% { background: var(--mk-from); transform: scale(1.35); } 100% { transform: scale(1); } }
+.pn-map .mk.mk-in { animation: mkin 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+.pn-map .mk.mk-ch { animation: mkchg 0.7s ease-out; }
+@media (prefers-reduced-motion: reduce) { .mk.ok::after { animation: none; } .pn-map .mk.mk-in, .pn-map .mk.mk-ch { animation: none; } }
 .mk[aria-pressed="true"] { outline: 2px solid var(--accent-edge); outline-offset: 2px; }
 .mk:hover, .mk:focus-visible, .mk[aria-pressed="true"] { z-index: 3; }
 .mk-l { display: none; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); padding: 2px 8px; border-radius: 999px; background: var(--solid); border: 1px solid var(--line-strong); box-shadow: var(--shadow-sm); font-size: 11px; font-weight: 600; color: var(--fg); white-space: nowrap; pointer-events: none; }
@@ -6121,13 +6125,21 @@ function mpSpread(gs) {
   }
   const o = {}; P.forEach(function(p) {o[p.n] = [Math.max(10, Math.min(240, p.x)), Math.max(10, Math.min(470, p.y))];}); return o;
 }
+/* animações do mapa: entrada suave dos pontos (só ao abrir o Painel) e transição de cor quando um ecrã muda de estado */
+let mpPrev = {}, mpIntroAt = 0;
+const mpFrom = {ok:'var(--ok)', warn:'var(--warn)', bad:'var(--bad)', idle:'var(--line-strong)'};
 function mpMap(sel) {
   const d = 'M' + mpOut.map(function(p) {const q = mpXY(p); return q[0].toFixed(1) + ',' + q[1].toFixed(1);}).join('L') + 'Z';
   const gl = mpGroups().filter(g=>g.ll), sp = mpSpread(gl);
-  const mk = gl.slice().sort((a, b)=>(mpTone(a.s) === 'bad') - (mpTone(b.s) === 'bad')).map(function(g) {
-    const q = sp[g.n], t = mpTone(g.s), n = g.s.length;
-    return '<button type="button" class="mk ' + t + '" style="left:' + (q[0] / 2.5).toFixed(2) + '%;top:' + (q[1] / 4.8).toFixed(2) + '%" data-a="map-city" data-c="' + esc(g.n) + '" aria-pressed="' + (sel === g.n) + '" aria-label="' + esc(g.n + ': ' + n + (n === 1 ? ' ecrã' : ' ecrãs')) + '">' + n + '<span class="mk-l' + (t === 'bad' ? ' mk-on' + (g.n.length * 6.2 > q[0] * 0.6 ? ' mk-r' : '') : '') + '">' + esc(g.n) + '</span></button>';
+  const t0 = Date.now(), had = !!document.querySelector('.pn-map .mk');   // já havia um mapa no ecrã: é só uma atualização, não uma abertura
+  if (!had) mpIntroAt = t0;
+  const el = t0 - mpIntroAt, intro = el < 900, np = {};
+  const mk = gl.slice().sort((a, b)=>(mpTone(a.s) === 'bad') - (mpTone(b.s) === 'bad')).map(function(g, i) {
+    const q = sp[g.n], t = mpTone(g.s), n = g.s.length, from = !intro && mpPrev[g.n] && mpPrev[g.n] !== t ? mpPrev[g.n] : '';
+    np[g.n] = t;
+    return '<button type="button" class="mk ' + t + (intro ? ' mk-in' : '') + (from ? ' mk-ch' : '') + '" style="left:' + (q[0] / 2.5).toFixed(2) + '%;top:' + (q[1] / 4.8).toFixed(2) + '%' + (intro ? ';animation-delay:' + (i * 40 - el) + 'ms' : '') + (from ? ';--mk-from:' + mpFrom[from] : '') + '" data-a="map-city" data-c="' + esc(g.n) + '" aria-pressed="' + (sel === g.n) + '" aria-label="' + esc(g.n + ': ' + n + (n === 1 ? ' ecrã' : ' ecrãs')) + '">' + n + '<span class="mk-l' + (t === 'bad' ? ' mk-on' + (g.n.length * 6.2 > q[0] * 0.6 ? ' mk-r' : '') : '') + '">' + esc(g.n) + '</span></button>';
   }).join('');
+  mpPrev = np;
   return '<div class="mapbox"><svg viewBox="0 0 250 480" aria-hidden="true"><path d="' + d + '"/></svg>' + mk + '</div>';
 }
 function mpList(sel) {
