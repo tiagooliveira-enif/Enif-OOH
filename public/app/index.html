@@ -1120,6 +1120,12 @@ button.t-row:hover {
 .mp-c { margin-left: auto; font-variant-numeric: tabular-nums; }
 .mp-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .mp-s { font-size: 12px; }
+.pn-map .mk.bad { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 11px; z-index: 2; }
+.pn-map .mk.bad::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--bad); opacity: 0; animation: mkp 1.6s ease-out infinite; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pn-map .mk.bad::after { animation: none; } }
+.pn-map .mk.lit { z-index: 4; outline: 2px solid var(--accent-edge); outline-offset: 2px; }
+.pn-map .mk.lit .mk-l { display: block; }
+.pn-map .mp-row.lit { background: var(--field); }
 .mp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
 .mp-dot.warn { background: var(--warn); }
 .mp-dot.bad { background: var(--bad); }
@@ -6065,17 +6071,36 @@ function mpGroups() {
   return ord.map(function(k) {const x = g[k]; x.ll = x.ownLl || x.ll; return x;});
 }
 const mpTone = list=>list.some(s=>s.status === 'offline') ? 'bad' : (list.some(s=>s.status === 'atencao') ? 'warn' : (list.some(s=>s.status === 'online') ? 'ok' : 'idle'));
+/* afasta os pontos que ficariam uns em cima dos outros (Porto, Braga, Vila Nova de Famalicão…) */
+function mpSpread(gs) {
+  const P = gs.map(function(g) {const q = mpXY(g.ll); return {n:g.n, x:q[0], y:q[1]};});
+  for (let it = 0; it < 40; it++) {
+    for (let a = 0; a < P.length; a++) {
+      for (let b = a + 1; b < P.length; b++) {
+        let dx = P[b].x - P[a].x, dy = P[b].y - P[a].y, d = Math.sqrt(dx * dx + dy * dy);
+        const m = 26;
+        if (d >= m) continue;
+        if (d < 0.01) {const an = (a + b + 1) * 2.4; dx = Math.cos(an); dy = Math.sin(an); d = 1;}
+        const k = (m - d) / 2 / d;
+        P[a].x -= dx * k; P[a].y -= dy * k; P[b].x += dx * k; P[b].y += dy * k;
+      }
+    }
+  }
+  const o = {}; P.forEach(function(p) {o[p.n] = [Math.max(10, Math.min(240, p.x)), Math.max(10, Math.min(470, p.y))];}); return o;
+}
 function mpMap(sel) {
   const d = 'M' + mpOut.map(function(p) {const q = mpXY(p); return q[0].toFixed(1) + ',' + q[1].toFixed(1);}).join('L') + 'Z';
-  const mk = mpGroups().filter(g=>g.ll).map(function(g) {
-    const q = mpXY(g.ll), t = mpTone(g.s), n = g.s.length;
-    return '<button type="button" class="mk ' + t + '" style="left:' + (q[0] / 2.5).toFixed(2) + '%;top:' + (q[1] / 4.8).toFixed(2) + '%" data-a="map-city" data-c="' + esc(g.n) + '" aria-pressed="' + (sel === g.n) + '" aria-label="' + esc(g.n + ': ' + n + (n === 1 ? ' ecrã' : ' ecrãs')) + '">' + (n > 1 ? n : '') + '<span class="mk-l">' + esc(g.n) + '</span></button>';
+  const gl = mpGroups().filter(g=>g.ll), sp = mpSpread(gl);
+  const mk = gl.slice().sort((a, b)=>(mpTone(a.s) === 'bad') - (mpTone(b.s) === 'bad')).map(function(g) {
+    const q = sp[g.n], t = mpTone(g.s), n = g.s.length;
+    return '<button type="button" class="mk ' + t + '" style="left:' + (q[0] / 2.5).toFixed(2) + '%;top:' + (q[1] / 4.8).toFixed(2) + '%" data-a="map-city" data-c="' + esc(g.n) + '" aria-pressed="' + (sel === g.n) + '" aria-label="' + esc(g.n + ': ' + n + (n === 1 ? ' ecrã' : ' ecrãs')) + '">' + n + '<span class="mk-l">' + esc(g.n) + '</span></button>';
   }).join('');
   return '<div class="mapbox"><svg viewBox="0 0 250 480" aria-hidden="true"><path d="' + d + '"/></svg>' + mk + '</div>';
 }
 function mpList(sel) {
   const dc = s=>s.status === 'offline' ? 'bad' : (s.status === 'atencao' ? 'warn' : (s.status === 'online' ? '' : 'idle'));
-  const G = mpGroups().sort((a, b)=>b.s.length - a.s.length || a.n.localeCompare(b.n, 'pt'));
+  const rk = g=>({bad:0, warn:1, idle:2, ok:3})[mpTone(g.s)];
+  const G = mpGroups().sort((a, b)=>rk(a) - rk(b) || b.s.length - a.s.length || a.n.localeCompare(b.n, 'pt'));
   return '<div class="mp-list">' + G.map(function(g) {
     const t = mpTone(g.s), n = g.s.length, open = sel === g.n;
     const bad = g.s.filter(s=>s.status === 'offline').length, att = g.s.filter(s=>s.status === 'atencao').length;
@@ -6089,6 +6114,7 @@ function mpList(sel) {
 function balancePanel() {
   const pn = document.querySelector('#view .cols.pn'); if (!pn) return;
   const st = pn.querySelectorAll(':scope > .stack'); if (st.length !== 2) return;
+  pn.querySelectorAll('[data-frz]').forEach(function(e) {delete e.dataset.frz; e.style.flex = ''; e.style.height = '';});   // soltar os cartões fixados por uma cidade aberta no mapa
   if (getComputedStyle(pn).display !== 'grid') return;   // telemóvel: uma só coluna, pela ordem de sempre
   const A = st[0], B = st[1], cards = Array.from(pn.querySelectorAll('[data-bal]')).sort((x, y)=>x.dataset.bal - y.dataset.bal);
   if (!cards.length) return;
@@ -6123,6 +6149,16 @@ function screensNote(total, online, att) {
   if (!online) return screens.every(s=>s.status === 'novo') ? 'Ainda sem ecrãs ligados' : 'Nenhum ecrã online';
   return 'Tudo a funcionar';
 }
+/* passar o rato numa cidade da lista acende o ponto no mapa, e ao contrário */
+(function() {
+  const lit = function(e, on) {
+    const t = e.target && e.target.closest ? e.target.closest('.pn-map [data-c]') : null; if (!t) return;
+    const c = t.getAttribute('data-c');
+    document.querySelectorAll('.pn-map [data-c]').forEach(function(x) {x.classList.toggle('lit', on && x.getAttribute('data-c') === c);});
+  };
+  document.addEventListener('mouseover', function(e) {lit(e, true);});
+  document.addEventListener('mouseout', function(e) {lit(e, false);});
+})();
 function viewDash() {
   const h = now.getHours();
   const pn = String((state.user && state.user.name) || '').trim().split(/\s+/)[0];
@@ -9333,7 +9369,20 @@ const actions = {
     if (state.notifTab === 'out' || state.notifTab === 'pref')notifModal(state.notifTab);
   },
   'play-view':function(t) {playMode = t.dataset.m; render();},
-  'map-city':function(t) {state.mapSel = state.mapSel === t.dataset.c ? '' : t.dataset.c; render();},
+  /* abrir ou fechar uma cidade: só o cartão «Rede ao vivo» muda de tamanho. Os outros cartões ficam como estão (sem se redesenhar, sem mudar de coluna e sem esticar) até a cidade fechar */
+  'map-city':function(t) {
+    state.mapSel = state.mapSel === t.dataset.c ? '' : t.dataset.c;
+    const old = document.querySelector('#view .pn-map'), pn = old && old.closest('.cols.pn');
+    if (!old || !pn) {render(); return;}
+    const others = Array.from(pn.querySelectorAll(':scope > .stack > *')).filter(e=>e !== old);
+    const hs = others.map(e=>e.offsetHeight);   // primeiro mede tudo, depois fixa (fixar um cartão muda a altura dos outros)
+    others.forEach(function(e, i) {
+      if (state.mapSel) {if (e.dataset.frz !== '1') {e.dataset.frz = '1'; e.style.flex = 'none'; e.style.height = hs[i] + 'px';}}
+      else if (e.dataset.frz === '1') {delete e.dataset.frz; e.style.flex = ''; e.style.height = '';}
+    });
+    const tmp = document.createElement('div'); tmp.innerHTML = netMapCard();
+    if (tmp.firstElementChild)old.replaceWith(tmp.firstElementChild); else render();
+  },
   'exp-all':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = true;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync); const fx = document.querySelector('#modal-root form[data-form=export]'), cc = $('#exp-camp-cnt'); if (fx && cc)cc.textContent = expCampLive(fx);},
   'exp-none':function() {document.querySelectorAll('#modal-root .exp-camp input[name=ef], #modal-root .exp-camp input[name=ec]').forEach(function(i) {i.checked = false; i.indeterminate = false;}); document.querySelectorAll('#modal-root .exp-camp').forEach(expSync); const fx = document.querySelector('#modal-root form[data-form=export]'), cc = $('#exp-camp-cnt'); if (fx && cc)cc.textContent = expCampLive(fx);},
   'lim-toggle':function(t) {const k = t.dataset.k; if (limOpen.has(k))limOpen.delete(k); else limOpen.add(k); limitRows();},

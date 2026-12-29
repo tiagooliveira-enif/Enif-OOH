@@ -55,6 +55,24 @@ try:
                 ok('há um ponto no mapa por cada cidade com posição', pg.locator('.pn-map .mk').count() == len(names) - 1)
                 ok('o ponto de Porto está vermelho (um ecrã sem ligação) e o de Lisboa verde', 'bad' in pg.get_attribute('.pn-map .mk[data-c=Porto]', 'class') and 'ok' in pg.get_attribute('.pn-map .mk[data-c=Lisboa]', 'class'))
                 ok('as etiquetas dos pontos só aparecem ao passar o rato ou ao escolher', not pg.locator('.pn-map .mk[data-c=Faro] .mk-l').is_visible())
+                ok('a lista começa pela cidade com ecrãs sem ligação (Porto)', pg.locator('.pn-map .mp-row').first.get_attribute('data-c') == 'Porto')
+                ok('cada ponto mostra o número de ecrãs (também 1)', pg.locator('.pn-map .mk[data-c=Faro]').inner_text().strip().startswith('1'))
+                pos = pg.evaluate("[...document.querySelectorAll('.pn-map .mk')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)]})")
+                ok('nenhum ponto do mapa fica em cima de outro', all(((a[0]-b[0])**2+(a[1]-b[1])**2)**.5 >= 12 for i, a in enumerate(pos) for b in pos[i+1:]))
+                pg.hover('.pn-map .mp-row[data-c=Faro]'); time.sleep(.3)
+                ok('passar o rato numa cidade da lista acende o ponto (e a linha mantém o desenho)', 'lit' in pg.get_attribute('.pn-map .mk[data-c=Faro]', 'class') and pg.evaluate("getComputedStyle(document.querySelector('.pn-map .mp-row[data-c=Faro]')).display") == 'flex')
+                pg.mouse.move(5, 5); time.sleep(.2)
+                # abrir uma cidade só mexe no cartão do mapa: os outros não mudam de coluna, de altura nem se redesenham
+                snap = "[...document.querySelectorAll('#view .cols.pn > .stack')].map((st,i)=>[...st.children].filter(e=>!e.classList.contains('pn-map')).map(e=>e.className.split(' ')[0]+'@'+i+':'+e.offsetHeight))"
+                pg.evaluate("document.querySelector('#view').dataset.marca = '1'; document.querySelector('.pn-play').dataset.marca = 'x'")
+                antes = pg.evaluate(snap)
+                pg.click('.pn-map .mp-row[data-c=Porto]'); time.sleep(.4)
+                depois = pg.evaluate(snap)
+                ok('abrir uma cidade não muda os outros cartões (mesma coluna, mesma altura)', antes == depois)
+                ok('os outros cartões não foram redesenhados ao abrir a cidade', pg.evaluate("document.querySelector('.pn-play').dataset.marca") == 'x')
+                pg.click('.pn-map .mp-row[data-c=Porto]'); time.sleep(.4)
+                fim = pg.evaluate(snap)
+                ok('fechar a cidade devolve os cartões ao que estavam', all(abs(int(a.split(':')[1]) - int(b.split(':')[1])) <= 2 for sa, sb in zip(antes, fim) for a, b in zip(sa, sb)) and [len(c) for c in antes] == [len(c) for c in fim])
                 pg.click('.pn-map .mp-row[data-c=Faro]'); time.sleep(.3)
                 ok('escolher uma cidade marca o ponto e mostra os seus ecrãs', pg.get_attribute('.pn-map .mk[data-c=Faro]', 'aria-pressed') == 'true' and pg.locator('.pn-map .mp-scr').count() == 1 and pg.locator('.pn-map .mk[data-c=Faro] .mk-l').is_visible())
                 pg.click('.pn-map .mk[data-c=Faro]'); time.sleep(.3)
@@ -62,6 +80,7 @@ try:
                 pg.click('.pn-map .mp-row[data-c=Faro]'); time.sleep(.3); pg.click('.pn-map .mp-scr'); time.sleep(.6)
                 ok('tocar num ecrã abre a ficha dele', pg.locator('.modal').count() > 0 and 'PRAÇA' in pg.locator('.modal').first.inner_text().upper())
                 pg.keyboard.press('Escape'); time.sleep(.3)
+            if pg.locator('.pn-map .mp-row[aria-expanded=true]').count(): pg.click('.pn-map .mp-row[aria-expanded=true]'); time.sleep(.3)   # com uma cidade aberta os outros cartões ficam parados de propósito
             pg.evaluate("document.querySelectorAll('.pn-ai .item').forEach((e,i)=>{if(i>0)e.remove();}); document.querySelectorAll('.pn-ai .hint').forEach(e=>e.remove()); window.dispatchEvent(new Event('resize'))"); time.sleep(.5)   # (os cliques acima voltaram a desenhar o Painel)
             if w >= 1000:
                 m = pg.evaluate("""()=>{const pn=document.querySelector('#view .cols.pn'), st=[...pn.querySelectorAll(':scope > .stack')];
