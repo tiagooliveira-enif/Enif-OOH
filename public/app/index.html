@@ -1084,7 +1084,8 @@ button.t-row:hover {
 /* Painel: as duas colunas ficam com a mesma altura; os cartões esticam um pouco em vez de deixarem um buraco */
 .cols.pn { align-items: stretch; }
 .cols.pn > .stack > .card, .cols.pn > .stack > .pn-cal { flex: 1 1 auto; }
-.cols.pn > .stack > .pn-cal, .cols.pn > .stack > .pn-net, .cols.pn > .stack > .pn-disk { flex-grow: 0.12; }   /* os cartões pequenos quase não esticam; quem absorve a diferença são os grandes */
+.cols.pn > .stack > .pn-net, .cols.pn > .stack > .pn-disk { flex-grow: 0.12; }
+.cols.pn > .stack > .pn-cal { flex: 0 0 auto; }   /* o calendário não estica: fica com a altura do conteúdo */   /* os cartões pequenos quase não esticam; quem absorve a diferença são os grandes */
 .cols.pn > .stack > .pn-ai { flex-grow: 0.5; }
 .pn-cal { display: flex; flex-direction: column; }
 /* «A reproduzir agora»: a folga reparte-se pelas linhas dos ecrãs, em vez de ficar um espaço vazio por baixo de «Ver tudo» */
@@ -1092,7 +1093,7 @@ button.t-row:hover {
 .pn-play > .card-b { flex: 1 1 auto; display: flex; flex-direction: column; }
 .pn-play > .card-b > .stiles { flex: 1 1 auto; align-content: stretch; }
 .pn-play .stiles .lim-more { align-self: center; justify-self: center; }
-.pn-cal > .card { flex: 1 1 auto; }
+.pn-cal > .card { flex: 0 0 auto; }
 .cols.pn.pn-measure { align-items: start; }
 .cols.pn.pn-measure > .stack > * { flex: none; }
 /* mapa da rede ao vivo (Painel) */
@@ -2813,9 +2814,17 @@ iframe.prev-media {
   display: grid;
   gap: 2px;
 }
-.cal-set > summary {
-  margin: 10px 0 2px;
-}
+.cal-card .card-h { flex-wrap: wrap; }
+.cal-card { position: relative; }
+.cal-hdr { margin-left: auto; }
+.cal-hdr > summary { position: absolute; top: 14px; right: 14px; width: auto; height: auto; min-height: 0; margin: 0; cursor: pointer; list-style: none; appearance: none; border: 0; background: none; box-shadow: none; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 10px; border-radius: 999px; }
+.cal-hdr > summary::-webkit-details-marker { display: none; }
+.cal-hdr > summary::after { content: "▸"; font-size: 14px; }
+.cal-hdr[open] > summary::after { content: "▾"; }
+.cal-hdr > summary:hover { background: var(--field); }
+.cal-hdr[open] { flex: 0 0 100%; order: 3; }
+.cal-hdr[open] > summary { background: none; }
+.cal-hdr .cal-info, .cal-hdr .cal-kw { margin-top: 6px; }
 .cal-info {
   margin: 6px 0 0;
   font-size: 12px;
@@ -5458,7 +5467,7 @@ function calCard() {
   }).join('') : '<div class="muted">' + (!state.cal ? 'A ler o calendário…' : (state.cal.configured ? 'Sem eventos a verificar.' : 'Calendário ainda não ligado.')) + '</div>';
   const c = state.cal, info = '<p class="hint cal-info">' + (c && !c.configured ? 'O administrador liga-o escrevendo o endereço secreto do Google Calendar no enif-config.json.' : 'Lê só eventos com «' + esc(c ? c.kw : '') + '». Avisa ' + CAL_WARN_H + '\u00A0h antes' + (L.later.length ? ' · mais ' + L.later.length + ' à frente' : '') + '.') + (c && c.error ? ' <b>Não foi possível ler o calendário: ' + esc(c.error) + '</b>' : '') + '</p>';
   const ctl = adm && state.cal && state.cal.configured ? '<div class="cal-kw"><label for="cal-kw">Palavra</label><input id="cal-kw" type="text" value="' + esc(state.cal ? state.cal.kw : '') + '" data-a-change="cal-kw"></div>' : '';
-  return '<div class="card cal-card"><div class="card-h"><h2>' + ic('calendar') + 'Calendário' + (L.warn.length ? ' <span class="pill warn">' + L.warn.length + '</span>' : '') + '</h2></div><div class="card-b">' + body + (c && c.configured ? '<details class="proof-log cal-set"' + (state.calSet ? ' open' : '') + '><summary class="sec-t">' + (ctl ? 'Definições' : 'Como funciona') + '</summary>' + info + ctl + '</details>' : info + ctl) + '</div></div>';
+  return '<div class="card cal-card"><div class="card-h"><h2>' + ic('calendar') + 'Calendário' + (L.warn.length ? ' <span class="pill warn">' + L.warn.length + '</span>' : '') + '</h2>' + (c && c.configured ? '<details class="cal-hdr cal-set"' + (state.calSet ? ' open' : '') + '><summary aria-label="' + (ctl ? 'Definições do calendário' : 'Como funciona') + '" title="' + (ctl ? 'Definições do calendário' : 'Como funciona') + '"></summary>' + info + ctl + '</details>' : '') + '</div><div class="card-b">' + body + (c && c.configured ? '' : info + ctl) + '</div></div>';
 }
 function suggestions() {
   const list = [], G = allIssues(), dis = state.dismissed, now = Date.now();
