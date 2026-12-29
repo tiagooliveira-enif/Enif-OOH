@@ -3649,19 +3649,38 @@ button.avatar {
   .pn-play {
     order: 2;
   }
-  .pn-ai {
-    order: 3;
-  }
   .pn-map {
     order: 3;
   }
   .pn-cal {
     order: 4;
   }
-  .pn-net {
+  .pn-ai {
     order: 5;
   }
+  .pn-net {
+    order: 6;
+  }
   .pn-disk {
+    order: 7;
+  }
+  /* sem alertas: Rede ao vivo, A reproduzir agora, Calendário, Sugestões da IA, Estado da rede, Armazenamento */
+  .cols.pn.pn-sem-al .pn-map {
+    order: 1;
+  }
+  .cols.pn.pn-sem-al .pn-play {
+    order: 2;
+  }
+  .cols.pn.pn-sem-al .pn-cal {
+    order: 3;
+  }
+  .cols.pn.pn-sem-al .pn-ai {
+    order: 4;
+  }
+  .cols.pn.pn-sem-al .pn-net {
+    order: 5;
+  }
+  .cols.pn.pn-sem-al .pn-disk {
     order: 6;
   }
   .pn-att,
@@ -6164,7 +6183,7 @@ function viewDash() {
   const pct = n=>total ? (n / total * 100).toFixed(2) : '0';
   const net = '<div class="netbar" role="img" aria-label="Estado da rede"><i style="width:' + pct(screens.filter(s=>s.status === 'online').length) + '%;background:var(--ok)"></i><i style="width:' + pct(att) + '%;background:var(--warn)"></i><i style="width:' + pct(off) + '%;background:var(--bad)"></i></div>'
     + '<div class="legend"><span style="--lc:var(--ok)">Online <b>' + screens.filter(s=>s.status === 'online').length + '</b></span><span style="--lc:var(--warn)">Atenção <b>' + att + '</b></span><span style="--lc:var(--bad)">Offline <b>' + off + '</b></span>' + (fora ? '<span style="--lc:var(--line-strong)" title="Fora do horário e sem sinal">Desligado · sem sinal <b>' + fora + '</b></span>' : '') + (fresh ? '<span style="--lc:var(--line-strong)">Por emparelhar <b>' + fresh + '</b></span>' : '') + '</div>';
-  return kpis + '<div class="cols pn"><div class="stack">'
+  return kpis + '<div class="cols pn' + (semAl ? ' pn-sem-al' : '') + '"><div class="stack">'
     + (semAl ? '<div class="pn-cal">' + calCard() + '</div>' : '<div class="card pn-att"><div class="card-h"><h2>Precisa de atenção</h2>' + (cSee ? '<button class="btn sm ghost" data-a="nav" data-v="ecras">Ver todos os ecrãs</button>' : '') + '</div><div class="card-b">' + al + '</div></div>')
     + '<div class="card pn-play"><div class="card-h"><h2>A reproduzir agora</h2>' + playTog + '</div><div class="card-b">' + playing + '</div></div>'
     + '</div><div class="stack">'

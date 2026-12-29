@@ -77,7 +77,7 @@ try:
             else:
                 order = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")
                 got = pg.evaluate("[...document.querySelectorAll('#view .cols.pn > .stack > *')].sort((a,b)=>(+getComputedStyle(a).order)-(+getComputedStyle(b).order)||0).map(e=>(e.className.match(/pn-(att|play|map|ai|cal|net|disk)/)||['?'])[0]).join(' ')")
-                ok('%d px: no telemóvel o mapa vem depois de «A reproduzir agora» e antes do resto' % w, got.split()[:3] == ['pn-att', 'pn-play', 'pn-map'] if com else got.split()[:2] == ['pn-play', 'pn-map'])
+                ok('%d px: no telemóvel a ordem dos cartões é a combinada (com e sem alertas)' % w, got.split()[:5] == ['pn-att', 'pn-play', 'pn-map', 'pn-cal', 'pn-ai'] if com else got.split()[:4] == ['pn-map', 'pn-play', 'pn-cal', 'pn-ai'])
         ok('sem erros na consola da página', not errs)
         if errs: print(errs)
         br.close()
