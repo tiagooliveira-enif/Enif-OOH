@@ -375,6 +375,28 @@ async function main() {
       ok('cópia externa: ficheiro ilegível não rebenta nem avisa', (await alertX()).extBackup === null);
       fs.unlinkSync(f);
     }
+    // cópias de segurança: só a mais recente fica como .db, as outras comprimem-se; 14 dias seguidos e depois uma por semana
+    {
+      const { backupTidy } = require('../server'), zlib = require('node:zlib'), bk = path.join(tmp, 'backups'), D = 864e5, nowB = Date.now();
+      fs.readdirSync(bk).forEach(n => { if (/^enif-.*\.db/.test(n)) fs.unlinkSync(path.join(bk, n)); });
+      const wk = Math.floor((nowB - 20 * D) / (7 * D)) * 7 * D + 3 * D;            // meio de uma semana com mais de 17 dias
+      const files = { A: ['enif-20261230-033100-auto.db', nowB - 0.1 * D], B: ['enif-20261227-033000-auto.db', nowB - 3 * D], C: ['enif-20261220-033000-auto.db', nowB - 10 * D],
+        D: ['enif-20261209-033000-auto.db', wk], E: ['enif-20261209-053000-manual.db', wk + 2 * 3600000], F: ['enif-20260920-033000-auto.db', nowB - 100 * D] };
+      Object.keys(files).forEach(k => { const f = path.join(bk, files[k][0]); fs.writeFileSync(f, 'conteudo ' + k + ' '.repeat(5000)); const t = new Date(files[k][1]); fs.utimesSync(f, t, t); });
+      fs.writeFileSync(path.join(bk, 'enif-20261201-000000-auto.db.gz.part'), 'resto');
+      const r = await backupTidy(nowB), has = k => fs.existsSync(path.join(bk, files[k][0])), hasGz = k => fs.existsSync(path.join(bk, files[k][0] + '.gz'));
+      ok('cópias: a mais recente fica como .db (a que o ensaio e a verificação usam)', has('A') && !hasGz('A'));
+      ok('cópias: as outras dos últimos 14 dias comprimem-se e o original desaparece', hasGz('B') && !has('B') && hasGz('C') && !has('C'));
+      ok('cópias: a cópia comprimida abre e tem o mesmo conteúdo', zlib.gunzipSync(fs.readFileSync(path.join(bk, files.B[0] + '.gz'))).toString().startsWith('conteudo B'));
+      ok('cópias: a comprimida mantém a data da original', Math.abs(fs.statSync(path.join(bk, files.B[0] + '.gz')).mtimeMs - files.B[1]) < 2000);
+      ok('cópias: de uma semana antiga só a última fica (comprimida)', hasGz('E') && !has('E') && !has('D') && !hasGz('D'));
+      ok('cópias: com mais de 12 semanas apaga-se', !has('F') && !hasGz('F'));
+      ok('cópias: o resto de uma compressão interrompida é limpo', !fs.existsSync(path.join(bk, 'enif-20261201-000000-auto.db.gz.part')));
+      ok('cópias: diz quantas comprimiu e apagou', r.packed === 3 && r.gone === 2);
+      const lst = (await call('GET', '/api/state', undefined, adm)).j.backups;
+      ok('cópias: a lista mostra também as comprimidas, a mais recente primeiro', lst.length === 4 && lst[0].name === files.A[0] && lst.slice(1).every(x => x.gz && x.ok) && lst.every(x => x.t > 0));
+      const r2 = await backupTidy(nowB); ok('cópias: arrumar outra vez não muda nada', r2.packed === 0 && r2.gone === 0);
+    }
     // vários ecrãs com o mesmo vídeo a falhar na mesma campanha: um só aviso (não um por ecrã)
     {
       const ids2 = ['ECR-VM1', 'ECR-VM2'], nowV = Date.now();

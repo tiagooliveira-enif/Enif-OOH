@@ -76,7 +76,7 @@ Notas:
 
 ## 5. O que já é automático (não precisas de fazer nada)
 
-- Cópia da base de dados todas as noites às 03h30 (30 dias guardados) e, se estiver configurada, cópia externa cifrada.
+- Cópia da base de dados todas as noites às 03h30 (todas as dos últimos 14 dias e, depois, uma por semana até às 12 semanas; só a mais recente fica como `.db`, as outras comprimem-se em `.db.gz`) e, se estiver configurada, cópia externa cifrada.
 - Renovação do certificado HTTPS (Caddy).
 - Limpeza de conteúdos sem uso (reciclagem durante 30 dias).
 - Os ecrãs reiniciam o player às 03h00 e atualizam-se sozinhos quando a versão muda.

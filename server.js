@@ -1391,9 +1391,11 @@ async function sendToSales(c, kind, to) {
 }
 
 /* ---------- cópias de segurança (base de dados + ficheiros) ---------- */
+const BK_RE = /^enif-\d{8}-\d{6}-(auto|manual)\.db(\.gz)?$/;
+const BK_DAILY_DAYS = 14, BK_WEEKLY_DAYS = 84;   // cópias: todas as dos últimos 14 dias; depois uma por semana até às 12 semanas
 const stampOf = d => d.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 function backupList(limit) {
-  return fs.readdirSync(BACKUPS).filter(n => /^enif-\d{8}-\d{6}-(auto|manual)\.db$/.test(n)).map(n => { const st = fs.statSync(path.join(BACKUPS, n)); return { name: n, t: st.mtimeMs, mb: Math.max(0.1, Math.round(st.size / 104857.6) / 10), auto: /-auto\.db$/.test(n), ok: true }; })
+  return fs.readdirSync(BACKUPS).filter(n => BK_RE.test(n)).map(n => { const st = fs.statSync(path.join(BACKUPS, n)); return { name: n, t: st.mtimeMs, mb: Math.max(0.1, Math.round(st.size / 104857.6) / 10), auto: /-auto\.db(\.gz)?$/.test(n), gz: /\.gz$/.test(n), ok: true }; })
     .sort((a, b) => b.t - a.t).slice(0, limit || 10);
 }
 function backupNow(auto) {
@@ -1406,10 +1408,42 @@ function backupNow(auto) {
     const a = path.join(from, f), b = path.join(to, f); if (f.endsWith('.novo') || !fs.statSync(a).isFile()) return;
     if (!fs.existsSync(b) || fs.statSync(b).size !== fs.statSync(a).size) { fs.copyFileSync(a, b + '.part'); fs.renameSync(b + '.part', b); copied++; } }); };
   copyDir(MEDIA, md); copyDir(MEDIA_ORIG, path.join(BACKUPS, 'media-orig'));
-  const old = Date.now() - 30 * 864e5;                                                    // mantém 30 dias
-  fs.readdirSync(BACKUPS).forEach(n => { if (/^enif-.*\.db$/.test(n) && fs.statSync(path.join(BACKUPS, n)).mtimeMs < old) fs.unlinkSync(path.join(BACKUPS, n)); });
   fs.readdirSync(REPORTS).forEach(() => { });                                              // os PDF enviados ficam sempre (são comprovativo)
   return { name, mb: Math.max(0.1, Math.round(fs.statSync(file).size / 104857.6) / 10), files: copied };
+}
+
+/* Arruma as cópias da base de dados depois de cada cópia nova:
+   - só a mais recente fica como .db (é a que o ensaio e a verificação da cópia externa usam); as outras são comprimidas (.db.gz, cerca de 4 vezes mais pequenas);
+   - ficam todas as dos últimos 14 dias; mais antigas, só a última de cada semana, até às 12 semanas; o resto apaga-se.
+   Corre em segundo plano (os ficheiros são grandes) e nunca apaga o original sem a versão comprimida estar completa. */
+const gzFile = (from, to) => require('node:stream/promises').pipeline(fs.createReadStream(from), require('node:zlib').createGzip({ level: 6 }), fs.createWriteStream(to));
+let tidying = null;
+function backupTidy(now) {
+  if (tidying) return tidying;
+  tidying = (async () => {
+    now = now || Date.now();
+    fs.readdirSync(BACKUPS).forEach(n => { if (/^enif-.*\.gz\.part$/.test(n)) fs.rmSync(path.join(BACKUPS, n), { force: true }); });   // restos de uma compressão interrompida
+    const all = fs.readdirSync(BACKUPS).filter(n => BK_RE.test(n)).map(n => ({ n, t: fs.statSync(path.join(BACKUPS, n)).mtimeMs })).sort((a, b) => b.t - a.t);
+    const keep = new Set(), week = {};
+    all.forEach(f => {
+      const age = (now - f.t) / 864e5;
+      if (age <= BK_DAILY_DAYS) keep.add(f.n);
+      else if (age <= BK_WEEKLY_DAYS) { const w = Math.floor(f.t / (7 * 864e5)); if (!week[w]) { week[w] = 1; keep.add(f.n); } }   // a mais recente de cada semana
+    });
+    let gone = 0, packed = 0;
+    for (const f of all) { if (!keep.has(f.n)) { fs.unlinkSync(path.join(BACKUPS, f.n)); gone++; } }
+    for (const f of all.slice(1)) {
+      if (!keep.has(f.n) || !/\.db$/.test(f.n)) continue;
+      const src = path.join(BACKUPS, f.n), dst = src + '.gz', tmp = dst + '.part';
+      try {
+        await gzFile(src, tmp); fs.renameSync(tmp, dst);
+        const t = new Date(f.t); fs.utimesSync(dst, t, t); fs.unlinkSync(src); packed++;
+      } catch (e) { fs.rmSync(tmp, { force: true }); console.error('Não consegui comprimir a cópia', f.n + ':', e.message); }
+    }
+    if (gone || packed) audit('sistema', 'Cópias de segurança arrumadas', packed + ' comprimidas · ' + gone + ' antigas apagadas');
+    return { packed, gone };
+  })().catch(e => { console.error('Arrumação das cópias falhou:', e.message); return { packed: 0, gone: 0, err: e.message }; }).finally(() => { tidying = null; });
+  return tidying;
 }
 
 /* ---------- tarefas agendadas: cópia à noite, avisos e relatórios finais ---------- */
@@ -1419,7 +1453,7 @@ async function tick(force) {
   try {
     const ln = S.lisbonNow(TZ), today = ln.date;
     if ((ln.h > 3 || (ln.h === 3 && ln.m >= 30)) && !backupList(100).some(b => b.auto && S.lisbonNow(TZ, new Date(b.t)).date === today)) {
-      try { const b = backupNow(true); delDoc('settings', 'backupfail'); audit('sistema', 'Cópia de segurança automática', b.mb + '\u00A0MB'); } catch (e) { console.error('Cópia de segurança falhou:', e.message); putDoc('settings', 'backupfail', { day: today, msg: 'A cópia automática desta madrugada falhou: ' + String(e.message).slice(0, 200) }); audit('sistema', 'Cópia de segurança automática falhou', e.message); }
+      try { const b = backupNow(true); delDoc('settings', 'backupfail'); audit('sistema', 'Cópia de segurança automática', b.mb + '\u00A0MB'); backupTidy(); } catch (e) { console.error('Cópia de segurança falhou:', e.message); putDoc('settings', 'backupfail', { day: today, msg: 'A cópia automática desta madrugada falhou: ' + String(e.message).slice(0, 200) }); audit('sistema', 'Cópia de segurança automática falhou', e.message); }
     }
     const cr = getDoc('settings', 'cleanrun');
     if (!cr || cr.day !== today) { cleanSweep(today); putDoc('settings', 'cleanrun', { day: today }); }
@@ -1587,7 +1621,7 @@ const router = async (req, res) => {
   }
   if (p === '/api/backup-now' && m === 'POST') {
     const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
-    const b = backupNow(false); audit(user, 'Fez uma cópia de segurança', b.mb + '\u00A0MB', ipOf(req)); return send(res, 200, b);
+    const b = backupNow(false); audit(user, 'Fez uma cópia de segurança', b.mb + '\u00A0MB', ipOf(req)); backupTidy(); return send(res, 200, b);
   }
   if (p === '/api/audit.csv' && m === 'GET') {
     const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
@@ -1894,4 +1928,4 @@ if (require.main === module) {
   });
 }
 const underReset = () => { underCache = { at: 0, list: [] }; };
-module.exports = { proofPrune, autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
+module.exports = { proofPrune, autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, backupTidy, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };

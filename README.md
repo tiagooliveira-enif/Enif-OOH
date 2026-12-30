@@ -111,7 +111,7 @@ Instala Node 22, a aplicação (`/opt/enif-ooh`), os dados (`/var/lib/enif`), a 
 ## Recuperar uma cópia de segurança
 Ensaiado em `test/e2e/recuperacao.py` (cria dados, faz uma cópia, «perde» o servidor e restaura; tudo fica igual, incluindo as chaves dos players). Passos:
 1. Pare o servidor.
-2. Numa pasta de dados nova, copie a cópia que quer (`backups/enif-AAAAMMDD-HHMMSS-….db`) para `enif-data.db` e o conteúdo de `backups/media/` para `media/`.
+2. Numa pasta de dados nova, copie a cópia que quer (`backups/enif-AAAAMMDD-HHMMSS-….db`) para `enif-data.db` e o conteúdo de `backups/media/` para `media/`. As cópias antigas estão comprimidas (`….db.gz`): descomprima-as primeiro com `gunzip -k enif-AAAAMMDD-HHMMSS-….db.gz` (só a mais recente fica como `.db`).
 3. Arranque o servidor com `DATA_DIR` a apontar para essa pasta. Os players e as sessões continuam a funcionar com as mesmas chaves.
 - **Não vai dentro da cópia:** o `enif-config.json` (guarde-o à parte) e os PDF já enviados ao comercial (pasta `reports/`, que fica sempre no servidor).
 - A cópia da base de dados é de um dia (feita de madrugada): o que mudou desde então perde-se.
