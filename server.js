@@ -1117,6 +1117,7 @@ function playerApi(req, res, u, body) {
         if (!x || !x.pid) return;
         if (x.c === '__proof') { got.push(x.pid); return; }                          // comprovativo: confirma a receção mas não conta nos relatórios
         const ts = Math.min(+x.ts || Date.now(), Date.now() + 60000), ln = S.lisbonNow(TZ, new Date(ts));
+        if (ts < Date.now() - (PLAYS_KEEP_DAYS - 1) * 864e5) { got.push(x.pid); return; }   // passagem mais antiga que o que se guarda: confirma-se e não se conta outra vez (o registo antigo já foi apagado, não daria para saber se é repetida)
         const r = run('INSERT OR IGNORE INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok,why) VALUES(?,?,?,?,?,?,?,?,?,?)', String(x.pid).slice(0, 80), s.id, String(x.c || '').slice(0, 80), String(x.f || '').slice(0, 80), ts, ln.date, ln.h, +x.dur || 0, x.ok ? 1 : 0, x.ok ? null : String(x.why || '').slice(0, 140) || null);
         if (Number(r.changes)) run('INSERT INTO plays_agg(screen,camp,file,day,hour,n,bad,sec) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(day,screen,camp,file,hour) DO UPDATE SET n=n+excluded.n, bad=bad+excluded.bad, sec=sec+excluded.sec', s.id, String(x.c || '').slice(0, 80), String(x.f || '').slice(0, 80), ln.date, ln.h, x.ok ? 1 : 0, x.ok ? 0 : 1, x.ok ? (+x.dur || 0) : 0);
         saved += Number(r.changes); got.push(x.pid);
@@ -1392,6 +1393,19 @@ async function sendToSales(c, kind, to) {
 
 /* ---------- cópias de segurança (base de dados + ficheiros) ---------- */
 const BK_RE = /^enif-\d{8}-\d{6}-(auto|manual)\.db(\.gz)?$/;
+/* Registos de passagens em bruto (tabela plays): os Relatórios usam os totais por hora (plays_agg), que ficam para sempre;
+   o registo em bruto só serve para falhas e avisos recentes (até 14 dias), por isso guarda-se 30 dias. Sem isto a base de dados e as cópias crescem sem parar. */
+const PLAYS_KEEP_DAYS = 30;
+async function playsPrune(now) {
+  const lim = (now || Date.now()) - PLAYS_KEEP_DAYS * 864e5; let n = 0;
+  for (;;) {                                                                      // aos poucos, para não bloquear o servidor
+    const r = run('DELETE FROM plays WHERE pid IN (SELECT pid FROM plays WHERE ts<? LIMIT 20000)', lim);
+    n += Number(r.changes); if (Number(r.changes) < 20000) break;
+    await new Promise(ok => setImmediate(ok));
+  }
+  if (n) audit('sistema', 'Registos de passagens antigos apagados', n + ' com mais de ' + PLAYS_KEEP_DAYS + ' dias (os totais dos Relatórios ficam)');
+  return n;
+}
 const BK_DAILY_DAYS = 14, BK_WEEKLY_DAYS = 84;   // cópias: todas as dos últimos 14 dias; depois uma por semana até às 12 semanas
 const stampOf = d => d.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 function backupList(limit) {
@@ -1456,7 +1470,7 @@ async function tick(force) {
       try { const b = backupNow(true); delDoc('settings', 'backupfail'); audit('sistema', 'Cópia de segurança automática', b.mb + '\u00A0MB'); backupTidy(); } catch (e) { console.error('Cópia de segurança falhou:', e.message); putDoc('settings', 'backupfail', { day: today, msg: 'A cópia automática desta madrugada falhou: ' + String(e.message).slice(0, 200) }); audit('sistema', 'Cópia de segurança automática falhou', e.message); }
     }
     const cr = getDoc('settings', 'cleanrun');
-    if (!cr || cr.day !== today) { cleanSweep(today); putDoc('settings', 'cleanrun', { day: today }); }
+    if (!cr || cr.day !== today) { cleanSweep(today); putDoc('settings', 'cleanrun', { day: today }); playsPrune().catch(e => console.error('Limpeza dos registos de passagens:', e.message)); }
     try { autoVagaTick(today); } catch (e) { console.error('Aumentar vaga:', e.message); }
     autoSafeTick(today).catch(e => console.error('Conversão automática:', e.message));
     await alertMailTick();
@@ -1928,4 +1942,4 @@ if (require.main === module) {
   });
 }
 const underReset = () => { underCache = { at: 0, list: [] }; };
-module.exports = { proofPrune, autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, backupTidy, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
+module.exports = { proofPrune, autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, backupTidy, playsPrune, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };

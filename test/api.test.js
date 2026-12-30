@@ -397,6 +397,22 @@ async function main() {
       ok('cópias: a lista mostra também as comprimidas, a mais recente primeiro', lst.length === 4 && lst[0].name === files.A[0] && lst.slice(1).every(x => x.gz && x.ok) && lst.every(x => x.t > 0));
       const r2 = await backupTidy(nowB); ok('cópias: arrumar outra vez não muda nada', r2.packed === 0 && r2.gone === 0);
     }
+    // registos de passagens em bruto: apagam-se os de mais de 30 dias, os totais dos Relatórios ficam, e passagens antigas reenviadas não duplicam
+    {
+      const { playsPrune } = require('../server'), DD = 864e5, nowP = Date.now(), dayOf = t => new Date(t).toISOString().slice(0, 10);
+      const insP = db.prepare('INSERT INTO plays(pid,screen,camp,file,ts,day,hour,dur,ok,why) VALUES(?,?,?,?,?,?,?,?,?,?)');
+      [['pr-old', 100], ['pr-old2', 31], ['pr-mid', 20], ['pr-new', 2]].forEach(([pid, d]) => insP.run(pid, 'ECR-001', 'C1', 'fx', nowP - d * DD, dayOf(nowP - d * DD), 12, 10, 1, null));
+      db.prepare('INSERT OR REPLACE INTO plays_agg(screen,camp,file,day,hour,n,bad,sec) VALUES(?,?,?,?,?,?,?,?)').run('ECR-001', 'C1', 'fx', dayOf(nowP - 100 * DD), 12, 7, 0, 70);
+      const aggBefore = db.prepare('SELECT SUM(n) n FROM plays_agg').get().n, n = await playsPrune(nowP);
+      const has = pid => !!db.prepare('SELECT 1 x FROM plays WHERE pid=?').get(pid);
+      ok('registos em bruto: apagam-se os de mais de 30 dias', n === 2 && !has('pr-old') && !has('pr-old2'));
+      ok('registos em bruto: ficam os dos últimos 30 dias', has('pr-mid') && has('pr-new'));
+      ok('registos em bruto: os totais por hora dos Relatórios não mudam', db.prepare('SELECT SUM(n) n FROM plays_agg').get().n === aggBefore);
+      const re = await call('POST', '/api/player/plays', { code: 'ECR-001', key, plays: [{ pid: 'pr-old', c: 'C1', f: 'fx', ts: nowP - 100 * DD, dur: 10, ok: 1 }] });
+      ok('passagem antiga reenviada: confirma-se mas não se conta outra vez', re.s === 200 && re.j.received.includes('pr-old') && re.j.saved === 0 && !has('pr-old') && db.prepare('SELECT SUM(n) n FROM plays_agg').get().n === aggBefore);
+      ok('registos em bruto: apagar outra vez não faz nada', (await playsPrune(nowP)) === 0);
+      db.prepare("DELETE FROM plays WHERE pid LIKE 'pr-%'").run(); db.prepare('DELETE FROM plays_agg WHERE day=?').run(dayOf(nowP - 100 * DD));
+    }
     // vários ecrãs com o mesmo vídeo a falhar na mesma campanha: um só aviso (não um por ecrã)
     {
       const ids2 = ['ECR-VM1', 'ECR-VM2'], nowV = Date.now();

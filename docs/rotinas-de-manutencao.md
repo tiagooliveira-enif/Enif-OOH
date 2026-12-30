@@ -76,6 +76,7 @@ Notas:
 
 ## 5. O que já é automático (não precisas de fazer nada)
 
+- Registos de cada passagem (tabela `plays`): guardam-se 30 dias e apagam-se uma vez por dia (`playsPrune`); os totais por hora (`plays_agg`), que alimentam os Relatórios, ficam para sempre. Uma passagem com mais de 29 dias que um player reenvie é confirmada mas não é contada outra vez.
 - Cópia da base de dados todas as noites às 03h30 (todas as dos últimos 14 dias e, depois, uma por semana até às 12 semanas; só a mais recente fica como `.db`, as outras comprimem-se em `.db.gz`) e, se estiver configurada, cópia externa cifrada.
 - Renovação do certificado HTTPS (Caddy).
 - Limpeza de conteúdos sem uso (reciclagem durante 30 dias).
