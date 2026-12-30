@@ -25,6 +25,7 @@ const dez = 2026 * 12 + 11;
   const D = FAT.data(dez, cs, scr);
   ok('clientes escritos de maneiras parecidas contam como um só (mostra-se o nome mais usado)', D.cl.length === 3 && D.cl[0].n === 'Banco Meridiano' && D.cl[0].rows.length === 3);
   ok('por ordem alfabética, sem «Ofertas», sem campanhas sem cliente, sem as paradas o mês inteiro, sem as que já acabaram', D.cl.map(c => c.n).join() === 'Banco Meridiano,Café Estrela,Zeta' && D.semCli === 1 && D.cl[2].rows.length === 1 && D.cl[2].rows[0].name === 'Parada metade');
+  { const De = FAT.data(dez, cs, scr, null, ['café  estrela']); ok('um cliente posto à mão em «Ofertas» vai para lá (sem maiúsculas nem espaços a mais)', De.of.rows.length === 3 && De.cl.map(c => c.n).join() === 'Banco Meridiano,Zeta' && De.of.rows.some(r => r.cli === 'Café Estrela')); }
   ok('«Ofertas» fica à parte e não conta como cliente', D.of && D.of.rows.length === 2 && D.n === 4 && D.nC === 7);
   const b1 = D.cl[0].rows.find(r => r.name === 'B1');
   ok('início e fim dentro do mês; a campanha que continua traz as datas reais', b1.a === '2026-12-27' && b1.b === '2026-12-31' && b1.s1 === '2027-01-24' && D.cl[1].rows[0].a === '2026-12-01' && D.cl[1].rows[0].noEnd === true);
@@ -129,6 +130,15 @@ async function main() {
   ok('guarda os e-mails (minúsculas, sem repetidos, vírgula ou ponto e vírgula)', r.s === 200 && r.j.to.join() === 'conta@x.pt,faturas@x.pt' && r.j.cc.join() === 'tiago@enif.pt');
   st = (await call('GET', '/api/state', undefined, adm)).j;
   ok('os e-mails aparecem no estado e a alteração fica na auditoria', st.fat.to.join() === 'conta@x.pt,faturas@x.pt' && st.auditLog.some(a => a.what === 'Alterou os e-mails da faturação'));
+  r = await call('POST', '/api/faturacao/ofertas', { list: ['Banco Meridiano', 'banco  meridiano', ' Clube X '] }, adm);
+  ok('lista manual de ofertas: guarda sem repetidos nem espaços a mais', r.s === 200 && r.j.list.join() === 'Banco Meridiano,Clube X');
+  st = (await call('GET', '/api/state', undefined, adm)).j;
+  ok('a lista aparece no estado, a auditoria regista, e o servidor passa o cliente para «Ofertas»', st.fat.of.join() === 'Banco Meridiano,Clube X' && st.auditLog.some(a => a.what === 'Alterou os clientes de ofertas da faturação') && (await call('GET', '/api/faturacao/data?k=' + kNow, undefined, adm)).j.of.rows.some(x => x.cli === 'Banco Meridiano'));
+  ok('lista inválida recusada', (await call('POST', '/api/faturacao/ofertas', { list: 'x' }, adm)).s === 400);
+  await fatTick({ date: today, h: 3, m: 0 });
+  st = (await call('GET', '/api/state', undefined, adm)).j;
+  ok('sai sozinho da lista o cliente que já não tem campanhas; o que tem, fica', st.fat.of.join() === 'Banco Meridiano');
+  await call('POST', '/api/faturacao/ofertas', { list: [] }, adm);
   await call('POST', '/api/sync', { ops: [op('users', 'uop', { id: 'uop', name: 'Op', email: 'op@x.pt', admin: false, perms: ['relatorios.ver', 'relatorios.exportar'], active: true, pass: 'abcdef-segredo' })] }, adm);
   const otok = (await call('POST', '/api/login', { email: 'op@x.pt', pass: 'abcdef-segredo' })).j.token;
   ok('quem não é administrador não vê nem mexe na faturação', !!otok && (await call('GET', '/api/state', undefined, otok)).j.fat === undefined && (await call('POST', '/api/faturacao/mails', { to: 'a@x.pt' }, otok)).s === 403 && (await call('POST', '/api/faturacao/send', { k: kNow }, otok)).s === 403 && (await call('GET', '/api/faturacao/pdf?k=' + kNow, undefined, otok)).s === 403 && (await call('GET', '/api/faturacao/data?k=' + kNow, undefined, otok)).s === 403 && (await call('GET', '/api/faturacao/pdf?k=' + kNow)).s === 401);

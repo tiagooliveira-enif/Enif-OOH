@@ -1397,7 +1397,8 @@ async function sendToSales(c, kind, to) {
 /* ---------- faturação: no dia 1 às 9:00 segue para a contabilidade o PDF do mês que acabou ---------- */
 const FAT_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/;
 const fatCfg = () => { const d = getDoc('settings', 'fatmail') || {}; return { to: Array.isArray(d.to) ? d.to : [], cc: Array.isArray(d.cc) ? d.cc : [] }; };
-const fatData = (k, today) => FAT.data(k, docs('campaigns'), docs('screens'), k === FAT.kOf(today) ? today : null);   // o mês em curso só vai até hoje
+const fatOf = () => { const d = getDoc('settings', 'fatof') || {}; return Array.isArray(d.list) ? d.list : []; };   // clientes que o administrador pôs em «Ofertas»
+const fatData = (k, today) => FAT.data(k, docs('campaigns'), docs('screens'), k === FAT.kOf(today) ? today : null, fatOf());   // o mês em curso só vai até hoje   // o mês em curso só vai até hoje
 const fatAllowed = (k, today) => Number.isInteger(k) && FAT.months(today).indexOf(k) > -1;
 function fatList(v) {                                                          // «a@x.pt, b@y.pt; c@z.pt» ou lista → endereços limpos, sem repetidos
   const L = (Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/)).map(x => String(x).trim().toLowerCase()).filter(Boolean);
@@ -1430,9 +1431,16 @@ function fatPending(ln) {
   if (fails.length >= 3) return { k, why: 'O servidor tentou 3 vezes e não conseguiu: ' + (fails[0].txt || 'erro desconhecido') };
   return null;
 }
+function fatOfPrune(today) {                                                       // sai da lista de ofertas o cliente cujas campanhas já acabaram (há mais de 4 meses: os meses ainda visíveis mantêm-se certos)
+  const L = fatOf(); if (!L.length) return;
+  const cut = FAT.firstDay(FAT.kOf(today) - 3), cs = docs('campaigns');
+  const keep = L.filter(n => cs.some(c => FAT.anKey(c.client) === FAT.anKey(n) && (c.noEnd || c.end >= cut)));
+  if (keep.length !== L.length) { putDoc('settings', 'fatof', { list: keep }); audit('sistema', 'Ofertas da faturação', 'Saíram da lista os clientes sem campanhas: ' + L.filter(n => keep.indexOf(n) < 0).join(', ')); }
+}
 async function fatTick(ln0) {
   const ln = ln0 || S.lisbonNow(TZ), today = ln.date;
   let ini = getDoc('settings', 'fatinit'); if (!ini) { ini = { day: today }; putDoc('settings', 'fatinit', ini); }
+  fatOfPrune(today);
   if (ln.h < 9) return;
   const k = FAT.kOf(today) - 1;
   if (FAT.firstDay(FAT.kOf(today)) < ini.day) return;                                // só se envia sozinho a partir do 1.º dia depois de a funcionalidade estar ligada
@@ -1444,7 +1452,7 @@ async function fatTick(ln0) {
 }
 function fatState() {
   const cfg = fatCfg(), log = q('SELECT * FROM fat_log ORDER BY ts DESC LIMIT 200').map(e => ({ id: e.id, t: e.ts, k: e.k, auto: !!e.auto, part: !!e.part, to: e.to_addr ? e.to_addr.split(', ') : [], cc: e.cc ? e.cc.split(', ') : [], st: e.st, txt: e.txt || '', kb: e.bytes ? Math.max(1, Math.round(e.bytes / 1024)) : 0, D: JSON.parse(e.snap) }));
-  return { to: cfg.to, cc: cfg.cc, log, pend: fatPending(), months: FAT.months(todayStr()) };
+  return { to: cfg.to, cc: cfg.cc, of: fatOf(), log, pend: fatPending(), months: FAT.months(todayStr()) };
 }
 
 /* ---------- cópias de segurança (base de dados + ficheiros) ---------- */
@@ -1722,6 +1730,14 @@ const router = async (req, res) => {
     if (!to.length) throw bad('Indique pelo menos um e-mail da contabilidade.');
     putDoc('settings', 'fatmail', { to, cc }); audit(user, 'Alterou os e-mails da faturação', 'Para: ' + to.join(', ') + (cc.length ? ' · Cc: ' + cc.join(', ') : ''), ipOf(req));
     return send(res, 200, { ok: true, to, cc });
+  }
+  if (p === '/api/faturacao/ofertas' && m === 'POST') {
+    const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
+    const b = await readJson(req) || {}; if (!Array.isArray(b.list) || b.list.length > 200) throw bad('Lista inválida.');
+    const seen = new Set(), list = [];
+    b.list.forEach(x => { const n = String(x || '').replace(/\s+/g, ' ').trim().slice(0, 120), key = FAT.anKey(n); if (n && !seen.has(key)) { seen.add(key); list.push(n); } });
+    putDoc('settings', 'fatof', { list }); audit(user, 'Alterou os clientes de ofertas da faturação', list.join(', ') || '(nenhum)', ipOf(req));
+    return send(res, 200, { ok: true, list });
   }
   if (p === '/api/faturacao/send' && m === 'POST') {
     const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');

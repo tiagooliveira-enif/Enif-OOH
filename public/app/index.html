@@ -8376,7 +8376,7 @@ async function anualPdf() {
   } catch (e) {toast('Não foi possível guardar o PDF.');}
 }
 /* ---------- faturação: o que a contabilidade recebe no dia 1, por cliente (sem preços e sem valores reais) ---------- */
-const fatCfg = {to:[], cc:[], pend:null};   /* os e-mails da contabilidade e o aviso de envio em falta vêm do servidor */
+const fatCfg = {to:[], cc:[], of:[], pend:null};   /* os e-mails da contabilidade e o aviso de envio em falta vêm do servidor */
 const fatLog = [];   /* os envios feitos (o servidor guarda a lista tal como seguiu) */
 function fatRevive(D) {
   if (!D) return D;
@@ -8413,7 +8413,7 @@ function fatData(k) {
     o.rows.push({name:c.name, sales:c.sales || '', vs:Object.keys(vs).map(v=>({v:v, ids:vs[v]})), rate:fatRate(c), hrs:civs(c).map(v=>'das ' + fmtHM(v[0]) + ' às ' + fmtHM(v[1])).join(' e '), a:a, b:b, s0:c.start, s1:c.end, noEnd:!!c.noEnd});
     nC++;
   });
-  const ofKeys = Object.keys(by).filter(x=>/^ofertas?( |$)/.test(x));   // «Ofertas», «Ofertas Marquês/Boavista»…: tudo junto no fim, sem faturação
+  const extra = fatCfg.of.map(anKey), ofKeys = Object.keys(by).filter(x=>/^ofertas?( |$)/.test(x) || extra.indexOf(x) > -1);   // «Ofertas», «Ofertas Marquês/Boavista»…: tudo junto no fim, sem faturação
   if (ofKeys.length) {const g = {k:'ofertas', n:'Ofertas', rows:[]}; ofKeys.forEach(x=>{by[x].rows.forEach(r=>g.rows.push(Object.assign({cli:by[x].n}, r))); delete by[x];}); by.ofertas = g;}
   const cl = Object.keys(by).filter(x=>x !== 'ofertas').map(x=>by[x]).sort((p, q)=>p.n.localeCompare(q.n, 'pt'));
   Object.keys(by).forEach(x=>by[x].rows.sort((p, q)=>p.name.localeCompare(q.name, 'pt')));
@@ -8437,16 +8437,20 @@ function fatVs(r) {
   if (v.length <= 2) return v.join('');
   return v.slice(0, 2).join('') + '<div class="fat-rest" hidden>' + v.slice(2).join('') + '</div><button type="button" class="fat-vs" data-a="fat-vs" data-n="' + (v.length - 2) + '">Ver mais</button>';
 }
-function fatCard(o, D, title, hint) {
+function fatCard(o, D, title, hint, act) {
   const rows = o.rows.map(r=>'<tr><td><b>' + esc(r.name) + '</b>' + (r.cli && r.cli !== 'Ofertas' ? '<div class="muted" style="font-size:12px">' + esc(r.cli) + '</div>' : '') + '</td><td>' + (r.sales ? esc(r.sales) : '<span class="muted">\u2014</span>') + '</td><td>' + fatVs(r) + '</td><td>' + r.rate + '</td><td><b>' + fatDM(r.a) + ' a ' + fatDM(r.b) + '</b><div>' + fatSt(r, D) + '</div><div class="muted" style="font-size:12px">Campanha: ' + fatDF(r.s0) + (r.noEnd ? ' \u00b7 sem data de fim' : ' a ' + fatDF(r.s1)) + '</div></td></tr>').join('');
-  return '<div class="card" data-nolim="1"><div class="card-h"><h2>' + esc(title) + '</h2><span class="hint">' + (hint || (o.rows.length + (o.rows.length === 1 ? ' campanha' : ' campanhas'))) + '</span></div><div class="scroll-x" style="margin-top:8px"><table class="tbl tbl-camp"><thead><tr><th>Campanha</th><th>Comercial</th><th>Ecr\u00e3s</th><th>Ritmo contratado</th><th>No m\u00eas</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  return '<div class="card" data-nolim="1"><div class="card-h"><h2>' + esc(title) + '</h2><div style="display:flex;gap:12px;align-items:center"><span class="hint">' + (hint || (o.rows.length + (o.rows.length === 1 ? ' campanha' : ' campanhas'))) + '</span>' + (act || '') + '</div></div>' + (!o.rows.length ? '<div class="empty" style="padding-bottom:18px">Nenhum cliente de ofertas neste m\u00eas. Escolha acima quais s\u00e3o.</div>' : '<div class="scroll-x" style="margin-top:8px"><table class="tbl tbl-camp"><thead><tr><th>Campanha</th><th>Comercial</th><th>Ecr\u00e3s</th><th>Ritmo contratado</th><th>No m\u00eas</th></tr></thead><tbody>' + rows + '</tbody></table></div>') + '</div>';
 }
 function fatList(D, F) {
   const q = normQ(F.q || ''), all = D.cl.filter(o=>!q || normQ(o.n).indexOf(q) > -1).sort((x, y)=>fatNS(y) - fatNS(x) || x.n.localeCompare(y.n, 'pt')), shown = F.all ? all : all.slice(0, FAT_PG);
-  const ofShow = D.of && (!q || 'ofertas'.indexOf(q) > -1), nOf = D.of ? D.of.rows.length : 0;
+  const prev = F.snap === null || F.snap === undefined, ofShow = (D.of || prev) && (!q || 'ofertas'.indexOf(q) > -1), nOf = D.of ? D.of.rows.length : 0;
   if (!shown.length && !ofShow) return '<div class="card"><div class="card-b empty">Nenhum cliente corresponde \u00e0 pesquisa.</div></div>';
   const more = all.length > FAT_PG ? '<div style="text-align:center;margin:14px 0 4px"><button class="btn" data-a="fat-more">' + (F.all ? 'Ver menos' : 'Ver mais (' + (all.length - FAT_PG) + (all.length - FAT_PG === 1 ? ' cliente' : ' clientes') + ')') + '</button></div>' : '';
-  return '<div class="stack">' + shown.map(o=>fatCard(o, D, o.n)).join('') + '</div>' + more + (ofShow ? '<div style="margin-top:16px">' + fatCard(D.of, D, 'Ofertas (sem fatura\u00e7\u00e3o)', 'Parcerias, permutas e ofertas \u00b7 ' + nOf + (nOf === 1 ? ' campanha' : ' campanhas')) + '</div>' : '');
+  return '<div class="stack">' + shown.map(o=>fatCard(o, D, o.n)).join('') + '</div>' + more + (ofShow ? '<div style="margin-top:16px">' + fatOfCard(D, prev) + '</div>' : '');
+}
+function fatOfCard(D, prev) {
+  const nOf = D.of ? D.of.rows.length : 0;
+  return fatCard(D.of || {rows:[]}, D, 'Ofertas (sem fatura\u00e7\u00e3o)', 'Parcerias, permutas e ofertas' + (nOf ? ' \u00b7 ' + nOf + (nOf === 1 ? ' campanha' : ' campanhas') : ''), prev ? '<button class="btn sm" data-a="fat-of-open">Escolher clientes</button>' : '');
 }
 function fatDraw() {const el = $('#fat-list'); if (el && state.fat && state.fat.cur)el.innerHTML = fatList(state.fat.cur, state.fat);}
 function viewFat() {
@@ -8457,7 +8461,7 @@ function viewFat() {
     : '<div class="tools rep-tools"><div class="field-inline"><label for="fat-mes">Mês</label><select id="fat-mes">' + ks.map(k=>'<option value="' + k + '"' + (k === F.k ? ' selected' : '') + '>' + fatName(k) + (k === fatK(today) ? ' (em curso)' : '') + '</option>').join('') + '</select></div><div class="search" style="margin-left:auto">' + ic('search') + '<input id="fat-q" type="search" placeholder="Procurar cliente" value="' + esc(F.q || '') + '" aria-label="Procurar cliente" autocomplete="off"></div></div>';
   const nm = fatName(D.k).toLowerCase();
   let body;
-  if (!D.n) body = '<div class="card"><div class="card-b empty">Sem campanhas em ' + nm + '.</div></div>';
+  if (!D.n) body = '<div class="card"><div class="card-b empty">Sem campanhas em ' + nm + '.</div></div>' + (sn ? '' : '<div style="margin-top:16px">' + fatOfCard(D, true) + '</div>');
   else {
     body = '<div id="fat-list">' + (F.cur = D, fatList(D, F)) + '</div>'
       + (!sn && D.k === fatK(today) ? '<p class="hint" style="margin:12px 2px 0">Este mês ainda está a decorrer: o relatório enviado no dia 1 é sempre o do mês que acabou.</p>' : '')
@@ -9230,7 +9234,7 @@ function applyState(st) {
   state.fichas = st.fichas || {};
   state.devices = st.devices || []; state.smtpReady = !!st.smtpReady; state.serverDisk = st.serverDisk || null; state.extBackup = st.extBackup || null; state.backupDisk = st.backupDisk || null;
   setArr(auditLog, (st.auditLog || [])); setArr(backups, (st.backups || [])); setArr(emailLog, (st.emailLog || []));
-  const ft = st.fat || {}; fatCfg.to = ft.to || []; fatCfg.cc = ft.cc || []; fatCfg.pend = ft.pend || null;
+  const ft = st.fat || {}; fatCfg.to = ft.to || []; fatCfg.cc = ft.cc || []; fatCfg.of = ft.of || []; fatCfg.pend = ft.pend || null;
   setArr(fatLog, (ft.log || []).map(function(e) {e.D = fatRevive(e.D); return e;}));
   setArr(folders, st.folders);
   setArr(bin, st.bin || []); state.clean = st.clean || state.clean;
@@ -9879,6 +9883,16 @@ const actions = {
   'fat-back':function() {if (state.fat) {state.fat.snap = null; render();}},
   'fat-logall':function() {if (state.fat) {state.fat.logAll = !state.fat.logAll; render();}},
   'fat-vs':function(t) {const r = t.previousElementSibling; if (!r) return; r.hidden = !r.hidden; t.textContent = r.hidden ? 'Ver mais' : 'Ver menos';},
+  'fat-of-open':function() {
+    if (!(state.user && state.user.admin)) return;
+    const seen = {}, L = []; campaigns.forEach(function(c) {const n = String(c.client || '').replace(/\s+/g, ' ').trim(), k = anKey(n); if (n && k !== 'sem cliente' && !seen[k]) {seen[k] = 1; L.push(n);}});
+    fatCfg.of.forEach(function(n) {const k = anKey(n); if (!seen[k]) {seen[k] = 1; L.push(n);}});
+    L.sort((a, b)=>a.localeCompare(b, 'pt'));
+    const on = new Set(fatCfg.of.map(anKey)), auto = n=>/^ofertas?( |$)/.test(anKey(n));
+    modal('<form data-form="fatof" novalidate><div class="modal-h"><div><h2>Clientes de ofertas</h2><p class="muted">Os que escolher passam para «Ofertas (sem faturação)», no fim</p></div><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
+      + '<div class="field"><div style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px">' + (L.length ? L.map(function(n) {return '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="of" value="' + esc(n) + '"' + (on.has(anKey(n)) || auto(n) ? ' checked' : '') + (auto(n) ? ' disabled' : '') + '><span>' + esc(n) + (auto(n) ? ' <span class="muted">(sempre em ofertas)</span>' : '') + '</span></label>';}).join('') : '<span class="muted">Ainda não há clientes.</span>') + '</div><span class="hint hint-x">Fica guardado até o retirar. Só sai sozinho quando o cliente deixa de ter campanhas.</span></div>'
+      + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form>');
+  },
   'fat-more':function() {if (state.fat) {state.fat.all = !state.fat.all; fatDraw();}},
   'log-more':function() {state.logLimit = 1e9; render();},
   'log-less':function() {state.logLimit = 10; render();},
@@ -10170,6 +10184,12 @@ document.addEventListener('submit', function(e) {
   if (kind === 'fatmails') {
     if (!(state.user && state.user.admin)) return;
     api('POST', '/api/faturacao/mails', {to:String(fd.get('to') || ''), cc:String(fd.get('cc') || '')}).then(function() {closeModal(); toast('E-mails guardados.'); return poll(true);}).catch(function(e) {err.textContent = e.message;});
+    return;
+  }
+  if (kind === 'fatof') {
+    if (!(state.user && state.user.admin)) return;
+    const list = Array.from(f.querySelectorAll('input[name=of]:checked:not(:disabled)')).map(i=>i.value);
+    api('POST', '/api/faturacao/ofertas', {list:list}).then(function() {closeModal(); toast('Ofertas guardadas.'); return poll(true);}).catch(function(e) {err.textContent = e.message;});
     return;
   }
   if (kind === 'fatsend') {

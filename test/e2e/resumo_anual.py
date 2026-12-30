@@ -48,7 +48,7 @@ try:
         pg.click('form[data-form=login] button[type=submit]'); pg.wait_for_selector('[data-a=nav][data-v=ecras]'); time.sleep(1)
         pg.click('[data-a=nav][data-v=relatorios]'); time.sleep(1)
         tabs = [x.strip() for x in pg.locator('[data-a=rep-tab]').all_inner_texts()]
-        ok('dois separadores: Visão geral e Resumo anual por cliente', tabs == ['Visão geral', 'Resumo anual por cliente'])
+        ok('três separadores: Visão geral, Resumo anual por cliente e Faturação (o administrador)', tabs == ['Visão geral', 'Resumo anual por cliente', 'Faturação'])
         ok('a Visão geral é a que abre, com o botão Exportar PDF e o período', pg.locator('[data-a=rep-tab][data-t="0"][aria-pressed=true]').count() == 1 and pg.locator('[data-a=export]').count() == 1 and pg.locator('[data-a=period]').count() > 0)
         pg.click('[data-a=rep-tab][data-t="1"]'); time.sleep(1.8)
         ok('o separador do resumo anual fica ativo', pg.locator('[data-a=rep-tab][data-t="1"][aria-pressed=true]').count() == 1)
