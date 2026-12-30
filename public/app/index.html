@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
@@ -227,8 +227,10 @@ svg.i {
 .side,
 .login-card {
   background:
-    linear-gradient(90deg, transparent 5%, var(--hi) 50%, transparent 95%) top / 100% 1px no-repeat,
-    linear-gradient(180deg, var(--sheen), transparent 46%), var(--surface);
+    linear-gradient(90deg, transparent 5%, var(--hi) 50%, transparent 95%) top /
+      100% 1px no-repeat,
+    linear-gradient(180deg, var(--sheen), transparent 46%),
+    var(--surface);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
   backdrop-filter: blur(22px) saturate(170%);
   border: 1px solid var(--edge);
@@ -1106,85 +1108,443 @@ button.t-row:hover {
 }
 
 /* Painel: as duas colunas ficam com a mesma altura; os cartões esticam um pouco em vez de deixarem um buraco */
-.cols.pn { align-items: stretch; }
-.cols.pn > .stack > .card, .cols.pn > .stack > .pn-cal { flex: 1 1 auto; }
-.cols.pn > .stack > .pn-net, .cols.pn > .stack > .pn-disk { flex-grow: 0.12; }
-.cols.pn > .stack > .pn-cal { flex: 0 0 auto; }   /* o calendário não estica: fica com a altura do conteúdo */   /* os cartões pequenos quase não esticam; quem absorve a diferença são os grandes */
-.cols.pn > .stack > .pn-ai { flex-grow: 0.5; }
-.pn-cal { display: flex; flex-direction: column; }
-/* «A reproduzir agora»: a folga reparte-se pelas linhas dos ecrãs, em vez de ficar um espaço vazio por baixo de «Ver tudo» */
-.pn-play { display: flex; flex-direction: column; }
-.pn-play > .card-b { flex: 1 1 auto; display: flex; flex-direction: column; }
-.pn-play > .card-b > .stiles { flex: 1 1 auto; align-content: stretch; }
-.pn-play .stiles .lim-more { align-self: center; justify-self: center; }
-.pn-play .stiles.cap { grid-auto-rows: minmax(min-content, var(--tcap, auto)); }   /* os quadrados só crescem um pouco; o resto da folga enche-se com mais ecrãs */
-.pn-cal > .card { flex: 0 0 auto; }
-.cols.pn.pn-measure, .cols.pn.pn-rag { align-items: start; }   /* pn-rag: a diferença de altura é grande, por isso os cartões ficam do tamanho do conteúdo (a coluna mais curta termina mais cedo, sem buracos dentro dos cartões) */
-.cols.pn.pn-measure > .stack > *, .cols.pn.pn-rag > .stack > * { flex: none; }
-/* mapa da rede ao vivo (Painel) */
-.pn-map .mp-body { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 16px; align-items: center; }
-.mapbox { position: relative; width: 100%; max-width: 200px; margin: 0 auto; aspect-ratio: 250 / 480; }
-.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.mapbox path { fill: var(--field); stroke: var(--line-strong); stroke-width: 1.2; stroke-linejoin: round; }
-.mk { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; border-radius: 50%; border: 2px solid var(--solid); background: var(--ok); box-shadow: var(--shadow-sm); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; display: grid; place-items: center; }
-.mk.warn { background: var(--warn); }
-.mk.bad { background: var(--bad); }
-.mk.idle { background: var(--line-strong); }
-.mk.ok::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--ok); opacity: 0; animation: mkp 2.8s ease-out infinite; pointer-events: none; }
-@keyframes mkp { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.4); opacity: 0; } }
-@keyframes mklbl { from { opacity: 0; transform: translateY(-50%) scale(0.9); } to { opacity: 1; transform: translateY(-50%) scale(1); } }
-.pn-map .mk .mk-l { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: linear-gradient(var(--field), var(--field)), linear-gradient(var(--surface-2), var(--surface-2)), var(--bg); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), var(--shadow-sm); line-height: 1.25; text-align: left; white-space: normal; width: max-content; max-width: 118px; transform-origin: left center; z-index: 5; }
-.pn-map .mk:hover .mk-l, .pn-map .mk:focus-visible .mk-l { animation: mklbl 0.16s ease-out; }
-@keyframes mpdraw { from { stroke-dashoffset: 1; fill-opacity: 0; } to { stroke-dashoffset: 0; fill-opacity: 1; } }
-.mapbox path.mp-draw { stroke-dasharray: 1; animation: mpdraw 0.9s ease-out backwards; }
-.pn-map .mk { transition: transform 0.18s ease; }
-.pn-map .mk.lit, .pn-map .mk[aria-pressed="true"] { transform: scale(1.18); }
-@keyframes mkring { 0% { transform: scale(1); opacity: 0.75; } 100% { transform: scale(2.3); opacity: 0; } }
-.pn-map .mk.lit::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--accent-edge); opacity: 0; animation: mkring 0.6s ease-out; pointer-events: none; }
-@media (hover: hover) {
-  .pn-map .mapbox { transition: transform 0.25s ease; }
-  .pn-map .mapbox:has(path:hover, .mk:hover) { transform: scale(1.04); }
-  .pn-map .mk.lit:not(:hover):not(:focus-visible) .mk-l, .pn-map .mk[aria-pressed="true"]:not(:hover):not(:focus-visible) .mk-l { display: none; }
+.cols.pn {
+  align-items: stretch;
 }
-@keyframes mkin { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
-@keyframes mkchg { 0% { background: var(--mk-from); transform: scale(1.35); } 100% { transform: scale(1); } }
-.pn-map .mk.mk-in { animation: mkin 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
-.pn-map .mk.mk-ch { animation: mkchg 0.7s ease-out; }
-@media (prefers-reduced-motion: reduce) { .mk.ok::after { animation: none; } .pn-map .mk.mk-in, .pn-map .mk.mk-ch, .mapbox path.mp-draw, .pn-map .mk.lit::before, .pn-map .mk:hover .mk-l, .pn-map .mk:focus-visible .mk-l { animation: none; } .pn-map .mk { transition: none; } .pn-map .mapbox { transition: none; transform: none !important; } }
-.mk[aria-pressed="true"] { outline: 2px solid var(--accent-edge); outline-offset: 2px; }
-.mk:hover, .mk:focus-visible, .mk[aria-pressed="true"] { z-index: 3; }
-.pn-map .mk .mk-l b, .pn-map .mk .mk-l small { display: block; }
-.pn-map .mk .mk-l small { font-size: 10px; font-weight: 500; color: var(--muted); }
-.pn-map .mk .mk-l small.mk-bad { color: var(--bad); }
-.pn-map .mk .mk-l small.mk-warn { color: var(--warn); }
-.pn-map .mk .mk-l.mk-fl { left: auto; right: 20px; transform-origin: right center; }
-.mk-l { display: none; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); padding: 2px 8px; border-radius: 999px; background: var(--solid); border: 1px solid var(--line-strong); box-shadow: var(--shadow-sm); font-size: 11px; font-weight: 600; color: var(--fg); white-space: nowrap; pointer-events: none; }
-.mk:hover .mk-l, .mk:focus-visible .mk-l, .mk[aria-pressed="true"] .mk-l { display: block; }
-.mp-list { display: flex; flex-direction: column; min-width: 0; }
-.mp-city { border-bottom: 1px solid var(--line); }
-.mp-city:last-child { border-bottom: 0; }
-.mp-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 4px; border: 0; background: none; text-align: left; border-radius: 12px; }
-.mp-row:hover { background: var(--field); }
-.mp-n { font-weight: 600; }
-.mp-c { margin-left: auto; font-variant-numeric: tabular-nums; }
-.mp-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-.mp-s { font-size: 12px; }
-.pn-map .mk.bad { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 11px; z-index: 2; }
-.pn-map .mk.bad::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--bad); opacity: 0; animation: mkp 1.6s ease-out infinite; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .pn-map .mk.bad::after { animation: none; } }
-.pn-map .mk.lit { z-index: 4; outline: 2px solid var(--accent-edge); outline-offset: 2px; }
-.pn-map .mk.lit .mk-l { display: block; }
-.pn-map .mp-row.lit { background: var(--field); }
-.mp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
-.mp-dot.warn { background: var(--warn); }
-.mp-dot.bad { background: var(--bad); }
-.mp-dot.idle { background: var(--line-strong); }
-.mp-sub { display: flex; flex-direction: column; gap: 2px; padding: 0 4px 10px 19px; }
-.mp-scr { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; background: var(--field); border-radius: 12px; text-align: left; }
-.mp-scr:hover { background: var(--field-hover); }
-@media (max-width: 720px) { .pn-map .mp-body { grid-template-columns: 1fr; } .mapbox { max-width: 190px; } }
-.pn-map { container-type: inline-size; }
-@container (max-width: 440px) { .pn-map .mp-body { grid-template-columns: minmax(0, 1fr); } .mapbox { max-width: 190px; } }
+.cols.pn > .stack > .card,
+.cols.pn > .stack > .pn-cal {
+  flex: 1 1 auto;
+}
+.cols.pn > .stack > .pn-net,
+.cols.pn > .stack > .pn-disk {
+  flex-grow: 0.12;
+}
+.cols.pn > .stack > .pn-cal {
+  flex: 0 0 auto;
+}
+/* o calendário não estica: fica com a altura do conteúdo; os cartões pequenos quase não esticam, quem absorve a diferença são os grandes */
+.cols.pn > .stack > .pn-ai {
+  flex-grow: 0.5;
+}
+.pn-cal {
+  display: flex;
+  flex-direction: column;
+}
+/* «A reproduzir agora»: a folga reparte-se pelas linhas dos ecrãs, em vez de ficar um espaço vazio por baixo de «Ver tudo» */
+.pn-play {
+  display: flex;
+  flex-direction: column;
+}
+.pn-play > .card-b {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.pn-play > .card-b > .stiles {
+  flex: 1 1 auto;
+  align-content: stretch;
+}
+.pn-play .stiles .lim-more {
+  align-self: center;
+  justify-self: center;
+}
+.pn-play .stiles.cap {
+  grid-auto-rows: minmax(min-content, var(--tcap, auto));
+} /* os quadrados só crescem um pouco; o resto da folga enche-se com mais ecrãs */
+.pn-cal > .card {
+  flex: 0 0 auto;
+}
+.cols.pn.pn-measure,
+.cols.pn.pn-rag {
+  align-items: start;
+} /* pn-rag: a diferença de altura é grande, por isso os cartões ficam do tamanho do conteúdo (a coluna mais curta termina mais cedo, sem buracos dentro dos cartões) */
+.cols.pn.pn-measure > .stack > *,
+.cols.pn.pn-rag > .stack > * {
+  flex: none;
+}
+/* mapa da rede ao vivo (Painel) */
+.pn-map .mp-body {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.mapbox {
+  position: relative;
+  width: 100%;
+  max-width: 200px;
+  margin: 0 auto;
+  aspect-ratio: 250 / 480;
+}
+.mapbox svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mapbox path {
+  fill: var(--field);
+  stroke: var(--line-strong);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.mk {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--solid);
+  background: var(--ok);
+  box-shadow: var(--shadow-sm);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.mk.warn {
+  background: var(--warn);
+}
+.mk.bad {
+  background: var(--bad);
+}
+.mk.idle {
+  background: var(--line-strong);
+}
+.mk.ok::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--ok);
+  opacity: 0;
+  animation: mkp 2.8s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes mkp {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes mklbl {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+}
+.pn-map .mk .mk-l {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background:
+    linear-gradient(var(--field), var(--field)),
+    linear-gradient(var(--surface-2), var(--surface-2)), var(--bg);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.28),
+    var(--shadow-sm);
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+  width: max-content;
+  max-width: 118px;
+  transform-origin: left center;
+  z-index: 5;
+}
+.pn-map .mk:hover .mk-l,
+.pn-map .mk:focus-visible .mk-l {
+  animation: mklbl 0.16s ease-out;
+}
+@keyframes mpdraw {
+  from {
+    stroke-dashoffset: 1;
+    fill-opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+.mapbox path.mp-draw {
+  stroke-dasharray: 1;
+  animation: mpdraw 0.9s ease-out backwards;
+}
+.pn-map .mk {
+  transition: transform 0.18s ease;
+}
+.pn-map .mk.lit,
+.pn-map .mk[aria-pressed="true"] {
+  transform: scale(1.18);
+}
+@keyframes mkring {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+.pn-map .mk.lit::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-edge);
+  opacity: 0;
+  animation: mkring 0.6s ease-out;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .pn-map .mapbox {
+    transition: transform 0.25s ease;
+  }
+  .pn-map .mapbox:has(path:hover, .mk:hover) {
+    transform: scale(1.04);
+  }
+  .pn-map .mk.lit:not(:hover):not(:focus-visible) .mk-l,
+  .pn-map .mk[aria-pressed="true"]:not(:hover):not(:focus-visible) .mk-l {
+    display: none;
+  }
+}
+@keyframes mkin {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes mkchg {
+  0% {
+    background: var(--mk-from);
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pn-map .mk.mk-in {
+  animation: mkin 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.pn-map .mk.mk-ch {
+  animation: mkchg 0.7s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk.ok::after {
+    animation: none;
+  }
+  .pn-map .mk.mk-in,
+  .pn-map .mk.mk-ch,
+  .mapbox path.mp-draw,
+  .pn-map .mk.lit::before,
+  .pn-map .mk:hover .mk-l,
+  .pn-map .mk:focus-visible .mk-l {
+    animation: none;
+  }
+  .pn-map .mk {
+    transition: none;
+  }
+  .pn-map .mapbox {
+    transition: none;
+    transform: none !important;
+  }
+}
+.mk[aria-pressed="true"] {
+  outline: 2px solid var(--accent-edge);
+  outline-offset: 2px;
+}
+.mk:hover,
+.mk:focus-visible,
+.mk[aria-pressed="true"] {
+  z-index: 3;
+}
+.pn-map .mk .mk-l b,
+.pn-map .mk .mk-l small {
+  display: block;
+}
+.pn-map .mk .mk-l small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.pn-map .mk .mk-l small.mk-bad {
+  color: var(--bad);
+}
+.pn-map .mk .mk-l small.mk-warn {
+  color: var(--warn);
+}
+.pn-map .mk .mk-l.mk-fl {
+  left: auto;
+  right: 20px;
+  transform-origin: right center;
+}
+.mk-l {
+  display: none;
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mk:hover .mk-l,
+.mk:focus-visible .mk-l,
+.mk[aria-pressed="true"] .mk-l {
+  display: block;
+}
+.mp-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mp-city {
+  border-bottom: 1px solid var(--line);
+}
+.mp-city:last-child {
+  border-bottom: 0;
+}
+.mp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  border-radius: 12px;
+}
+.mp-row:hover {
+  background: var(--field);
+}
+.mp-n {
+  font-weight: 600;
+}
+.mp-c {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.mp-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.mp-s {
+  font-size: 12px;
+}
+.pn-map .mk.bad {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  font-size: 11px;
+  z-index: 2;
+}
+.pn-map .mk.bad::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--bad);
+  opacity: 0;
+  animation: mkp 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pn-map .mk.bad::after {
+    animation: none;
+  }
+}
+.pn-map .mk.lit {
+  z-index: 4;
+  outline: 2px solid var(--accent-edge);
+  outline-offset: 2px;
+}
+.pn-map .mk.lit .mk-l {
+  display: block;
+}
+.pn-map .mp-row.lit {
+  background: var(--field);
+}
+.mp-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+.mp-dot.warn {
+  background: var(--warn);
+}
+.mp-dot.bad {
+  background: var(--bad);
+}
+.mp-dot.idle {
+  background: var(--line-strong);
+}
+.mp-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px 10px 19px;
+}
+.mp-scr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: var(--field);
+  border-radius: 12px;
+  text-align: left;
+}
+.mp-scr:hover {
+  background: var(--field-hover);
+}
+@media (max-width: 720px) {
+  .pn-map .mp-body {
+    grid-template-columns: 1fr;
+  }
+  .mapbox {
+    max-width: 190px;
+  }
+}
+.pn-map {
+  container-type: inline-size;
+}
+@container (max-width: 440px) {
+  .pn-map .mp-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mapbox {
+    max-width: 190px;
+  }
+}
 .stiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2866,17 +3226,59 @@ iframe.prev-media {
   display: grid;
   gap: 2px;
 }
-.cal-card .card-h { flex-wrap: wrap; }
-.cal-card { position: relative; }
-.cal-hdr { margin-left: auto; }
-.cal-hdr > summary { position: absolute; top: 14px; right: 14px; width: auto; height: auto; min-height: 0; margin: 0; cursor: pointer; list-style: none; appearance: none; border: 0; background: none; box-shadow: none; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 10px; border-radius: 999px; }
-.cal-hdr > summary::-webkit-details-marker { display: none; }
-.cal-hdr > summary::after { content: "▸"; font-size: 14px; }
-.cal-hdr[open] > summary::after { content: "▾"; }
-.cal-hdr > summary:hover { background: var(--field); }
-.cal-hdr[open] { flex: 0 0 100%; order: 3; }
-.cal-hdr[open] > summary { background: none; }
-.cal-hdr .cal-info, .cal-hdr .cal-kw { margin-top: 6px; }
+.cal-card .card-h {
+  flex-wrap: wrap;
+}
+.cal-card {
+  position: relative;
+}
+.cal-hdr {
+  margin-left: auto;
+}
+.cal-hdr > summary {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+  appearance: none;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.cal-hdr > summary::-webkit-details-marker {
+  display: none;
+}
+.cal-hdr > summary::after {
+  content: "▸";
+  font-size: 14px;
+}
+.cal-hdr[open] > summary::after {
+  content: "▾";
+}
+.cal-hdr > summary:hover {
+  background: var(--field);
+}
+.cal-hdr[open] {
+  flex: 0 0 100%;
+  order: 3;
+}
+.cal-hdr[open] > summary {
+  background: none;
+}
+.cal-hdr .cal-info,
+.cal-hdr .cal-kw {
+  margin-top: 6px;
+}
 .cal-info {
   margin: 6px 0 0;
   font-size: 12px;
@@ -2908,9 +3310,15 @@ iframe.prev-media {
 }
 .pn-ai.has {
   background:
-    linear-gradient(90deg, transparent 5%, var(--hi) 50%, transparent 95%) top / 100% 1px no-repeat,
-    radial-gradient(90% 70% at 0% 0%, rgba(255, 200, 40, 0.06), transparent 65%),
-    linear-gradient(180deg, var(--sheen), transparent 46%), var(--surface);
+    linear-gradient(90deg, transparent 5%, var(--hi) 50%, transparent 95%) top /
+      100% 1px no-repeat,
+    radial-gradient(
+      90% 70% at 0% 0%,
+      rgba(255, 200, 40, 0.06),
+      transparent 65%
+    ),
+    linear-gradient(180deg, var(--sheen), transparent 46%),
+    var(--surface);
   border-color: rgba(255, 200, 40, 0.16);
   box-shadow:
     var(--shadow),
@@ -4865,7 +5273,9 @@ button.avatar {
   .gallery .card.tile {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: linear-gradient(180deg, var(--sheen), transparent 46%), var(--surface-strong);
+    background:
+      linear-gradient(180deg, var(--sheen), transparent 46%),
+      var(--surface-strong);
   }
 }
 /* algarismos de largura igual: os números ficam alinhados em coluna e não «dançam» quando mudam */
@@ -4875,16 +5285,27 @@ button.avatar {
 /* esboço cinzento enquanto os dados chegam (a luz que passa pára com «reduzir movimento») */
 .sk {
   border-radius: 8px;
-  background: linear-gradient(90deg, rgba(150, 160, 180, 0.14) 25%, rgba(150, 160, 180, 0.26) 50%, rgba(150, 160, 180, 0.14) 75%);
+  background: linear-gradient(
+    90deg,
+    rgba(150, 160, 180, 0.14) 25%,
+    rgba(150, 160, 180, 0.26) 50%,
+    rgba(150, 160, 180, 0.14) 75%
+  );
   background-size: 300% 100%;
   animation: skmove 1.5s ease-in-out infinite;
 }
 @keyframes skmove {
-  from {background-position: 100% 0;}
-  to {background-position: 0 0;}
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sk {animation: none;}
+  .sk {
+    animation: none;
+  }
 }
 </style>
 </head>
@@ -5113,7 +5534,7 @@ function securityHtml(tab) {
 function recModal(ch, email) {
   modal('<form data-form="recconfirm" data-ch="' + esc(ch) + '" novalidate><div class="modal-h"><h2>Confirmar o e-mail de recuperação</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
     + '<p class="muted" style="margin-bottom:12px">Enviámos um código de 6 dígitos para <b>' + esc(email) + '</b>. O novo e-mail só passa a valer depois de o confirmar. O código é válido 15 minutos.</p>'
-    + '<div class="field"><label for="rc-code">Código</label><input id="rc-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'
+    + '<div class="field"><label for="rc-code">Código</label><input type="text" id="rc-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'
     + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Confirmar</button></div></form>');
   const i = $('#rc-code'); if (i)i.focus();
 }
@@ -5134,14 +5555,14 @@ function loginStep(step) {
       + '<form data-form="forgot" novalidate style="margin-top:18px"><div class="field"><label for="fg-email">E-mail da conta</label><input id="fg-email" name="email" type="email" autocomplete="username"></div><p class="err" id="form-err" role="alert"></p><button class="btn primary" type="submit">Enviar código</button> <button type="button" class="btn" data-a="login-back">Voltar</button></form>';
   } else if (step === 'forgotcode') {
     body = '<h1>Introduza o código</h1><p class="muted">Se este e-mail for o do administrador, enviámos um código de 6 dígitos, válido 15 minutos.</p>'
-      + '<form data-form="forgotcode" novalidate style="margin-top:18px"><div class="field"><label for="fc-code">Código</label><input id="fc-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'
+      + '<form data-form="forgotcode" novalidate style="margin-top:18px"><div class="field"><label for="fc-code">Código</label><input type="text" id="fc-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'
       + '<div class="field"><label for="fc-new">Nova palavra-passe</label><input id="fc-new" name="new" type="password" autocomplete="new-password" placeholder="Mínimo de 10 caracteres"></div>'
       + '<div class="field"><label for="fc-new2">Repita a nova palavra-passe</label><input id="fc-new2" name="new2" type="password" autocomplete="new-password"></div>'
       + '<p class="err" id="form-err" role="alert"></p><button class="btn primary" type="submit">Guardar nova palavra-passe</button> <button type="button" class="btn" data-a="login-back">Cancelar</button></form>'
       ;
   } else if (step === 'twofa') {
     body = '<h1>Verificação em dois passos</h1><p class="muted">Enviámos um código de 6 dígitos para o seu e-mail.</p>'
-      + '<form data-form="twofa" novalidate style="margin-top:18px"><div class="field"><label for="tf-code">Código</label><input id="tf-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><label class="row-check" style="margin:0 0 12px"><input type="checkbox" name="remember" id="tf-rem"><span class="grow">Confiar neste dispositivo durante 30 dias <small class="muted" style="display:block">Neste navegador não voltamos a pedir o código. Não use em computadores partilhados.</small></span></label><p class="err" id="form-err" role="alert"></p><button class="btn primary" type="submit">Confirmar</button> <button type="button" class="btn" data-a="login-back">Cancelar</button></form>'
+      + '<form data-form="twofa" novalidate style="margin-top:18px"><div class="field"><label for="tf-code">Código</label><input type="text" id="tf-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><label class="row-check" style="margin:0 0 12px"><input type="checkbox" name="remember" id="tf-rem"><span class="grow">Confiar neste dispositivo durante 30 dias <small class="muted" style="display:block">Neste navegador não voltamos a pedir o código. Não use em computadores partilhados.</small></span></label><p class="err" id="form-err" role="alert"></p><button class="btn primary" type="submit">Confirmar</button> <button type="button" class="btn" data-a="login-back">Cancelar</button></form>'
       ;
   }
   $('#login').innerHTML = '<div class="card login-card">' + LOGIN_BRAND + body + '</div>';
@@ -5995,7 +6416,7 @@ function renderLogin() {
   $('#login').innerHTML = '<div class="card login-card"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.4 8.1L22.5 12l-8.1 2.4L12 22.5l-2.4-8.1L1.5 12l8.1-2.4z"/></svg>Enif <span>DOOH</span></div>'
     + '<h1>' + (setup ? 'Criar conta de administrador' : 'Entrar') + '</h1><p class="muted">' + (setup ? 'Primeira utilização. Esta conta gere tudo, incluindo os outros utilizadores.' : 'Plataforma interna de gestão de ecrãs digitais') + '</p>'
     + '<form data-form="' + (setup ? 'setup' : 'login') + '" novalidate style="margin-top:18px">'
-    + (setup ? '<div class="field"><label for="lg-name">Nome</label><input id="lg-name" name="name" autocomplete="name"></div>' : '')
+    + (setup ? '<div class="field"><label for="lg-name">Nome</label><input type="text" id="lg-name" name="name" autocomplete="name"></div>' : '')
     + '<div class="field"><label for="lg-email">E-mail</label><input id="lg-email" name="email" type="email" autocomplete="username"></div>'
     + '<div class="field"><label for="lg-pass">Palavra-passe</label><input id="lg-pass" name="pass" type="password" autocomplete="' + (setup ? 'new-password' : 'current-password') + '" placeholder="' + (setup ? 'Mínimo de 6 caracteres' : '') + '"></div>'
     + '<p class="err" id="form-err" role="alert">' + esc(state.loginMsg || '') + '</p><button class="btn primary" type="submit">' + (setup ? 'Criar conta e entrar' : 'Entrar') + '</button></form>'
@@ -6169,7 +6590,7 @@ function userModal(id) {
   pendingPhoto = undefined;
   modal('<form data-form="user" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? 'Editar utilizador' : 'Novo utilizador') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
     + photoField(u)
-    + '<div class="grid2"><div class="field"><label for="u-name">Nome</label><input id="u-name" name="name" value="' + esc(u.name) + '"></div><div class="field"><label for="u-email">E-mail</label><input id="u-email" name="email" type="email" value="' + esc(u.email) + '"></div></div>'
+    + '<div class="grid2"><div class="field"><label for="u-name">Nome</label><input type="text" id="u-name" name="name" value="' + esc(u.name) + '"></div><div class="field"><label for="u-email">E-mail</label><input id="u-email" name="email" type="email" value="' + esc(u.email) + '"></div></div>'
     + '<div class="field"><label for="u-pass">' + (ex ? 'Definir nova palavra-passe' : 'Palavra-passe') + '</label><div class="field-inline"><input id="u-pass" name="pass" type="password" autocomplete="new-password" placeholder="' + (ex ? 'Deixe em branco para manter a atual' : 'Mínimo de 6 caracteres') + '"><button type="button" class="btn sm" data-a="gen-pass">Gerar</button></div><span class="hint hint-x">' + (self ? '' : 'Só o administrador pode mudar a palavra-passe de outra pessoa, sem precisar de saber a anterior. A própria pessoa não a pode mudar.') + '</span></div>'
     + '<div class="grid2"><div class="field"><label for="u-role">Perfil</label><select id="u-role" name="role" data-a-change="role"' + (self ? ' disabled' : '') + '>' + ['Administrador', 'Operador', 'Só consulta', 'Personalizado'].map(r=>'<option' + (r === role ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>'
     + '<div class="field"><label for="u-until">Acesso válido até</label><input id="u-until" name="until" type="date" value="' + (u.until ? iso(u.until) : '') + '"></div></div>'
@@ -6391,7 +6812,7 @@ function viewDash() {
   const scrRank = s=>playingOn(s).length ? 3 : (s.status === 'offline' ? 0 : (s.status === 'novo' ? 1 : 2));   // os ecrãs com problema primeiro: sem ligação, por emparelhar, nada a passar; depois os que estão a passar
   const playScr = screens.length ? '<div class="stiles">' + screens.map((s, i)=>({s:s, i:i, r:scrRank(s)})).sort((a, b)=>a.r - b.r || a.i - b.i).map(x=>x.s).map(function(s) {
     const pl = playingOn(s), dot = pl.length ? 'ok' : (s.status === 'offline' ? 'bad' : 'warn');
-    const val = pl.length ? '<div class="st-v"><b>' + pl.length + '</b><span>' + (pl.length === 1 ? 'campanha online' : 'campanhas online') + '</span></div>' : '<div class="st-v"><span>' + (s.status === 'offline' ? 'Sem ligação' : (s.status === 'novo' ? 'Por emparelhar' : 'Nada a passar agora')) + '</span></div>';
+    const val = pl.length ? '<span class="st-v"><b>' + pl.length + '</b><span>' + (pl.length === 1 ? 'campanha online' : 'campanhas online') + '</span></span>' : '<span class="st-v"><span>' + (s.status === 'offline' ? 'Sem ligação' : (s.status === 'novo' ? 'Por emparelhar' : 'Nada a passar agora')) + '</span></span>';
     return '<button type="button" class="stile ' + (pl.length ? '' : dot) + '" data-a="open-screen" data-id="' + s.id + '"' + (pl.length ? ' title="' + esc(pl.map(c=>c.name).join(' · ')) + '"' : '') + '><span class="st-h"><i class="dot ' + dot + '"></i><span class="st-n">' + esc(s.venue) + '</span></span><span class="st-s">' + esc(s.spot) + '</span>' + val + '</button>';
   }).join('') + '</div>' : '<div class="empty">Ainda não há ecrãs.</div>';
   const playing = byScr ? playScr : playCamp;
@@ -6755,8 +7176,8 @@ function pvJump(dir) {
 
 function newScreenModal() {
   modal('<form data-form="screen" novalidate><div class="modal-h"><h2>Novo ecrã</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
-    + '<div class="field"><label for="ns-venue">Local</label><input id="ns-venue" name="venue" list="venues" placeholder="Ex.: Centro Comercial Atlântico" autocomplete="off"><datalist id="venues">' + venues.map(v=>'<option value="' + esc(v) + '">').join('') + '</datalist></div>'
-    + '<div class="grid2"><div class="field"><label for="ns-spot">Posição no local</label><input id="ns-spot" name="spot" placeholder="Ex.: Entrada principal"></div><div class="field"><label for="ns-city">Cidade</label><input id="ns-city" name="city" placeholder="Ex.: Lisboa"></div></div>'
+    + '<div class="field"><label for="ns-venue">Local</label><input type="text" id="ns-venue" name="venue" list="venues" placeholder="Ex.: Centro Comercial Atlântico" autocomplete="off"><datalist id="venues">' + venues.map(v=>'<option value="' + esc(v) + '">').join('') + '</datalist></div>'
+    + '<div class="grid2"><div class="field"><label for="ns-spot">Posição no local</label><input type="text" id="ns-spot" name="spot" placeholder="Ex.: Entrada principal"></div><div class="field"><label for="ns-city">Cidade</label><input type="text" id="ns-city" name="city" placeholder="Ex.: Lisboa"></div></div>'
     + '<div class="field"><label for="ns-type">Tipo de ecrã</label><select id="ns-type" name="type">' + typeNames.map((t, i)=>'<option value="' + i + '">' + t + '</option>').join('') + '</select></div>'
     + '<div class="field"><label for="ns-lim">Máximo de campanhas em simultâneo</label><input id="ns-lim" name="limit" type="number" min="1" max="' + LIM_MAX + '" step="1" value="5"><span class="hint hint-x">Quantas campanhas entram no loop deste ecrã. Pode alterar depois na playlist.</span></div>'
     + resField('auto') + placeFields(null, true)
@@ -7113,7 +7534,7 @@ function pauseNote(c) {
 function secField(c) {
   const k = secKey(c), idx = SECTORS.findIndex(x=>secKey({sector:x}) === k), other = k !== '' && idx < 0;
   return '<div class="field"><label for="c-sector">Tipo de negócio (opcional)</label><select id="c-sector" name="sectorSel" data-a-change="sec-change"><option value="">Sem tipo definido</option>' + SECTORS.map(x=>'<option value="' + esc(x) + '"' + (idx > -1 && SECTORS[idx] === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '<option value="__other"' + (other ? ' selected' : '') + '>Outro (escrever)…</option></select>'
-    + '<input id="c-sector-o" name="sectorOther" maxlength="40" value="' + (other ? esc(c.sector) : '') + '" placeholder="Escreva o tipo de negócio" aria-label="Outro tipo de negócio" style="margin-top:6px;' + (other ? '' : 'display:none') + '">'
+    + '<input type="text" id="c-sector-o" name="sectorOther" maxlength="40" value="' + (other ? esc(c.sector) : '') + '" placeholder="Escreva o tipo de negócio" aria-label="Outro tipo de negócio" style="margin-top:6px;' + (other ? '' : 'display:none') + '">'
     + '<span class="hint hint-x">Campanhas do mesmo tipo de negócio não passam seguidas no ecrã, sempre que for possível. Sem tipo, a campanha entra na ordem normal.</span></div>';
 }
 /* posição partilhada no loop: campanhas com o mesmo grupo ocupam uma só posição e alternam, uma por volta */
@@ -7125,7 +7546,7 @@ function shareField(c) {
   return '<div class="field"><label for="c-share">Partilhar a posição no loop (opcional)</label><select id="c-share" name="shareWith"><option value="">Não partilha: tem a sua própria posição</option>'
     + others.map(x=>'<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>Partilha com «' + esc(x.name) + '»' + (x.client ? ' · ' + esc(x.client) : '') + '</option>').join('') + '</select>'
     + (mates.length ? '<span class="hint">Neste grupo: ' + [c.name || 'esta campanha'].concat(mates.map(x=>x.name)).map(esc).join(', ') + '. Para juntar mais campanhas, abra cada uma e escolha uma do grupo.</span>' : '')
-    + '<span class="hint hint-x">As campanhas que partilham a posição ocupam um só lugar no loop e passam à vez, uma por volta. Cada uma mantém os seus vídeos, horas e relatório.<details class="more-hint"><summary>Ver como funciona</summary>A 1.ª campanha passa na primeira volta, a 2.ª na segunda, e assim por diante. Cada uma passa menos vezes por minuto: com 4 campanhas no grupo, cada uma passa 4 vezes menos. Se isso não chegar para o mínimo pedido, aparece um aviso no ecrã.</details></span></div>';
+    + '<div class="hint hint-x">As campanhas que partilham a posição ocupam um só lugar no loop e passam à vez, uma por volta. Cada uma mantém os seus vídeos, horas e relatório.<details class="more-hint"><summary>Ver como funciona</summary>A 1.ª campanha passa na primeira volta, a 2.ª na segunda, e assim por diante. Cada uma passa menos vezes por minuto: com 4 campanhas no grupo, cada uma passa 4 vezes menos. Se isso não chegar para o mínimo pedido, aparece um aviso no ecrã.</details></div></div>';
 }
 /* liga ou desliga a campanha de um grupo de posição partilhada e limpa grupos que ficaram só com uma */
 function applyShare(c, sw) {
@@ -7186,7 +7607,7 @@ function campModal(id) {
   if (ex) delete campLP[ex.id];   // «A passar nos ecrãs» pede sempre dados frescos ao abrir
   const c = ex || {name:'', client:'', venues:[], start:today, end:addDays(today, 14), h0:7, h1:24, ppm:1, priority:'Normal', dur:10, items:[]};
   modal('<form data-form="campaign" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? (ro ? 'Campanha' : 'Editar campanha') : 'Nova campanha') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><fieldset class="fs"' + (ro ? ' disabled' : '') + '><div class="modal-b">'
-    + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours" list="c-client-l" autocomplete="off"><datalist id="c-client-l">' + anClients().map(x=>'<option value="' + esc(x.n) + '"></option>').join('') + '</datalist></div></div>'
+    + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input type="text" id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input type="text" id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours" list="c-client-l" autocomplete="off"><datalist id="c-client-l">' + anClients().map(x=>'<option value="' + esc(x.n) + '"></option>').join('') + '</datalist></div></div>'
     + pauseNote(ex) + secField(c)
     + '<div class="field"><label for="c-sales">E-mail do comercial (opcional)</label><input id="c-sales" name="sales" type="email" inputmode="email" autocomplete="off" list="c-sales-l" value="' + esc(c.sales || '') + '" placeholder="Ex.: comercial@enif.pt"><datalist id="c-sales-l">' + (function() {const seen = {}, out = []; campaigns.forEach(function(x) {const m = String(x.sales || '').trim().toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(m) + '"></option>');}}); users.filter(function(u) {return u.active;}).forEach(function(u) {const m = String(u.email || '').toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(u.email) + '"></option>');}}); return out.join('');})() + '</datalist><span class="hint hint-x">No fim da campanha envio-lhe automaticamente o relatório final, com as imagens dos conteúdos, para poder mostrá-lo ao cliente.' + mailStatusLine(ex) + '</span></div>'
     + '<div class="field"><span class="lab">Onde passa</span><div class="checks">' + venues.map(v=>'<label><input type="checkbox" name="venue" value="' + esc(v) + '"' + (c.venues.indexOf(v) > -1 ? ' checked' : '') + '>' + esc(v) + '</label>').join('') + '</div></div>'
@@ -7592,14 +8013,14 @@ function viewContentBase() {
     return '<article class="card tile">' + thumbH('') + '<div class="tile-b"><strong class="ell" title="' + esc(x.name) + '">' + esc(x.name) + '</strong><span class="muted" style="font-size:13px">' + meta + '</span>' + ((pills || x.house) ? '<div class="pills">' + (x.house ? '<span class="pill accent">Spot da Enif</span>' : '') + pills + '</div>' : '<span class="muted" style="font-size:13px">Sem campanha</span>') + expLine(x, cG) + scrLine + sel + fsel + '</div></article>';
   }).join('');
   return upBanner() + warnBanner() + (cG ? '<div class="drop" id="drop">' + ic('upload') + '<b>Largue aqui os ficheiros</b><span class="muted">Imagens, vídeos e HTML5. Ao carregar, escolhe os ecrãs onde cada conteúdo pode passar.' + (cur ? ' Entram na pasta «' + esc(cur.name) + '».' : '') + '</span><button class="btn sm" data-a="pick-files">Escolher ficheiros</button></div>' : '')
-    + '<div class="tools" style="margin-bottom:10px"><div class="seg sm" role="group" aria-label="Tipo de conteúdo">' + chips + '</div><div class="tools c-tools-r">' + newBtn + '<label class="field-inline" for="c-folder"><select id="c-folder" data-a-change="folderSel" aria-label="Pasta" style="width:auto">' + fopts + '</select></label>' + folderBtns + '</div></div>'
-    + '<div class="tools" style="margin-top:0"><span class="hint" style="margin:0">' + shownC.length + (shownC.length === 1 ? ' ficheiro' : ' ficheiros') + ' · ' + fmtBytes(shownC.reduce((a, x)=>a + sizeBytes(x.size), 0)) + ' · armazenamento do servidor: ' + diskInfo().pct.toFixed(0) + ' % usado (' + fmtBytes(diskInfo().free) + ' livres)</span><span style="flex:1"></span><div class="seg sm" role="group" aria-label="Vista dos conteúdos"><button class="seg-b" data-a="cmode" data-m="cards" aria-pressed="' + (state.cmode !== 'list') + '">Cartões</button><button class="seg-b" data-a="cmode" data-m="list" aria-pressed="' + (state.cmode === 'list') + '">Lista</button></div><label class="field-inline" for="c-sort"><span class="lab">Ordenar</span><select id="c-sort" aria-label="Ordenar" data-a-change="csort" style="width:auto"><option value="recent"' + (state.csort === 'recent' ? ' selected' : '') + '>Mais recentes</option><option value="size"' + (state.csort === 'size' ? ' selected' : '') + '>Maior tamanho</option></select></label></div>'
+    + '<div class="tools" style="margin-bottom:10px"><div class="seg sm" role="group" aria-label="Tipo de conteúdo">' + chips + '</div><div class="tools c-tools-r">' + newBtn + '<label class="field-inline"><select id="c-folder" data-a-change="folderSel" aria-label="Pasta" style="width:auto">' + fopts + '</select></label>' + folderBtns + '</div></div>'
+    + '<div class="tools" style="margin-top:0"><span class="hint" style="margin:0">' + shownC.length + (shownC.length === 1 ? ' ficheiro' : ' ficheiros') + ' · ' + fmtBytes(shownC.reduce((a, x)=>a + sizeBytes(x.size), 0)) + ' · armazenamento do servidor: ' + diskInfo().pct.toFixed(0) + ' % usado (' + fmtBytes(diskInfo().free) + ' livres)</span><span style="flex:1"></span><div class="seg sm" role="group" aria-label="Vista dos conteúdos"><button class="seg-b" data-a="cmode" data-m="cards" aria-pressed="' + (state.cmode !== 'list') + '">Cartões</button><button class="seg-b" data-a="cmode" data-m="list" aria-pressed="' + (state.cmode === 'list') + '">Lista</button></div><label class="field-inline"><span class="lab">Ordenar</span><select id="c-sort" aria-label="Ordenar" data-a-change="csort" style="width:auto"><option value="recent"' + (state.csort === 'recent' ? ' selected' : '') + '>Mais recentes</option><option value="size"' + (state.csort === 'size' ? ' selected' : '') + '>Maior tamanho</option></select></label></div>'
     + (diskInfo().pct >= 80 ? '<div class="banner">' + ic('alert') + '<p><b>Armazenamento quase cheio:</b> ' + diskInfo().pct.toFixed(0) + ' % usado. Apague conteúdos que já não usa ou aumente o espaço do servidor.</p></div>' : '')
     + houseCard() + (tiles && state.cmode === 'list' ? '<div class="card"><div class="scroll-x"><table class="tbl tbl-cont"><thead><tr><th>Conteúdo</th><th>Campanhas</th><th class="cl-hide">Ecrãs</th><th class="cl-hide">Pasta</th><th class="cl-hide">Validade</th></tr></thead><tbody>' + rowsL.join('') + '</tbody></table></div></div>' : (tiles ? '<div class="gallery">' + tiles + '</div>' : '<div class="card"><div class="card-b empty">Sem conteúdos nesta seleção.</div></div>'));
 }
 function folderModal(id) {
   const p = id ? folderById(id) : null;
-  modal('<form data-form="folder" data-id="' + (p ? p.id : '') + '" novalidate><div class="modal-h"><h2>' + (p ? 'Renomear pasta' : 'Nova pasta') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><div class="field"><label for="fo-name">Nome da pasta</label><input id="fo-name" name="name" value="' + esc(p ? p.name : '') + '" placeholder="Ex.: Banco Meridiano" maxlength="40" autocomplete="off"></div><p class="hint">Use as pastas como quiser: por cliente, por campanha, por mês…</p><p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (p ? 'Guardar' : 'Criar pasta') + '</button></div></form>');
+  modal('<form data-form="folder" data-id="' + (p ? p.id : '') + '" novalidate><div class="modal-h"><h2>' + (p ? 'Renomear pasta' : 'Nova pasta') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b"><div class="field"><label for="fo-name">Nome da pasta</label><input type="text" id="fo-name" name="name" value="' + esc(p ? p.name : '') + '" placeholder="Ex.: Banco Meridiano" maxlength="40" autocomplete="off"></div><p class="hint">Use as pastas como quiser: por cliente, por campanha, por mês…</p><p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">' + (p ? 'Guardar' : 'Criar pasta') + '</button></div></form>');
   const i = $('#fo-name'); if (i)i.focus();
 }
 
@@ -7978,8 +8399,8 @@ function placeFields(s, isNew) {
   const onT = isNew ? '07:00' : (s.onT || fmtHM(sOn(s))), offT = isNew ? '23:59' : offTxt(s);
   const coords = !isNil(L.lat) ? L.lat + ', ' + L.lng : '';
   return '<h3 class="sec-t">Localização</h3>'
-    + '<div class="field"><label for="pf-addr">Morada</label><input id="pf-addr" name="addr" value="' + esc(L.addr || '') + '" placeholder="Ex.: Av. da Liberdade 100, Lisboa" autocomplete="off"></div>'
-    + '<div class="field"><label for="pf-maps">Link do Google Maps ou coordenadas (opcional)</label><input id="pf-maps" name="maps" value="' + esc(coords) + '" placeholder="Ex.: 38.7223, -9.1393" autocomplete="off"><span class="hint">Cole o link completo da localização no Google Maps ou escreva as coordenadas com ponto decimal. Links curtos (maps.app.goo.gl) não funcionam.</span></div>'
+    + '<div class="field"><label for="pf-addr">Morada</label><input type="text" id="pf-addr" name="addr" value="' + esc(L.addr || '') + '" placeholder="Ex.: Av. da Liberdade 100, Lisboa" autocomplete="off"></div>'
+    + '<div class="field"><label for="pf-maps">Link do Google Maps ou coordenadas (opcional)</label><input type="text" id="pf-maps" name="maps" value="' + esc(coords) + '" placeholder="Ex.: 38.7223, -9.1393" autocomplete="off"><span class="hint">Cole o link completo da localização no Google Maps ou escreva as coordenadas com ponto decimal. Links curtos (maps.app.goo.gl) não funcionam.</span></div>'
     + '<div class="grid2"><div class="field"><label for="pf-env">Tipo de local</label><select id="pf-env" name="env"><option value="">Não sei</option>' + ENV.map(e=>'<option value="' + e[0] + '"' + (L.env === e[0] ? ' selected' : '') + '>' + e[1] + '</option>').join('') + '</select></div>'
     + '<div class="field"><label for="pf-pop">Pessoas que passam por dia (opcional)</label><input id="pf-pop" name="pop" type="number" min="0" step="50" value="' + (L.pop || '') + '" placeholder="Ex.: 12000"><span class="hint">Só se tiver uma contagem real.</span></div></div>'
     + '<div class="field"><span class="lab">Movimento à volta do ecrã</span><div class="poi-box"><button type="button" class="btn sm" data-a="poi-calc">Ver movimento à volta (' + POI_R + ' m)</button><span id="poi-res" class="muted">' + (L.poi && !isNil(L.lat) ? esc(poiTxt(L.poi)) : 'Precisa das coordenadas acima.') + '</span></div><input type="hidden" id="pf-poi" name="poi" value="' + esc(L.poi && !isNil(L.lat) ? JSON.stringify(L.poi) : '') + '"><span class="hint">Conta lojas, restaurantes, paragens, escolas e hospitais perto do ecrã e ajusta a estimativa (de −15 % a +40 %). Se indicar uma contagem real acima, é essa que conta. Dados © OpenStreetMap.</span></div>'
@@ -8012,9 +8433,9 @@ function readPlace(fd) {
 function nameModal(id) {
   const s = screens.find(x=>x.id === id); if (!s) return;
   modal('<form data-form="name" data-id="' + id + '" novalidate><div class="modal-h"><div><h2>Nome e cidade do ecrã</h2><p class="muted mono">' + esc(s.id) + ' · o código não muda</p></div><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><div class="modal-b">'
-    + '<div class="field"><label for="nm-venue">Local</label><input id="nm-venue" name="venue" list="nm-venues" value="' + esc(s.venue) + '" maxlength="120" autocomplete="off"><datalist id="nm-venues">' + venues.map(v=>'<option value="' + esc(v) + '">').join('') + '</datalist></div>'
-    + '<div class="field"><label for="nm-spot">Ponto</label><input id="nm-spot" name="spot" value="' + esc(s.spot) + '" maxlength="120" autocomplete="off"></div>'
-    + '<div class="field"><label for="nm-city">Cidade</label><input id="nm-city" name="city" list="nm-cities" value="' + esc(s.city || '') + '" maxlength="80" autocomplete="off" placeholder="Ex.: Lisboa"><datalist id="nm-cities">' + [...new Set(screens.map(x=>x.city).filter(Boolean).concat(CITIES.map(c=>c[0])))].map(v=>'<option value="' + esc(v) + '">').join('') + '</datalist></div>'
+    + '<div class="field"><label for="nm-venue">Local</label><input type="text" id="nm-venue" name="venue" list="nm-venues" value="' + esc(s.venue) + '" maxlength="120" autocomplete="off"><datalist id="nm-venues">' + venues.map(v=>'<option value="' + esc(v) + '">').join('') + '</datalist></div>'
+    + '<div class="field"><label for="nm-spot">Ponto</label><input type="text" id="nm-spot" name="spot" value="' + esc(s.spot) + '" maxlength="120" autocomplete="off"></div>'
+    + '<div class="field"><label for="nm-city">Cidade</label><input type="text" id="nm-city" name="city" list="nm-cities" value="' + esc(s.city || '') + '" maxlength="80" autocomplete="off" placeholder="Ex.: Lisboa"><datalist id="nm-cities">' + [...new Set(screens.map(x=>x.city).filter(Boolean).concat(CITIES.map(c=>c[0])))].map(v=>'<option value="' + esc(v) + '">').join('') + '</datalist></div>'
     + '<p class="hint">As campanhas, os conteúdos e o player continuam ligados a este ecrã. Se mudares o Local e houver outros ecrãs no Local antigo, as campanhas desse Local deixam de passar aqui até as associares ao novo.</p>'
     + '<p class="err" id="form-err" role="alert"></p></div><div class="modal-f"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form>');
 }
@@ -8491,7 +8912,7 @@ function fatCard(o, D, title, hint, act) {
 }
 function fatList(D, F) {
   const q = normQ(F.q || ''), all = D.cl.filter(o=>!q || normQ(o.n).indexOf(q) > -1).sort((x, y)=>fatNS(y) - fatNS(x) || x.n.localeCompare(y.n, 'pt')), shown = F.all ? all : all.slice(0, FAT_PG);
-  const prev = F.snap === null || F.snap === undefined, ofShow = (D.of || prev) && (!q || 'ofertas'.indexOf(q) > -1), nOf = D.of ? D.of.rows.length : 0;
+  const prev = F.snap === null || F.snap === undefined, ofShow = (D.of || prev) && (!q || 'ofertas'.indexOf(q) > -1);
   if (!shown.length && !ofShow) return '<div class="card"><div class="card-b empty">Nenhum cliente corresponde \u00e0 pesquisa.</div></div>';
   const more = all.length > FAT_PG ? '<div style="text-align:center;margin:14px 0 4px"><button class="btn" data-a="fat-more">' + (F.all ? 'Ver menos' : 'Ver mais (' + (all.length - FAT_PG) + (all.length - FAT_PG === 1 ? ' cliente' : ' clientes') + ')') + '</button></div>' : '';
   return '<div class="stack">' + shown.map(o=>fatCard(o, D, o.n)).join('') + '</div>' + more + (ofShow ? '<div style="margin-top:16px">' + fatOfCard(D, prev) + '</div>' : '');
