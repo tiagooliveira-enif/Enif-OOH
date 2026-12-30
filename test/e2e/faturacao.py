@@ -118,7 +118,7 @@ try:
         pg.click('#modal-root .modal-f [data-a=close]'); time.sleep(.3)
         ok('cancelar não envia', len(inbox) == 0 and pg.locator('#modal-root form').count() == 0)
         pg.click('[data-a=fat-send]'); time.sleep(.4); pg.click('#modal-root button[type=submit]'); time.sleep(2.5)
-        ok('enviado: chegou um e-mail à contabilidade, com cópia, e o PDF em anexo', len(inbox) == 1 and inbox[0]['tos'] == ['conta@x.pt', 'outra@x.pt', 't@x.pt'] and 'application/pdf' in inbox[0]['raw'] and 'faturacao-' in inbox[0]['raw'])
+        ok('enviado: chegou um e-mail à contabilidade, com cópia, e o PDF em anexo', len(inbox) == 1 and inbox[0]['tos'] == ['conta@x.pt', 'outra@x.pt', 't@x.pt'] and 'application/pdf' in inbox[0]['raw'] and 'Faturacao-' in inbox[0]['raw'])
         m = re.search(r'filename="[^"]+"\r\nContent-Transfer-Encoding: base64\r\n\r\n([\s\S]*?)\r\n--', inbox[0]['raw'])
         ok('o anexo é um PDF', m is not None and base64.b64decode(re.sub(r'\s+', '', m.group(1)))[:5] == b'%PDF-')
         rows = pg.locator('.card:has([data-a=fat-send]) tbody tr')
@@ -135,7 +135,7 @@ try:
         pg.click('[data-a=fat-back]'); time.sleep(.3)
         # exportar
         with pg.expect_download() as d: pg.click('#head [data-a=fat-pdf]')
-        f = d.value.path(); ok('«Exportar PDF» descarrega o PDF do mês', open(f, 'rb').read(5) == b'%PDF-' and d.value.suggested_filename.startswith('faturacao-'))
+        f = d.value.path(); ok('«Exportar PDF» descarrega o PDF do mês', open(f, 'rb').read(5) == b'%PDF-' and d.value.suggested_filename.startswith('Faturacao-'))
         # mês sem campanhas
         pg.select_option('#fat-mes', index=3); time.sleep(.5)
         ok('mês sem campanhas: diz-o', 'Sem campanhas em' in pg.inner_text('#view'))

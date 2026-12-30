@@ -9878,7 +9878,7 @@ const actions = {
   'fat-pdf':function() {
     if (!state.fat || !(state.user && state.user.admin) || !guard('relatorios.exportar')) return;
     const k = state.fat.k, D = fatData(k); if (!D.n) {toast('Sem campanhas neste mês: não há nada a exportar.'); return;}
-    dlApi('/api/faturacao/pdf?k=' + k, 'faturacao-' + Math.floor(k / 12) + '-' + pad(k % 12 + 1) + (k === fatK(today) ? '-ate-dia-' + today.getDate() : '') + '.pdf').then(function() {toast('PDF guardado.');}).catch(function(e) {toast(e.message);});
+    dlApi('/api/faturacao/pdf?k=' + k, 'Faturacao-' + Math.floor(k / 12) + '-' + ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][k % 12] + (k === fatK(today) ? '-ate-dia-' + today.getDate() : '') + '.pdf').then(function() {toast('PDF guardado.');}).catch(function(e) {toast(e.message);});
   },
   'fat-send':function() {
     if (!state.fat || !(state.user && state.user.admin)) return;

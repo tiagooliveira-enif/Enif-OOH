@@ -152,7 +152,7 @@ async function main() {
   ok('envio manual aceite', r.s === 200 && inbox.length === n0 + 1);
   const m = inbox[n0], att = attachment(m);
   ok('segue para a contabilidade, com cópia para o Tiago (Para e Cc no cabeçalho e no envelope)', m.tos.join() === 'conta@x.pt,faturas@x.pt,tiago@enif.pt' && /\r\nTo: conta@x\.pt, faturas@x\.pt\r\n/.test(m.raw) && /\r\nCc: tiago@enif\.pt\r\n/.test(m.raw));
-  ok('o anexo é o PDF do mês (até hoje, porque o mês ainda decorre)', att && att.data.slice(0, 5).toString() === '%PDF-' && att.name === 'faturacao-' + Math.floor(kNow / 12) + '-' + String(kNow % 12 + 1).padStart(2, '0') + (today !== FAT.lastDay(kNow) ? '-ate-dia-' + (+today.slice(8, 10)) : '') + '.pdf');
+  ok('o anexo é o PDF do mês (até hoje, porque o mês ainda decorre)', att && att.data.slice(0, 5).toString() === '%PDF-' && att.name === 'Faturacao-' + Math.floor(kNow / 12) + '-' + ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][kNow % 12] + (today !== FAT.lastDay(kNow) ? '-ate-dia-' + (+today.slice(8, 10)) : '') + '.pdf');
   st = (await call('GET', '/api/state', undefined, adm)).j;
   const e1 = st.fat.log[0];
   ok('o envio fica registado, com a lista tal como seguiu', e1.st === 'Enviado' && !e1.auto && e1.part === (today !== FAT.lastDay(kNow)) && e1.k === kNow && e1.D.cl.length === 1 && e1.D.cl[0].n === 'Banco Meridiano' && e1.D.cl[0].rows.length === 2 && e1.D.of.rows.length === 1 && /FAKE/.test(e1.txt) && e1.to.length === 2 && e1.cc.join() === 'tiago@enif.pt');
@@ -176,7 +176,7 @@ async function main() {
   const at = (date, h) => ({ date, h, m: 0 }), nIn = () => inbox.length;
   db.exec("DELETE FROM docs WHERE coll='settings' AND id='fatinit'");
   let a = nIn(); await fatTick(at('2027-01-01', 8)); ok('antes das 9:00 não envia', nIn() === a);
-  await fatTick(at('2027-01-01', 9)); ok('dia 1 às 9:00: envia sozinho o PDF do mês que acabou', nIn() === a + 1 && /faturacao-2026-12\.pdf/.test(inbox[a].raw) && !/ate-dia/.test(inbox[a].raw) && /dezembro de 2026/.test(Buffer.from(/=\?UTF-8\?B\?([^?]+)\?=/.exec(inbox[a].raw)[1], 'base64').toString()));
+  await fatTick(at('2027-01-01', 9)); ok('dia 1 às 9:00: envia sozinho o PDF do mês que acabou', nIn() === a + 1 && /Faturacao-2026-Dez\.pdf/.test(inbox[a].raw) && !/ate-dia/.test(inbox[a].raw) && /Relatório de Faturação Digitais - Dezembro de 2026/.test(Buffer.from(/=\?UTF-8\?B\?([^?]+)\?=/.exec(inbox[a].raw)[1], 'base64').toString()));
   await fatTick(at('2027-01-01', 10)); await fatTick(at('2027-01-02', 12)); ok('não repete o que já foi enviado', nIn() === a + 1);
   st = (await call('GET', '/api/state', undefined, adm)).j; const ea = st.fat.log[0];
   ok('o envio do dia 1 fica registado como automático, de mês completo', ea.auto && !ea.part && ea.k === 2026 * 12 + 11 && ea.st === 'Enviado' && !st.fat.pend);
@@ -184,7 +184,7 @@ async function main() {
   db.exec("DELETE FROM docs WHERE coll='campaigns'"); a = nIn(); await fatTick(at('2027-02-01', 9)); ok('mês sem campanhas: não se envia nada', nIn() === a && fatPending(at('2027-02-01', 9)) === null);
   // servidor desligado no dia 1: envia quando voltar
   putC('F1', { client: 'Aurora Mobile', start: '2027-01-05', end: '2027-02-20' }); a = nIn();
-  await fatTick(at('2027-02-03', 11)); ok('se o servidor estava desligado no dia 1, envia quando voltar a ligar', nIn() === a + 1 && /faturacao-2027-01\.pdf/.test(inbox[a].raw));
+  await fatTick(at('2027-02-03', 11)); ok('se o servidor estava desligado no dia 1, envia quando voltar a ligar', nIn() === a + 1 && /Faturacao-2027-Jan\.pdf/.test(inbox[a].raw));
   // só depois de a funcionalidade estar ligada
   putC('G1', { client: 'Aurora Mobile', start: '2027-03-05', end: '2027-04-20' }); a = nIn();
   db.exec("DELETE FROM docs WHERE coll='settings' AND id='fatinit'"); await fatTick(at('2027-04-03', 10)); ok('não envia sozinho meses que acabaram antes de a funcionalidade estar ligada', nIn() === a && fatPending(at('2027-04-03', 10)) === null);
