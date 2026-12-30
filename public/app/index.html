@@ -2139,6 +2139,10 @@ iframe.prev-media {
 .hx-i[aria-expanded="true"] {
   opacity: 1;
 }
+.mail-st {
+  display: block;
+  margin-top: 8px;
+}
 .hint-x.hx-off {
   display: none;
 }
@@ -7160,7 +7164,7 @@ function campModal(id) {
   modal('<form data-form="campaign" data-id="' + (ex ? ex.id : '') + '" novalidate><div class="modal-h"><h2>' + (ex ? (ro ? 'Campanha' : 'Editar campanha') : 'Nova campanha') + '</h2><button type="button" class="btn ghost sm" data-a="close" aria-label="Fechar">' + ic('x') + '</button></div><fieldset class="fs"' + (ro ? ' disabled' : '') + '><div class="modal-b">'
     + '<div class="grid2"><div class="field"><label for="c-name">Nome da campanha</label><input id="c-name" name="name" value="' + esc(c.name) + '" placeholder="Ex.: Verão Algarve"></div><div class="field"><label for="c-client">Cliente</label><input id="c-client" name="client" value="' + esc(c.client) + '" placeholder="Ex.: Sol Tours" list="c-client-l" autocomplete="off"><datalist id="c-client-l">' + anClients().map(x=>'<option value="' + esc(x.n) + '"></option>').join('') + '</datalist></div></div>'
     + pauseNote(ex) + secField(c)
-    + '<div class="field"><label for="c-sales">E-mail do comercial (opcional)</label><input id="c-sales" name="sales" type="email" inputmode="email" autocomplete="off" list="c-sales-l" value="' + esc(c.sales || '') + '" placeholder="Ex.: comercial@enif.pt"><datalist id="c-sales-l">' + (function() {const seen = {}, out = []; campaigns.forEach(function(x) {const m = String(x.sales || '').trim().toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(m) + '"></option>');}}); users.filter(function(u) {return u.active;}).forEach(function(u) {const m = String(u.email || '').toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(u.email) + '"></option>');}}); return out.join('');})() + '</datalist><span class="hint hint-x">No fim da campanha envio-lhe automaticamente o relatório final, com as imagens dos conteúdos, para poder mostrá-lo ao cliente.</span></div>' + mailStatusLine(ex)
+    + '<div class="field"><label for="c-sales">E-mail do comercial (opcional)</label><input id="c-sales" name="sales" type="email" inputmode="email" autocomplete="off" list="c-sales-l" value="' + esc(c.sales || '') + '" placeholder="Ex.: comercial@enif.pt"><datalist id="c-sales-l">' + (function() {const seen = {}, out = []; campaigns.forEach(function(x) {const m = String(x.sales || '').trim().toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(m) + '"></option>');}}); users.filter(function(u) {return u.active;}).forEach(function(u) {const m = String(u.email || '').toLowerCase(); if (m && !seen[m]) {seen[m] = 1; out.push('<option value="' + esc(u.email) + '"></option>');}}); return out.join('');})() + '</datalist><span class="hint hint-x">No fim da campanha envio-lhe automaticamente o relatório final, com as imagens dos conteúdos, para poder mostrá-lo ao cliente.' + mailStatusLine(ex) + '</span></div>'
     + '<div class="field"><span class="lab">Onde passa</span><div class="checks">' + venues.map(v=>'<label><input type="checkbox" name="venue" value="' + esc(v) + '"' + (c.venues.indexOf(v) > -1 ? ' checked' : '') + '>' + esc(v) + '</label>').join('') + '</div></div>'
     + '<div class="grid2"><div class="field"><label for="c-start">Início</label><input id="c-start" type="date" name="start" value="' + iso(c.start) + '"></div><div class="field" id="c-end-box"><span class="lab-row"><label for="c-end">Fim</label><button type="button" class="linklike noend-btn" data-a="noend" id="c-noend-btn">' + (c.noEnd ? 'Definir fim' : 'Sem fim') + '</button></span>' + (c.noEnd ? '<div class="noend-box" id="c-end-open">Sem fim: passa até ser terminada.</div><input id="c-end" type="date" name="end" value="' + iso(addDays(today, 14)) + '" hidden>' : '<input id="c-end" type="date" name="end" value="' + iso(c.end) + '">') + '<input type="hidden" name="noend" id="c-noend" value="' + (c.noEnd ? '1' : '') + '"></div></div>'
     + '<div class="field"><span class="lab">Horas em que passa</span><div class="iv-camp" id="c-ivs">' + ivBox('h0', 'h1', civs(c), '', '', '') + '</div><span class="hint hint-x" id="c-iv-hint">Pode ter até 3 intervalos no mesmo dia, por exemplo 7h–10h e 19h–22h. Se dois se sobrepuserem, junto-os num só.</span></div>'
@@ -8579,9 +8583,9 @@ function mailStatusLine(c) {
   const avLine = av ? '<br>Aviso de fim de campanha: ' + mailPill(mailStatus(av)) + ' · ' + esc(av.to) + ' · ' + esc(mailWhen(av.events[0].t)) + ' <button type="button" class="linklike" data-a="mail-detail" data-id="' + av.id + '">Ver comprovativo</button>'
     : (c.end >= today ? '<br>Aviso de fim de campanha: será enviado a ' + esc(c.sales) + ' ' + (n <= END_WARN ? 'em breve' : 'uma semana antes do fim (' + esc(dFull.format(addDays(c.end, -END_WARN))) + ')') + '.' : '');
   const e = emailLog.find(x=>x.camp === c.id && x.kind !== 'aviso');
-  if (c.noEnd) return '<p class="hint hint-x" id="c-mail-st" style="margin:-4px 0 14px">Campanha sem data de fim: o relatório final e o aviso de fim só são enviados quando definir o fim.</p>';
-  if (!e) return '<p class="hint hint-x" id="c-mail-st" style="margin:-4px 0 14px">Relatório final: será enviado a ' + esc(c.sales) + ' na manhã a seguir ao fim da campanha (' + esc(dFull.format(addDays(c.end, 1))) + ').' + avLine + '</p>';
-  return '<p class="hint" id="c-mail-st" style="margin:-4px 0 14px">Último envio do relatório final: ' + mailPill(mailStatus(e)) + ' · ' + esc(e.to) + ' · ' + esc(mailWhen(e.events[0].t)) + ' <button type="button" class="linklike" data-a="mail-detail" data-id="' + e.id + '">Ver comprovativo</button>' + avLine + '</p>';
+  if (c.noEnd) return '<span class="mail-st" id="c-mail-st">Campanha sem data de fim: o relatório final e o aviso de fim só são enviados quando definir o fim.</span>';
+  if (!e) return '<span class="mail-st" id="c-mail-st">Relatório final: será enviado a ' + esc(c.sales) + ' na manhã a seguir ao fim da campanha (' + esc(dFull.format(addDays(c.end, 1))) + ').' + avLine + '</span>';
+  return '<span class="mail-st" id="c-mail-st">Último envio do relatório final: ' + mailPill(mailStatus(e)) + ' · ' + esc(e.to) + ' · ' + esc(mailWhen(e.events[0].t)) + ' <button type="button" class="linklike" data-a="mail-detail" data-id="' + e.id + '">Ver comprovativo</button>' + avLine + '</span>';
 }
 function mailSection() {
   const F = state.mailF, total = emailLog.length;
