@@ -1398,7 +1398,7 @@ async function sendToSales(c, kind, to) {
 const FAT_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/;
 const fatCfg = () => { const d = getDoc('settings', 'fatmail') || {}; return { to: Array.isArray(d.to) ? d.to : [], cc: Array.isArray(d.cc) ? d.cc : [] }; };
 const fatOf = () => { const d = getDoc('settings', 'fatof') || {}; return Array.isArray(d.list) ? d.list : []; };   // clientes que o administrador pôs em «Ofertas»
-const fatData = (k, today) => FAT.data(k, docs('campaigns'), docs('screens'), k === FAT.kOf(today) ? today : null, fatOf());   // o mês em curso só vai até hoje   // o mês em curso só vai até hoje
+const fatData = (k, today) => FAT.data(k, docs('campaigns'), docs('screens'), k === FAT.kOf(today) ? today : null, fatOf(), docs('contents'));   // o mês em curso só vai até hoje   // o mês em curso só vai até hoje
 const fatAllowed = (k, today) => Number.isInteger(k) && FAT.months(today).indexOf(k) > -1;
 function fatList(v) {                                                          // «a@x.pt, b@y.pt; c@z.pt» ou lista → endereços limpos, sem repetidos
   const L = (Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/)).map(x => String(x).trim().toLowerCase()).filter(Boolean);

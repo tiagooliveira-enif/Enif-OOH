@@ -26,6 +26,9 @@ const dez = 2026 * 12 + 11;
   ok('clientes escritos de maneiras parecidas contam como um só (mostra-se o nome mais usado)', D.cl.length === 3 && D.cl[0].n === 'Banco Meridiano' && D.cl[0].rows.length === 3);
   ok('por ordem alfabética, sem «Ofertas», sem campanhas sem cliente, sem as paradas o mês inteiro, sem as que já acabaram', D.cl.map(c => c.n).join() === 'Banco Meridiano,Café Estrela,Zeta' && D.semCli === 1 && D.cl[2].rows.length === 1 && D.cl[2].rows[0].name === 'Parada metade');
   { const De = FAT.data(dez, cs, scr, null, ['café  estrela']); ok('um cliente posto à mão em «Ofertas» vai para lá (sem maiúsculas nem espaços a mais)', De.of.rows.length === 3 && De.cl.map(c => c.n).join() === 'Banco Meridiano,Zeta' && De.of.rows.some(r => r.cli === 'Café Estrela')); }
+  { const cs2 = cs.map(c => Object.assign({}, c, { items: c.client === 'Ofertas' ? [{ f: 'v1', d0: null, d1: null }, { f: 'v2', d0: '2027-02-01', d1: null }, { f: 'v3', d0: null, d1: null }] : [{ f: 'v1', d0: null, d1: null }] }));
+    const Dv = FAT.data(dez, cs2, scr, null, null, [{ id: 'v1', name: 'Natal_Camara.mp4' }, { id: 'v2', name: 'Janeiro.mp4' }, { id: 'v3', name: 'Outro.mov' }]);
+    ok('vídeos das ofertas: os que passaram neste mês, sem extensão; o que só começa depois fica de fora; só as ofertas os levam no PDF', Dv.of.rows[0].vids.join() === 'Natal_Camara,Outro' && !Dv.of.rows[0].vids.includes('Janeiro')); }
   ok('«Ofertas» fica à parte e não conta como cliente', D.of && D.of.rows.length === 2 && D.n === 4 && D.nC === 7);
   const b1 = D.cl[0].rows.find(r => r.name === 'B1');
   ok('início e fim dentro do mês; a campanha que continua traz as datas reais', b1.a === '2026-12-27' && b1.b === '2026-12-31' && b1.s1 === '2027-01-24' && D.cl[1].rows[0].a === '2026-12-01' && D.cl[1].rows[0].noEnd === true);
