@@ -24,7 +24,9 @@ try:
     d = datetime.timedelta
     sa, ea = t - d(days=10), t + d(days=10)      # a decorrer
     sb, eb = t - d(days=60), t - d(days=30)      # terminada
-    sc_, ec = t + d(days=5), t + d(days=20)      # agendada
+    # agendada, mas a começar ainda neste mês (para aparecer na grelha do calendário em qualquer dia do ano)
+    sc_ = next((x for x in (t + d(days=5), t + d(days=1)) if x.month == t.month), t)
+    ec = t + d(days=20)
     sync([{'op': 'put', 'coll': 'screens', 'id': 'ECR-002', 'doc': dict(base, id='ECR-002', venue='Outro Local', city='Porto')}])
     sync([camp('C1', 'Alfa Verão', 'Cliente Norte', sa, ea, 1), camp('C2', 'Beta Inverno', 'Cliente Sul', sb, eb, 2), camp('C3', 'Gama Futura', 'Cliente Norte', sc_, ec, 3, 'Outro Local')])
     with sync_playwright() as p:
