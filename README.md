@@ -156,3 +156,14 @@ A sessão de cada utilizador termina se ninguém usar a página durante 15 minut
 ## Resumo semanal por e-mail
 
 Às segundas-feiras às 8h (hora de Lisboa) os administradores recebem um resumo da semana: ecrãs (online, com atenção, offline), alertas abertos, campanhas (ativas, agendadas, a começar e a terminar nos próximos 7 dias), conteúdos a caducar, espaço livre no servidor, última cópia de segurança local e externa, e os eventos de spots do calendário. Cada administrador pode desligá-lo em «Notificações > Preferências» (linha «Resumo semanal da plataforma», coluna E-mail). O envio é feito pelo servidor, mesmo com a plataforma fechada, e só uma vez por segunda-feira.
+
+## Faturação mensal à contabilidade
+
+Em **Relatórios › Faturação** (só administradores) vê-se, por cliente, as campanhas do mês, os ecrãs (agrupados por local), o ritmo contratado, e as datas de início e fim. As campanhas do cliente «Ofertas» aparecem à parte e não se faturam; campanhas sem cliente ficam de fora (a página avisa).
+
+- **Envio automático:** no dia 1 às 9:00 (hora de Lisboa) segue por e-mail o PDF do mês que acabou, para os endereços definidos em «Alterar e-mails» (Para e Cc). Se o servidor estava desligado, envia quando voltar. Só envia meses cujo dia de envio seja igual ou posterior ao dia em que a funcionalidade foi ligada. Mês sem campanhas: não envia nada.
+- **Falhas:** tenta até 3 vezes, uma por hora; depois a IA do Painel avisa («Faturação de … não foi enviada»). Sem e-mails definidos ou sem SMTP configurado também avisa.
+- **Enviar agora:** pede confirmação e envia o mês escolhido (no mês em curso, só até hoje).
+- **Registo:** tabela `fat_log` (só se acrescenta; guarda a lista tal como seguiu, para «Ver o enviado»). Cada envio fica na auditoria.
+- **Rotas (administrador):** `POST /api/faturacao/mails`, `POST /api/faturacao/send`, `GET /api/faturacao/pdf?k=`, `GET /api/faturacao/data?k=`. O PDF é gerado em `lib/faturacao.js` (sem dependências, letra Montserrat).
+- **Testes:** `test/faturacao.test.js` (módulo, PDF, servidor, envio do dia 1) e `python3 test/e2e/faturacao.py` (ecrã e envio com SMTP falso).

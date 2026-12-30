@@ -4,7 +4,7 @@ const isNil = v => v === null || v === undefined;
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
 const S = require('./lib/schedule');
-const MAIL = require('./lib/mail'), REPORT = require('./lib/report'), WEEKLY = require('./lib/weekly');
+const MAIL = require('./lib/mail'), REPORT = require('./lib/report'), WEEKLY = require('./lib/weekly'), FAT = require('./lib/faturacao');
 const A = require('./lib/auth');
 const M = require('./lib/media'), CAL = require('./lib/calendar'), POI = require('./lib/poi'), WP = require('./lib/webpush');
 
@@ -1008,7 +1008,7 @@ function buildState(user) {
   };
   if (user.admin) {
     st.auditLog = q('SELECT ts,who,ip,what,detail FROM audit ORDER BY id DESC LIMIT 300').map(a => ({ t: a.ts, who: a.who, what: a.what, detail: a.detail }));
-    st.backups = backupList(10); st.emailLog = emailList();
+    st.backups = backupList(10); st.emailLog = emailList(); st.fat = fatState();
   }
   st.extBackup = extBackup();
   try { const d = fs.statfsSync(DATA); st.serverDisk = { free: Number(d.bavail) * Number(d.bsize), total: Number(d.blocks) * Number(d.bsize) }; } catch (e) { /* sem informação */ }
@@ -1280,6 +1280,9 @@ CREATE TRIGGER IF NOT EXISTS emails_no_delete BEFORE DELETE ON emails BEGIN SELE
 CREATE TABLE IF NOT EXISTS email_events(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, ts INTEGER NOT NULL, st TEXT NOT NULL, txt TEXT);
 CREATE TRIGGER IF NOT EXISTS email_events_no_update BEFORE UPDATE ON email_events BEGIN SELECT RAISE(ABORT, 'O registo de envios só se acrescenta'); END;
 CREATE TRIGGER IF NOT EXISTS email_events_no_delete BEFORE DELETE ON email_events BEGIN SELECT RAISE(ABORT, 'O registo de envios só se acrescenta'); END;
+CREATE TABLE IF NOT EXISTS fat_log(id TEXT PRIMARY KEY, ts INTEGER NOT NULL, k INTEGER NOT NULL, auto INTEGER NOT NULL, part INTEGER NOT NULL DEFAULT 0, to_addr TEXT, cc TEXT, st TEXT NOT NULL, txt TEXT, msg_id TEXT, file TEXT, bytes INTEGER, sha TEXT, snap TEXT);
+CREATE TRIGGER IF NOT EXISTS fat_log_no_update BEFORE UPDATE ON fat_log BEGIN SELECT RAISE(ABORT, 'O registo de envios só se acrescenta'); END;
+CREATE TRIGGER IF NOT EXISTS fat_log_no_delete BEFORE DELETE ON fat_log BEGIN SELECT RAISE(ABORT, 'O registo de envios só se acrescenta'); END;
 `);
 const BACKUPS = path.join(DATA, 'backups'), REPORTS = path.join(DATA, 'reports');
 fs.mkdirSync(BACKUPS, { recursive: true }); fs.mkdirSync(REPORTS, { recursive: true });
@@ -1391,6 +1394,59 @@ async function sendToSales(c, kind, to) {
   return id;
 }
 
+/* ---------- faturação: no dia 1 às 9:00 segue para a contabilidade o PDF do mês que acabou ---------- */
+const FAT_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/;
+const fatCfg = () => { const d = getDoc('settings', 'fatmail') || {}; return { to: Array.isArray(d.to) ? d.to : [], cc: Array.isArray(d.cc) ? d.cc : [] }; };
+const fatData = (k, today) => FAT.data(k, docs('campaigns'), docs('screens'), k === FAT.kOf(today) ? today : null);   // o mês em curso só vai até hoje
+const fatAllowed = (k, today) => Number.isInteger(k) && FAT.months(today).indexOf(k) > -1;
+function fatList(v) {                                                          // «a@x.pt, b@y.pt; c@z.pt» ou lista → endereços limpos, sem repetidos
+  const L = (Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/)).map(x => String(x).trim().toLowerCase()).filter(Boolean);
+  const out = [...new Set(L)]; const mau = out.find(x => !FAT_RE.test(x)); if (mau) throw bad('E-mail inválido: ' + mau);
+  if (out.length > 10) throw bad('No máximo 10 e-mails em cada campo.'); return out;
+}
+async function fatSend(k, auto, user, ln) {
+  const today = ln ? ln.date : todayStr(), cfg = fatCfg(), smtp = smtpCfg(), D = fatData(k, today);
+  if (!D.n) throw bad('Sem campanhas neste mês: não há nada a enviar.');
+  if (!cfg.to.length) throw bad('Indique primeiro os e-mails da contabilidade.');
+  if (!smtp) throw new HttpError(503, 'O envio de e-mail ainda não está configurado no servidor.');
+  const att = FAT.pdf(D, ln || S.lisbonNow(TZ)), file = FAT.fileName(D), id = 'F' + Date.now().toString(36) + uid(3), msgId = '<' + uid(16) + '@' + (smtp.from.split('@')[1] || 'enif.pt').replace(/[>\s]/g, '') + '>';
+  let st = 'Enviado', txt = '';
+  try { const r = await MAIL.send(smtp, { to: cfg.to, cc: cfg.cc, subject: FAT.mailSubject(D), text: FAT.mailText(D), messageId: msgId, attachments: [{ name: file, type: 'application/pdf', data: att }] }); txt = 'Aceite pelo servidor de e-mail: ' + r.response; }
+  catch (e) { st = 'Falhou'; txt = String((e.smtp || e.message || 'Erro')).split('\n').pop().slice(0, 300); }
+  run('INSERT INTO fat_log(id,ts,k,auto,part,to_addr,cc,st,txt,msg_id,file,bytes,sha,snap) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', id, Date.now(), k, auto ? 1 : 0, D.partial ? 1 : 0, cfg.to.join(', '), cfg.cc.join(', '), st, txt, msgId, file, att.length, sha(att), JSON.stringify(D));
+  audit(user || 'sistema', st === 'Enviado' ? 'Faturação enviada' : 'Faturação falhou', FAT.monthName(k) + ' → ' + cfg.to.join(', ') + (cfg.cc.length ? ' (Cc: ' + cfg.cc.join(', ') + ')' : '') + (st === 'Falhou' ? ' · ' + txt : ''));
+  return { id, st, txt };
+}
+/* o que a contabilidade deveria ter recebido e não recebeu (o aviso na IA): só do mês que acabou, e só depois da hora do envio */
+function fatPending(ln) {
+  const today = (ln || S.lisbonNow(TZ)).date, ini = getDoc('settings', 'fatinit'), k = FAT.kOf(today) - 1;
+  if (!ini || FAT.firstDay(FAT.kOf(today)) < ini.day) return null;
+  if ((ln || S.lisbonNow(TZ)).h < 9 && today.slice(8, 10) === '01') return null;
+  if (q1("SELECT 1 x FROM fat_log WHERE k=? AND st='Enviado' AND part=0", k)) return null;
+  if (!fatData(k, today).n) return null;
+  const fails = q('SELECT ts,txt FROM fat_log WHERE k=? AND auto=1 AND st=? ORDER BY ts DESC', k, 'Falhou');
+  if (!fatCfg().to.length) return { k, why: 'Faltam os e-mails da contabilidade. Indique-os em «Alterar e-mails».' };
+  if (!smtpReady()) return { k, why: 'O envio de e-mail ainda não está configurado no servidor.' };
+  if (fails.length >= 3) return { k, why: 'O servidor tentou 3 vezes e não conseguiu: ' + (fails[0].txt || 'erro desconhecido') };
+  return null;
+}
+async function fatTick(ln0) {
+  const ln = ln0 || S.lisbonNow(TZ), today = ln.date;
+  let ini = getDoc('settings', 'fatinit'); if (!ini) { ini = { day: today }; putDoc('settings', 'fatinit', ini); }
+  if (ln.h < 9) return;
+  const k = FAT.kOf(today) - 1;
+  if (FAT.firstDay(FAT.kOf(today)) < ini.day) return;                                // só se envia sozinho a partir do 1.º dia depois de a funcionalidade estar ligada
+  if (q1("SELECT 1 x FROM fat_log WHERE k=? AND st='Enviado' AND part=0", k)) return;
+  const fails = q('SELECT ts FROM fat_log WHERE k=? AND auto=1 AND st=? ORDER BY ts DESC', k, 'Falhou');
+  if (fails.length >= 3 || (fails[0] && Date.now() - fails[0].ts < 3600e3)) return;   // 3 tentativas, uma por hora
+  if (!fatData(k, today).n || !fatCfg().to.length || !smtpReady()) return;
+  try { await fatSend(k, true, null, ln); } catch (e) { console.error('Faturação não enviada:', e.message); }
+}
+function fatState() {
+  const cfg = fatCfg(), log = q('SELECT * FROM fat_log ORDER BY ts DESC LIMIT 200').map(e => ({ id: e.id, t: e.ts, k: e.k, auto: !!e.auto, part: !!e.part, to: e.to_addr ? e.to_addr.split(', ') : [], cc: e.cc ? e.cc.split(', ') : [], st: e.st, txt: e.txt || '', kb: e.bytes ? Math.max(1, Math.round(e.bytes / 1024)) : 0, D: JSON.parse(e.snap) }));
+  return { to: cfg.to, cc: cfg.cc, log, pend: fatPending(), months: FAT.months(todayStr()) };
+}
+
 /* ---------- cópias de segurança (base de dados + ficheiros) ---------- */
 const BK_RE = /^enif-\d{8}-\d{6}-(auto|manual)\.db(\.gz)?$/;
 /* Registos de passagens em bruto (tabela plays): os Relatórios usam os totais por hora (plays_agg), que ficam para sempre;
@@ -1476,6 +1532,7 @@ async function tick(force) {
     await alertMailTick();
     await alertPushTick();
     await weeklyMailTick();
+    try { await fatTick(); } catch (e) { console.error('Faturação:', e.message); }
     await calRefresh(false);
     q('SELECT screen FROM proofs WHERE t0+secs*1000<=?', Date.now()).forEach(x => proofEnd(x.screen, null, false));
     if (!smtpReady()) return;
@@ -1658,6 +1715,26 @@ const router = async (req, res) => {
       audit(user, 'Repetiu um envio ao comercial', c.name + ' → ' + e.to_addr, ipOf(req));
       return send(res, 200, { ok: true, id });
     }
+  }
+  if (p === '/api/faturacao/mails' && m === 'POST') {
+    const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
+    const b = await readJson(req) || {}, to = fatList(b.to), cc = fatList(b.cc);
+    if (!to.length) throw bad('Indique pelo menos um e-mail da contabilidade.');
+    putDoc('settings', 'fatmail', { to, cc }); audit(user, 'Alterou os e-mails da faturação', 'Para: ' + to.join(', ') + (cc.length ? ' · Cc: ' + cc.join(', ') : ''), ipOf(req));
+    return send(res, 200, { ok: true, to, cc });
+  }
+  if (p === '/api/faturacao/send' && m === 'POST') {
+    const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
+    const b = await readJson(req) || {}, k = +b.k; if (!fatAllowed(k, todayStr())) throw bad('Mês inválido.');
+    const r2 = await fatSend(k, false, user); if (r2.st !== 'Enviado') throw new HttpError(502, 'Não foi possível enviar: ' + r2.txt);
+    return send(res, 200, { ok: true, id: r2.id });
+  }
+  if ((p === '/api/faturacao/pdf' || p === '/api/faturacao/data') && m === 'GET') {
+    const user = needUser(req, u); if (!user.admin) throw new HttpError(403, 'Só o administrador pode fazer isto.');
+    const k = +u.searchParams.get('k'); if (!fatAllowed(k, todayStr())) throw bad('Mês inválido.');
+    const D = fatData(k, todayStr()); if (p.endsWith('/data')) return send(res, 200, D);
+    if (!D.n) throw bad('Sem campanhas neste mês.');
+    return send(res, 200, FAT.pdf(D, S.lisbonNow(TZ)), 'application/pdf', { 'Content-Disposition': 'attachment; filename="' + FAT.fileName(D) + '"' });
   }
   if (p === '/api/logout' && m === 'POST') {
     const h = String(req.headers.authorization || ''); if (h.startsWith('Bearer ')) run('DELETE FROM sessions WHERE token=?', h.slice(7));
@@ -1942,4 +2019,4 @@ if (require.main === module) {
   });
 }
 const underReset = () => { underCache = { at: 0, list: [] }; };
-module.exports = { proofPrune, autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, backupTidy, playsPrune, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
+module.exports = { fatTick, fatPending, fatSend, proofPrune, autoSafeTick, autoVagaTick, weeklyMailTick, weeklyText, alertMailTick, alertPushTick, vapidKeys, setPushLib: l => { pushLib = l; }, cleanSweep, backupTidy, playsPrune, underReset, server, db, playlistFor, buildState, tick, backupNow, sendToSales, finalReportPdf };
