@@ -4538,6 +4538,12 @@ button.avatar {
   background: var(--field);
   color: var(--fg);
 }
+.fat-v {
+  display: block;
+}
+.fat-v.alt {
+  font-weight: 600;
+}
 .fat-vs {
   display: block;
   margin: 3px 0 0 -6px;
@@ -8407,6 +8413,8 @@ function fatData(k) {
     o.rows.push({name:c.name, sales:c.sales || '', vs:Object.keys(vs).map(v=>({v:v, ids:vs[v]})), rate:fatRate(c), hrs:civs(c).map(v=>'das ' + fmtHM(v[0]) + ' às ' + fmtHM(v[1])).join(' e '), a:a, b:b, s0:c.start, s1:c.end, noEnd:!!c.noEnd});
     nC++;
   });
+  const ofKeys = Object.keys(by).filter(x=>/^ofertas?( |$)/.test(x));   // «Ofertas», «Ofertas Marquês/Boavista»…: tudo junto no fim, sem faturação
+  if (ofKeys.length) {const g = {k:'ofertas', n:'Ofertas', rows:[]}; ofKeys.forEach(x=>{by[x].rows.forEach(r=>g.rows.push(Object.assign({cli:by[x].n}, r))); delete by[x];}); by.ofertas = g;}
   const cl = Object.keys(by).filter(x=>x !== 'ofertas').map(x=>by[x]).sort((p, q)=>p.n.localeCompare(q.n, 'pt'));
   Object.keys(by).forEach(x=>by[x].rows.sort((p, q)=>p.name.localeCompare(q.name, 'pt')));
   return {k:k, f:f, t:t, cl:cl, of:by.ofertas || null, semCli:semCli, nC:nC, n:cl.length + (by.ofertas ? 1 : 0)};
@@ -8425,12 +8433,12 @@ function fatSt(r, D) {
 const fatNS = o=>{const m = {}; o.rows.forEach(x=>x.vs.forEach(v=>v.ids.forEach(i=>{m[i] = 1;}))); return Object.keys(m).length;};   /* no ecrã, primeiro os clientes que passam em mais ecrãs */
 const FAT_PG = 5;   /* clientes que se veem de início; «Ver mais» mostra os restantes */
 function fatVs(r) {
-  const v = r.vs.map(x=>esc(x.v) + (x.ids.length > 1 ? ' <span class="muted">(' + x.ids.length + '\u00A0ecr\u00e3s)</span>' : ''));
-  if (v.length <= 2) return v.join('<br>');
-  return v.slice(0, 2).join('<br>') + '<div class="fat-rest" hidden>' + v.slice(2).join('<br>') + '</div><button type="button" class="fat-vs" data-a="fat-vs" data-n="' + (v.length - 2) + '">Ver mais</button>';
+  const v = r.vs.map((x, i)=>'<span class="fat-v' + (i % 2 ? ' alt' : '') + '">' + esc(x.v) + (x.ids.length > 1 ? ' <span class="muted">(' + x.ids.length + '\u00A0ecr\u00e3s)</span>' : '') + '</span>');
+  if (v.length <= 2) return v.join('');
+  return v.slice(0, 2).join('') + '<div class="fat-rest" hidden>' + v.slice(2).join('') + '</div><button type="button" class="fat-vs" data-a="fat-vs" data-n="' + (v.length - 2) + '">Ver mais</button>';
 }
 function fatCard(o, D, title, hint) {
-  const rows = o.rows.map(r=>'<tr><td><b>' + esc(r.name) + '</b></td><td>' + (r.sales ? esc(r.sales) : '<span class="muted">\u2014</span>') + '</td><td>' + fatVs(r) + '</td><td>' + r.rate + '</td><td><b>' + fatDM(r.a) + ' a ' + fatDM(r.b) + '</b><div>' + fatSt(r, D) + '</div><div class="muted" style="font-size:12px">Campanha: ' + fatDF(r.s0) + (r.noEnd ? ' \u00b7 sem data de fim' : ' a ' + fatDF(r.s1)) + '</div></td></tr>').join('');
+  const rows = o.rows.map(r=>'<tr><td><b>' + esc(r.name) + '</b>' + (r.cli && r.cli !== 'Ofertas' ? '<div class="muted" style="font-size:12px">' + esc(r.cli) + '</div>' : '') + '</td><td>' + (r.sales ? esc(r.sales) : '<span class="muted">\u2014</span>') + '</td><td>' + fatVs(r) + '</td><td>' + r.rate + '</td><td><b>' + fatDM(r.a) + ' a ' + fatDM(r.b) + '</b><div>' + fatSt(r, D) + '</div><div class="muted" style="font-size:12px">Campanha: ' + fatDF(r.s0) + (r.noEnd ? ' \u00b7 sem data de fim' : ' a ' + fatDF(r.s1)) + '</div></td></tr>').join('');
   return '<div class="card" data-nolim="1"><div class="card-h"><h2>' + esc(title) + '</h2><span class="hint">' + (hint || (o.rows.length + (o.rows.length === 1 ? ' campanha' : ' campanhas'))) + '</span></div><div class="scroll-x" style="margin-top:8px"><table class="tbl tbl-camp"><thead><tr><th>Campanha</th><th>Comercial</th><th>Ecr\u00e3s</th><th>Ritmo contratado</th><th>No m\u00eas</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
 }
 function fatList(D, F) {

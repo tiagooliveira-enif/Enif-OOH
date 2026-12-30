@@ -57,7 +57,7 @@ try:
     sync([{'op': 'put', 'coll': 'screens', 'id': 'ECR-%03d' % (n + 1), 'doc': dict(base, id='ECR-%03d' % (n + 1), venue=V[n % 4], spot='Ecrã %d' % (n + 1))} for n in range(6)])
     sync([camp('C1', 'Alfa A', 'Alfa', V[:1], 'v@x.pt'), camp('C2', 'Alfa B', 'ALFA', V[:1], 'v@x.pt'),
           camp('C3', 'Beta', 'Beta', V[:3]), camp('C4', 'Gama', 'Gama', V[:2]), camp('C5', 'Delta', 'Delta', V[:1]),
-          camp('C6', 'Epsilon', 'Épsilon', V[:1]), camp('C7', 'Zeta', 'Zeta', V[:4]), camp('C8', 'Oferta Natal', 'Ofertas', V[:1]),
+          camp('C6', 'Epsilon', 'Épsilon', V[:1]), camp('C7', 'Zeta', 'Zeta', V[:4]), camp('C8', 'Oferta Natal', 'Ofertas', V[:1]), camp('C11', 'Oferta Boavista', 'Ofertas Marquês/Boavista', V[:2]),
           camp('C9', 'Sem cliente', '', V[:1]), camp('C10', 'Só este mês', 'Eta', V[:1], start=td, end=td + datetime.timedelta(days=3))])
     with sync_playwright() as p:
         br = p.chromium.launch(); errs = []
@@ -73,6 +73,7 @@ try:
         ok('o mês: o em curso e os 3 anteriores, e abre no que acabou', len(opts) == 4 and opts[0].endswith('(em curso)') and pg.input_value('#fat-mes') == str(prev_first.year * 12 + prev_first.month - 1))
         names = [x.strip() for x in pg.locator('#fat-list .card-h h2').all_inner_texts()]
         ok('no ecrã: 5 clientes, os que passam em mais ecrãs primeiro (depois alfabético), e «Ofertas» à parte no fim', names == ['Zeta', 'Beta', 'Gama', 'Alfa', 'Délta'.replace('é', 'e') if False else 'Delta', 'Ofertas (sem faturação)'])
+        ok('os dois clientes «Ofertas» ficam juntos no fim, numa só caixa', pg.locator('#fat-list .card-h h2').all_inner_texts()[-1].strip() == 'Ofertas (sem faturação)' and pg.locator('#fat-list .card:has(h2:has-text("Ofertas")) tbody tr').count() == 2 and 'Ofertas Marquês/Boavista' in pg.locator('#fat-list .card:has(h2:has-text("Ofertas"))').inner_text() and 'Marquês' not in ' '.join(pg.locator('#fat-list .card-h h2').all_inner_texts()[:-1]))
         ok('«Ver mais» mostra quantos faltam; «Ver menos» volta', pg.locator('[data-a=fat-more]').inner_text().strip() == 'Ver mais (1 cliente)')
         pg.click('[data-a=fat-more]'); time.sleep(.3)
         ok('com tudo aberto aparece o último cliente', pg.locator('#fat-list .card-h h2').count() == 7 and 'Épsilon' in pg.locator('#fat-list').inner_text() and pg.locator('[data-a=fat-more]').inner_text().strip() == 'Ver menos')

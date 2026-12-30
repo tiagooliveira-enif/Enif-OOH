@@ -20,15 +20,16 @@ const dez = 2026 * 12 + 11;
     C('Parada metade', 'Zeta', ['Fórum'], 1, '2026-12-01', '2026-12-31', { pauses: [{ from: '2026-12-10', to: '2026-12-12' }] }),
     C('Passada', 'Antiga', ['Fórum'], 1, '2026-10-01', '2026-11-30'),
     C('Natal', 'Ofertas', ['Fórum'], 1, '2026-12-21', '2027-01-11'),
+    C('Natal Marquês', 'Ofertas Marquês/Boavista', ['Fórum'], 1, '2026-12-21', '2027-01-11'),
   ];
   const D = FAT.data(dez, cs, scr);
   ok('clientes escritos de maneiras parecidas contam como um só (mostra-se o nome mais usado)', D.cl.length === 3 && D.cl[0].n === 'Banco Meridiano' && D.cl[0].rows.length === 3);
   ok('por ordem alfabética, sem «Ofertas», sem campanhas sem cliente, sem as paradas o mês inteiro, sem as que já acabaram', D.cl.map(c => c.n).join() === 'Banco Meridiano,Café Estrela,Zeta' && D.semCli === 1 && D.cl[2].rows.length === 1 && D.cl[2].rows[0].name === 'Parada metade');
-  ok('«Ofertas» fica à parte e não conta como cliente', D.of && D.of.rows.length === 1 && D.n === 4 && D.nC === 6);
+  ok('«Ofertas» fica à parte e não conta como cliente', D.of && D.of.rows.length === 2 && D.n === 4 && D.nC === 7);
   const b1 = D.cl[0].rows.find(r => r.name === 'B1');
   ok('início e fim dentro do mês; a campanha que continua traz as datas reais', b1.a === '2026-12-27' && b1.b === '2026-12-31' && b1.s1 === '2027-01-24' && D.cl[1].rows[0].a === '2026-12-01' && D.cl[1].rows[0].noEnd === true);
   ok('ecrãs agrupados por local e ritmo contratado por extenso', b1.vs.length === 2 && b1.vs[0].v === 'Aeroporto' && b1.vs[1].v === 'Fórum' && D.cl[0].rows.find(r => r.name === 'B3').vs[0].ids.join() === 'ECR-001,ECR-002' && b1.rate === '1\u00A0passagem por\u00A0minuto' && D.cl[0].rows.find(r => r.name === 'B2').rate === '1\u00A0passagem a cada 2\u00A0minutos' && D.cl[0].rows.find(r => r.name === 'B3').rate === '2\u00A0passagens por\u00A0minuto');
-  ok('o resumo da frase', FAT.summary(D) === 'Em dezembro de 2026 passaram 3\u00A0clientes, com 5\u00A0campanhas a faturar, e 1\u00A0campanha em «Ofertas», que não se fatura.');
+  ok('o resumo da frase', FAT.summary(D) === 'Em dezembro de 2026 passaram 3\u00A0clientes, com 5\u00A0campanhas a faturar, e 2\u00A0campanhas em «Ofertas», que não se fatura.');
   const Dm = FAT.data(dez, cs, scr, '2026-12-15');
   ok('a meio do mês: só até ao dia pedido e o que começa depois fica de fora', Dm.partial && Dm.t === '2026-12-15' && Dm.full === '2026-12-31' && Dm.cl[0].rows.every(r => r.b <= '2026-12-15') && !Dm.cl[0].rows.some(r => r.name === 'B1') && !Dm.of);
   ok('os meses que se podem ver: o em curso e os 3 anteriores', FAT.months('2027-01-15').join() === [2027 * 12, 2026 * 12 + 11, 2026 * 12 + 10, 2026 * 12 + 9].join() && FAT.monthName(dez) === 'dezembro de 2026');
