@@ -636,6 +636,46 @@ function extBackupAlert(date) {
   const e = extBackup(); if (!e || !e.stale) return null;
   return { id: 'extbk-' + date, sev: 'warn', screen: null, title: 'Cópia de segurança externa parada', detail: 'A última cópia para o Backblaze foi há ' + (e.hours >= 48 ? Math.floor(e.hours / 24) + '\u00A0dias' : e.hours + '\u00A0horas') + '. As cópias deste servidor continuam todas as noites. Veja o e-mail de falha ou o estado da conta no Backblaze.' };
 }
+/* Pistas para quem faz a manutenção: cruzam o que a plataforma já sabe (outros ecrãs do local e da cidade, fila de envios, reinícios, disco).
+   Dizem por onde começar; não conseguem distinguir um corte de luz de um corte de internet, nem ver dentro do PC. */
+const NEAR_KM = 5;   // «perto»: ecrãs a menos de 5 km uns dos outros (um corte de luz ou de internet apanha vários painéis da mesma zona)
+const kmBetween = (a, b) => {
+  const r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLn = r(b.lng - a.lng);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLn / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+const hasLoc = x => x.loc && Number.isFinite(x.loc.lat) && Number.isFinite(x.loc.lng);
+function offlineHint(sc, list, now) {
+  const inSched = x => x.status === 'offline' || x.status === 'online' || x.status === 'atencao';   // «fora de horário» não conta: pode estar desligado de propósito
+  const near = x => x.id !== sc.id && inSched(x) && (x.venue === sc.venue || (hasLoc(x) && hasLoc(sc) && kmBetween(x.loc, sc.loc) <= NEAR_KM));
+  const sameCity = x => x.id !== sc.id && inSched(x) && !near(x) && sc.city && x.city === sc.city && !(hasLoc(x) && hasLoc(sc));   // sem coordenadas: usa a cidade
+  const vizinhos = list.filter(x => near(x) || sameCity(x));
+  const out = [], where = list.some(x => near(x) && x.venue !== sc.venue) ? 'num raio de ' + NEAR_KM + '\u00A0km' : 'de ' + sc.venue;
+  const um = vizinhos.length === 1;   // com um só vizinho, singular
+  if (um && vizinhos[0].status === 'offline') out.push('O outro ecrã ' + where + ' também deixou de responder: provável corte de luz ou de internet na zona; ligue a quem lá está antes de mexer no PC.');
+  else if (vizinhos.length && vizinhos.every(x => x.status === 'offline')) out.push('Todos os ecrãs ' + where + ' (' + (vizinhos.length + 1) + ') deixaram de responder: provável corte de luz ou de internet na zona; ligue a quem lá está antes de mexer no PC.');
+  else if (vizinhos.length >= 2 && vizinhos.filter(x => x.status === 'offline').length * 2 >= vizinhos.length) out.push('Vários ecrãs ' + where + ' caíram ao mesmo tempo: provável falha de energia ou de internet na zona.');
+  else if (vizinhos.length && vizinhos.every(x => x.status !== 'offline')) out.push((um ? 'O outro ecrã ' + where + ' está a funcionar' : 'Os outros ecrãs ' + where + ' estão a funcionar') + ', por isso o problema é só deste ecrã (PC, box ou router).');
+  const lv = q1('SELECT last_seen, queue, disk_free, disk_total FROM live WHERE screen=?', sc.id);
+  if (lv) {
+    const b = q1('SELECT MAX(ts) t FROM boots WHERE screen=? AND ts<=?', sc.id, lv.last_seen);
+    if (b && b.t && lv.last_seen - b.t <= 5 * 60000) out.push('O player tinha acabado de reiniciar (às ' + fmtHM(b.t) + ') e não voltou a ligar-se: o PC pode estar a falhar no arranque ou a reiniciar em ciclo.');
+    if (lv.queue >= 3) out.push('Tinha ' + lv.queue + ' envios em fila antes de cair: a ligação já estava a falhar.');
+    if (lv.disk_total > 0 && lv.disk_free / lv.disk_total < 0.1) out.push('O disco estava quase cheio.');
+  }
+  return out.length ? 'Pista: ' + out.join(' ') : '';
+}
+function videoHint(fid, name, now) {
+  const rows = q('SELECT screen, COUNT(*) n, SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END) bad FROM plays WHERE file=? AND ts>=? GROUP BY screen', fid, now - 7 * 864e5);
+  const total = rows.reduce((a, r) => a + r.n, 0), bad = rows.reduce((a, r) => a + r.bad, 0); if (!total || !bad) return '';
+  const days = q1('SELECT COUNT(DISTINCT day) d FROM plays WHERE file=? AND ok=0 AND ts>=?', fid, now - 7 * 864e5).d;
+  const falham = rows.filter(r => r.bad >= 3), P = rows.length, B = falham.length, pct = Math.round(bad / total * 100);
+  let txt = ' Nos últimos 7 dias falhou ' + pct + '\u00A0% das passagens (' + bad + ' de ' + total + ')' + (days > 1 ? ', em ' + days + ' dias diferentes' : '') + '.';
+  if (P >= 2 && B / P >= 0.6) txt += ' Falha na maioria dos ecrãs onde passa (' + B + ' de ' + P + '): o problema é provavelmente o ficheiro.';
+  else if (P >= 2 && B === 1) txt += ' Só falha no ecrã ' + falham[0].screen + ' (nos outros ' + (P - 1) + ' passa bem): o problema é provavelmente desse ecrã, não do ficheiro.';
+  else if (P === 1) txt += ' Só passa neste ecrã, por isso não dá para saber se é o ficheiro ou o ecrã: experimente-o noutro.';
+  return txt;
+}
 function screenViews(withKeys) {
   const now = Date.now(), ln = S.lisbonNow(TZ), hourF = ln.h + ln.m / 60;
   const today = q('SELECT screen, SUM(ok) good, COUNT(*) total FROM plays WHERE ts>=? GROUP BY screen', now - FAIL_WIN_H * 3600000);     // falhas: só as últimas 2 h (o dia todo mantinha o aviso horas depois de o problema passar)
@@ -687,12 +727,17 @@ function screenViews(withKeys) {
     } else o.uptime = '';
     return o;
   });
+  alerts.forEach(a => {                                                          // pista de causa nos «Ecrã sem ligação» (regras simples, não um diagnóstico)
+    if (a.sev !== 'bad' || !/^off-/.test(a.id)) return;
+    const sc = list.find(x => x.id === a.screen); if (!sc) return;
+    const h = offlineHint(sc, list, now); if (h) a.detail += ' ' + h;
+  });
   Object.keys(vfAcc).forEach(cid => {
     const g = vfAcc[cid], key = 'vf-' + cid + '-' + ln.date; if (resolved.has(key)) return;
     const c = getDoc('campaigns', cid), nm = c ? '«' + c.name + '»' : (cid === '__spot' ? 'spot da Enif' : '«' + cid + '»'), vids = Object.values(g.vids).sort((a, b) => b.n - a.n);
     const worst = Object.keys(g.scr).sort((a, b) => g.scr[b] - g.scr[a])[0], nScr = Object.keys(g.scr).length;
     const part = v => '«' + v.name + '» ' + (v.scr.size === 1 ? 'falhou ' + v.n + ' vezes' : 'falhou em ' + v.scr.size + ' ecrãs (' + v.n + ' vezes)');
-    const detail = (c ? 'Na campanha ' : 'No ') + nm + ', o vídeo ' + vids.slice(0, 3).map(part).join('; o vídeo ') + (vids.length > 3 ? ' e mais ' + (vids.length - 3) : '') + ' nas últimas 24 h' + (nScr === 1 ? ' (ecrã ' + worst + ')' : '') + '. Veja a qualidade do vídeo em Conteúdos.';
+    const detail = (c ? 'Na campanha ' : 'No ') + nm + ', o vídeo ' + vids.slice(0, 3).map(part).join('; o vídeo ') + (vids.length > 3 ? ' e mais ' + (vids.length - 3) : '') + ' nas últimas 24 h' + (nScr === 1 ? ' (ecrã ' + worst + ')' : '') + '.' + videoHint(Object.keys(g.vids)[0], vids[0].name, now) + ' Veja a qualidade do vídeo em Conteúdos.';
     alerts.push({ id: key, sev: 'warn', screen: worst, camp: c ? cid : undefined, title: 'Vídeo a falhar', detail, time: fmtHM(g.last), nScr });
   });
   underList().forEach(u => {

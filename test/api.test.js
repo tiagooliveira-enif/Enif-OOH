@@ -300,6 +300,7 @@ async function main() {
     h = await call('GET', '/api/screens/ECR-001/saude', undefined, top);
     ok('4 falhas: o vídeo aparece na saúde do ecrã', h.j.fails.length === 1 && h.j.fails[0].n === 4 && h.j.fails[0].name === 'q60.mp4' && h.j.fails[0].qIgn === false);
     ok('4 falhas: aparece o alerta «Vídeo a falhar»', (await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Vídeo a falhar' && /q60\.mp4/.test(a.detail)));
+    ok('a IA diz quando só passa num ecrã (não dá para saber se é o ficheiro ou o ecrã)', (await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Vídeo a falhar' && /Só passa neste ecrã/.test(a.detail)));
     ok('quem não gere conteúdos não ignora o aviso', (await sync(tpl2, [op('contents', vq.j.id, { qIgn: true }, ['qIgn'])])).s === 403);
     ok('ignorar o aviso do vídeo', (await sync(top, [op('contents', vq.j.id, { qIgn: true }, ['qIgn'])])).s === 200 && (await call('GET', '/api/state', undefined, top)).j.contents.find(c => c.id === vq.j.id).qIgn === true);
     ok('vídeo com aviso ignorado deixa de dar alerta', !(await call('GET', '/api/state', undefined, top)).j.alerts.some(a => a.title === 'Vídeo a falhar'));
@@ -383,8 +384,30 @@ async function main() {
       const vf = (await call('GET', '/api/state', undefined, top)).j.alerts.filter(a => a.title === 'Vídeo a falhar');
       ok('o mesmo vídeo a falhar em ' + (ids2.length + 1) + ' ecrãs da mesma campanha dá UM só aviso', ids2.length === 2 && vf.length === 1);
       ok('o aviso diz a campanha e quantos ecrãs', vf.length === 1 && /q60\.mp4/.test(vf[0].detail) && /em 3 ecrãs/.test(vf[0].detail) && /campanha/i.test(vf[0].detail));
+      ok('a IA diz que o problema é do ficheiro quando falha na maioria dos ecrãs', /Nos últimos 7 dias falhou \d+\s% das passagens/.test(vf[0].detail) && /provavelmente o ficheiro/.test(vf[0].detail) && /3 de 3/.test(vf[0].detail));
       db.prepare("DELETE FROM plays WHERE pid LIKE 'vm-%'").run();
       ids2.forEach(id => { db.prepare('DELETE FROM docs WHERE coll=? AND id=?').run('screens', id); db.prepare('DELETE FROM live WHERE screen=?').run(id); });
+    }
+    // pistas de causa quando um ecrã fica sem ligação (outros ecrãs do local)
+    {
+      const nowO = Date.now(), mk = (id, venue, ls) => { db.prepare('INSERT INTO docs(coll,id,json,seq) VALUES(?,?,?,?)').run('screens', id, JSON.stringify({ id, venue, city: 'Zeta', spot: 'p', type: 'Outro', res: '1920×1080', limit: 5, order: [], draft: null, on: 0, off: 24 }), 910000 + Math.floor(Math.random() * 1000)); db.prepare('INSERT OR REPLACE INTO live(screen,first_seen,last_seen,queue) VALUES(?,?,?,0)').run(id, nowO - 86400000, ls); };
+      const offA = async () => (await call('GET', '/api/state', undefined, top)).j.alerts.filter(a => a.title === 'Ecrã sem ligação' && /^off-ECR-OF/.test(a.id));
+      mk('ECR-OF1', 'Loja Z', nowO - 20 * 60000); mk('ECR-OF2', 'Loja Z', nowO - 20 * 60000);
+      let al = await offA();
+      ok('dois ecrãs do mesmo local sem ligação: a pista diz corte de luz ou de internet no local', al.length === 2 && al.every(a => /O outro ecrã de Loja Z também deixou de responder/.test(a.detail) && /luz ou de internet/.test(a.detail)));
+      mk('ECR-OF3', 'Loja Z', nowO); db.prepare('UPDATE live SET last_seen=? WHERE screen=?').run(nowO, 'ECR-OF2');
+      al = await offA();
+      ok('se os outros ecrãs do local funcionam, a pista aponta para o PC, a box ou o router', al.length === 1 && al.every(a => /outros ecrãs de Loja Z estão a funcionar/.test(a.detail) && /PC, box ou router/.test(a.detail)));
+      db.prepare('UPDATE live SET queue=7 WHERE screen=?').run('ECR-OF1');
+      al = await offA();
+      ok('fila de envios antes de cair: a pista diz que a ligação já falhava', al.some(a => a.screen === 'ECR-OF1' && /7 envios em fila/.test(a.detail)) && !al.some(a => a.screen === 'ECR-OF2' && /em fila/.test(a.detail)));
+      ['ECR-OF1', 'ECR-OF2', 'ECR-OF3'].forEach(id => { db.prepare('DELETE FROM docs WHERE coll=? AND id=?').run('screens', id); db.prepare('DELETE FROM live WHERE screen=?').run(id); });
+      // vizinhança por coordenadas: painéis de locais diferentes a menos de 5 km contam como «a mesma zona»
+      const mkL = (id, venue, lat, lng, ls) => { db.prepare('INSERT INTO docs(coll,id,json,seq) VALUES(?,?,?,?)').run('screens', id, JSON.stringify({ id, venue, city: 'Eta', spot: 'p', type: 'Outro', res: '1920×1080', limit: 5, order: [], draft: null, on: 0, off: 24, loc: { addr: '', lat, lng } }), 920000 + Math.floor(Math.random() * 1000)); db.prepare('INSERT OR REPLACE INTO live(screen,first_seen,last_seen,queue) VALUES(?,?,?,0)').run(id, nowO - 86400000, ls); };
+      mkL('ECR-OF1', 'Praça A', 41.150, -8.610, nowO - 20 * 60000); mkL('ECR-OF2', 'Rua B', 41.158, -8.612, nowO - 20 * 60000); mkL('ECR-OF3', 'Longe C', 41.550, -8.420, nowO);   // B a ~0,9 km; C a ~48 km e a funcionar
+      al = await offA();
+      ok('dois painéis de locais diferentes mas perto (<5 km) sem ligação: «num raio de 5 km», sem contar o que está longe', al.length === 2 && al.every(a => /O outro ecrã num raio de 5\s*km também deixou de responder/.test(a.detail)));
+      ['ECR-OF1', 'ECR-OF2', 'ECR-OF3'].forEach(id => { db.prepare('DELETE FROM docs WHERE coll=? AND id=?').run('screens', id); db.prepare('DELETE FROM live WHERE screen=?').run(id); });
     }
     // reinícios a mais, descarregamento pendente e resumo semanal
     db.prepare("DELETE FROM boots WHERE screen='ECR-001'").run();

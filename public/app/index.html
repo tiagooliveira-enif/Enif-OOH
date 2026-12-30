@@ -5680,6 +5680,16 @@ function resolveAlerts(list) {
   Object.keys(ids).forEach(function(id) {extraOps.push({op:'del', coll:'alerts', id:id});});
   alerts = alerts.filter(a=>!ids[a.id]);
 }
+/* a primeira pista de causa de cada ecrã sem ligação, sem repetir (dois ecrãs do mesmo local têm a mesma) */
+function grpHint(g) {
+  const seen = [];
+  g.forEach(function(a) {
+    const m = /Pista: (.+)$/.exec(a.detail || ''); if (!m) return;
+    const first = m[1].split(/(?<=\.) (?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/)[0];
+    if (seen.indexOf(first) < 0)seen.push(first);
+  });
+  return seen.length ? ' Pista: ' + seen.slice(0, 2).join(' ') + (seen.length > 2 ? ' E mais ' + (seen.length - 2) + '.' : '') : '';
+}
 function alertGroups() {
   const by = {}, out = [], alerts = shownAlerts();
   alerts.forEach(function(a) {const t = grpType(a); if (t)(by[t] = by[t] || []).push(a);});
@@ -5688,7 +5698,7 @@ function alertGroups() {
     if (!g) {out.push({one:a}); return;}
     if (g.done) return; g.done = true;
     const key = t + '-' + g.map(x=>x.id).sort().join('|');
-    out.push({grp:true, type:t, items:g, id:'grp-' + t, key:key, sev:g.some(x=>x.sev === 'bad') ? 'bad' : 'warn', title:GRP[t].ti(g.length), detail:GRP[t].tx, time:g[0].time || ''});
+    out.push({grp:true, type:t, items:g, id:'grp-' + t, key:key, sev:g.some(x=>x.sev === 'bad') ? 'bad' : 'warn', title:GRP[t].ti(g.length), detail:GRP[t].tx + grpHint(g), time:g[0].time || ''});
   });
   return out;
 }
