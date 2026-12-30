@@ -943,7 +943,9 @@ select.inline {
     justify-content: center;
   }
   #view > .hint,
-  #view > p.hint {
+  #view > p.fat-vs {background: none; border: 0; padding: 2px 0 0; margin: 0; font: inherit; font-size: 12px; color: var(--muted); opacity: .8; cursor: pointer; display: block;}
+.fat-vs:hover {opacity: 1; text-decoration: underline;}
+.hint {
     text-align: center;
   }
   #view > .tools .hint {
@@ -8407,8 +8409,13 @@ function fatSt(r, D) {
 }
 const fatNS = o=>{const m = {}; o.rows.forEach(x=>x.vs.forEach(v=>v.ids.forEach(i=>{m[i] = 1;}))); return Object.keys(m).length;};   /* no ecrã, primeiro os clientes que passam em mais ecrãs */
 const FAT_PG = 5;   /* clientes que se veem de início; «Ver mais» mostra os restantes */
+function fatVs(r) {
+  const v = r.vs.map(x=>esc(x.v) + (x.ids.length > 1 ? ' <span class="muted">(' + x.ids.length + '\u00A0ecr\u00e3s)</span>' : ''));
+  if (v.length <= 2) return v.join('<br>');
+  return v.slice(0, 2).join('<br>') + '<div class="fat-rest" hidden>' + v.slice(2).join('<br>') + '</div><button type="button" class="fat-vs" data-a="fat-vs" data-n="' + (v.length - 2) + '">Ver mais</button>';
+}
 function fatCard(o, D, title, hint) {
-  const rows = o.rows.map(r=>'<tr><td><b>' + esc(r.name) + '</b></td><td>' + (r.sales ? esc(r.sales) : '<span class="muted">\u2014</span>') + '</td><td>' + r.vs.map(x=>esc(x.v) + ' <span class="muted">(' + x.ids.join(', ') + ')</span>').join('<br>') + '</td><td>' + r.rate + '</td><td><b>' + fatDM(r.a) + ' a ' + fatDM(r.b) + '</b><div>' + fatSt(r, D) + '</div><div class="muted" style="font-size:12px">Campanha: ' + fatDF(r.s0) + (r.noEnd ? ' \u00b7 sem data de fim' : ' a ' + fatDF(r.s1)) + '</div></td></tr>').join('');
+  const rows = o.rows.map(r=>'<tr><td><b>' + esc(r.name) + '</b></td><td>' + (r.sales ? esc(r.sales) : '<span class="muted">\u2014</span>') + '</td><td>' + fatVs(r) + '</td><td>' + r.rate + '</td><td><b>' + fatDM(r.a) + ' a ' + fatDM(r.b) + '</b><div>' + fatSt(r, D) + '</div><div class="muted" style="font-size:12px">Campanha: ' + fatDF(r.s0) + (r.noEnd ? ' \u00b7 sem data de fim' : ' a ' + fatDF(r.s1)) + '</div></td></tr>').join('');
   return '<div class="card" data-nolim="1"><div class="card-h"><h2>' + esc(title) + '</h2><span class="hint">' + (hint || (o.rows.length + (o.rows.length === 1 ? ' campanha' : ' campanhas'))) + '</span></div><div class="scroll-x" style="margin-top:8px"><table class="tbl tbl-camp"><thead><tr><th>Campanha</th><th>Comercial</th><th>Ecr\u00e3s</th><th>Ritmo contratado</th><th>No m\u00eas</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
 }
 function fatList(D, F) {
@@ -9848,6 +9855,7 @@ const actions = {
   'fat-pend':function(t) {state.anual = null; state.fat = {k:+t.dataset.k, snap:null}; state.view = 'relatorios'; render(); window.scrollTo(0, 0);},
   'fat-back':function() {if (state.fat) {state.fat.snap = null; render();}},
   'fat-logall':function() {if (state.fat) {state.fat.logAll = !state.fat.logAll; render();}},
+  'fat-vs':function(t) {const r = t.previousElementSibling; if (!r) return; r.hidden = !r.hidden; t.textContent = r.hidden ? 'Ver mais' : 'Ver menos';},
   'fat-more':function() {if (state.fat) {state.fat.all = !state.fat.all; fatDraw();}},
   'log-more':function() {state.logLimit = 1e9; render();},
   'log-less':function() {state.logLimit = 10; render();},

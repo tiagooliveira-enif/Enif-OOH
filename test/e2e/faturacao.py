@@ -79,6 +79,13 @@ try:
         pg.click('[data-a=fat-more]'); time.sleep(.2)
         pg.click('#fat-q'); pg.keyboard.type('alf'); time.sleep(.4)
         ok('a pesquisa filtra os clientes (sem acentos nem maiúsculas)', [x.strip() for x in pg.locator('#fat-list .card-h h2').all_inner_texts()] == ['Alfa'] and pg.locator('#fat-list tbody tr').count() == 2)
+        pg.fill('#fat-q', ''); pg.keyboard.type('zeta'); time.sleep(.4)
+        cel = pg.locator('#fat-list tbody tr td:nth-child(3)').first
+        ok('locais: só 2 à vista, sem códigos, com «Ver mais» discreto', 'ECR-' not in cel.inner_text() and cel.locator('.fat-rest').is_hidden() and cel.locator('.fat-vs').inner_text() == 'Ver mais' and len(cel.inner_text().split('\n')) <= 3)
+        cel.locator('.fat-vs').click(); time.sleep(.2)
+        ok('«Ver mais» abre os restantes e passa a «Ver menos»', cel.locator('.fat-rest').is_visible() and cel.locator('.fat-vs').inner_text() == 'Ver menos')
+        cel.locator('.fat-vs').click(); time.sleep(.2)
+        ok('«Ver menos» volta a fechar', cel.locator('.fat-rest').is_hidden())
         pg.fill('#fat-q', ''); pg.keyboard.type('zzz'); time.sleep(.4)
         ok('sem resultados: mensagem simples', 'Nenhum cliente corresponde' in pg.inner_text('#fat-list'))
         pg.fill('#fat-q', ''); pg.keyboard.type(' '); pg.fill('#fat-q', ''); pg.keyboard.press('Backspace'); time.sleep(.3)
