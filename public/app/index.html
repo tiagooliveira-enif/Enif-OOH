@@ -8524,7 +8524,7 @@ function viewFat() {
   return tools + body + log;
 }
 function viewReports() {
-  const tabs = '<div class="chips rep-tabs" style="margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)">' + [[0, 'Visão geral'], [1, 'Resumo anual<span class="rt-x"> por cliente</span>']].concat(state.user && state.user.admin ? [[2, 'Faturação']] : []).map(t=>'<button class="chip" data-a="rep-tab" data-t="' + t[0] + '" aria-pressed="' + ((state.fat ? 2 : (state.anual ? 1 : 0)) === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
+  const tabs = '<div class="chips rep-tabs" style="margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)">' + [[0, 'Visão geral'], [1, '<span>Resumo anual<span class="rt-x"> por cliente</span></span>']].concat(state.user && state.user.admin ? [[2, 'Faturação']] : []).map(t=>'<button class="chip" data-a="rep-tab" data-t="' + t[0] + '" aria-pressed="' + ((state.fat ? 2 : (state.anual ? 1 : 0)) === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
   return tabs + (state.fat ? viewFat() : (state.anual ? viewAnnual() : viewReports0()));
 }
 function viewReports0() {
