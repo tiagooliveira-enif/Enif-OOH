@@ -5548,7 +5548,7 @@ function suggestions() {
     const st = statusOf(c), n = dayDiff(c.start, today);
     if (st !== 'Terminada' && n >= 0 && n <= SOON) {
       let why = null;
-      if (!c.items.length)why = 'ainda não tem conteúdos. Peça-os a ' + c.client + '.';
+      if (!c.items.length) {if (n <= 1)why = 'faltam os conteúdos desta campanha. Peça-os a ' + c.client + '.';}   // sem vídeos: avisa 24 h antes (amanhã) e mantém-se no dia em que começa
       else {
         const first = c.items.map(i=>itemDays(c, i)[0]).reduce((a, b)=>a < b ? a : b);
         if (dayDiff(first, c.start) > 0)why = 'o primeiro vídeo só entra a ' + dShort.format(first) + '. Até lá a campanha não tem o que passar.';
@@ -5854,7 +5854,7 @@ function notifModal(tab) {
       + '<p class="nsec">Onde quer receber</p><div class="grid2"><div class="field"><label for="n-email">E-mail</label><input id="n-email" type="email" value="' + esc(n.email || '') + '" data-a-change="notif-contact" data-k="email" placeholder="nome@empresa.pt"></div></div>'
       + '<p class="nsec">O que quer receber</p><table class="nt"><thead><tr><th></th>' + NCH.map(c=>'<th>' + c[1] + '</th>').join('') + '</tr></thead><tbody>'
       + NT.filter(x=>can(x[2])).map(x=>'<tr><td>' + x[1] + '</td>' + NCH.map(c=>'<td><input type="checkbox" aria-label="' + esc(x[1]) + ' · ' + c[1] + '" data-a-change="notif-pref" data-t="' + x[0] + '" data-c="' + c[0] + '"' + (n.types[x[0]][c[0]] ? ' checked' : '') + '></td>').join('') + '</tr>').join('')
-      + '</tbody></table><p class="hint" style="margin-top:12px">As alterações guardam-se sozinhas. Os avisos de datas aparecem 2 dias antes (campanhas e vídeos) e 48 h antes (início sem conteúdos). O administrador recebe por e-mail só os avisos importantes: ecrã sem ligação há 15 minutos ou mais, campanha quase sem passagens, disco quase cheio e cópia de segurança falhada. Recebe ainda, às segundas-feiras às 8h, um resumo da semana. Para isso fica marcada a coluna E-mail de «Ecrã sem ligação ou com falhas» e de «Campanha abaixo do contratado».</p>';
+      + '</tbody></table><p class="hint" style="margin-top:12px">As alterações guardam-se sozinhas. Os avisos de datas aparecem 2 dias antes (campanhas e vídeos) e 24 h antes (início sem conteúdos). O administrador recebe por e-mail só os avisos importantes: ecrã sem ligação há 15 minutos ou mais, campanha quase sem passagens, disco quase cheio e cópia de segurança falhada. Recebe ainda, às segundas-feiras às 8h, um resumo da semana. Para isso fica marcada a coluna E-mail de «Ecrã sem ligação ou com falhas» e de «Campanha abaixo do contratado».</p>';
   } else {
     body = '<p class="hint" style="margin-bottom:8px">Só os avisos importantes ao administrador (ecrã sem ligação, campanha abaixo do contratado, disco, cópia de segurança) são enviados por e-mail, pelo servidor, mesmo com a plataforma fechada. O resto do e-mail e as mensagens ainda não estão ligados: por agora ficam aqui registados os avisos que seriam enviados. Os avisos no computador funcionam com a plataforma aberta.</p>'
       + (n.sent.length ? n.sent.map(e=>'<div class="ni"><span class="ico ia">' + ic(e.ch === 'email' ? 'mail' : 'chat') + '</span><div class="grow"><div class="title">' + esc(e.title) + '</div><div class="muted">' + (e.ch === 'email' ? 'E-mail para ' : 'Mensagem para ') + esc(e.to) + ' · ' + fmtWhen(e.t) + '</div></div></div>').join('') : '<div class="empty">Ainda não foi enviado nada.</div>');
